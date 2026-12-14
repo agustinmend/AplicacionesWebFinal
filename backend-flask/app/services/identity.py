@@ -1,16 +1,10 @@
 from app.extensions import db
 from app.repositories.users import upsert_user
-from shared_auth.auth0 import identity_fields
 
 
-def get_profile(auth, validator):
-    claims = auth["claims"]
-    identity = validator.identity(claims, auth["token"])
-    fields = identity_fields(identity)
+def sync_user(auth0_sub, full_name, email=None):
+    """Registra o actualiza la identidad local en una transacción."""
     with db.session.begin():
-        profile = upsert_user(claims["sub"], fields)
-    return {
-        **profile,
-        "roles": claims[validator.roles_claim],
-        "permissions": claims["permissions"],
-    }
+        user = upsert_user(auth0_sub, full_name, email)
+        profile = {"id": user["id"], "full_name": user["full_name"], "email": user["email"]}
+    return profile

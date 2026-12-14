@@ -5,7 +5,8 @@ from django.http import JsonResponse
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
-from shared_auth.auth0 import SecurityError
+from core.auth import AuthError
+from core.auth.handlers import handle_auth_error
 
 logger = logging.getLogger(__name__)
 HTTP_ERRORS = {
@@ -24,11 +25,8 @@ def error_body(code, message):
 
 
 def api_exception_handler(exc, context):
-    if isinstance(exc, SecurityError):
-        status = {"UNAUTHORIZED": 401, "FORBIDDEN": 403, "AUTH0_UNAVAILABLE": 503}[exc.code]
-        message = HTTP_ERRORS[status][1] if status != 503 else "Servicio de identidad no disponible."
-        headers = {"WWW-Authenticate": "Bearer"} if status == 401 else {}
-        return Response(error_body(exc.code, message), status=status, headers=headers)
+    if isinstance(exc, AuthError):
+        return handle_auth_error(exc)
     response = exception_handler(exc, context)
     if response is not None:
         code, message = HTTP_ERRORS.get(response.status_code, ("HTTP_ERROR", "Error de solicitud."))
