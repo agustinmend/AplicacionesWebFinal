@@ -12,6 +12,7 @@ def create_app(test_config=None):
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+    app.json.sort_keys = app.config["JSON_SORT_KEYS"]
     db.init_app(app)
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
     app.register_blueprint(health_blueprint, url_prefix="/api")

@@ -29,7 +29,7 @@ services:
     environment:
       <<: *backend-environment
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Completa DJANGO_SECRET_KEY en .env}
-      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      DEBUG: "${DEBUG:-False}"
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,django,testserver}
     ports:
       - "127.0.0.1:8000:8000"
@@ -48,6 +48,7 @@ services:
     environment:
       <<: *backend-environment
       FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:?Completa FLASK_SECRET_KEY en .env}
+      DATABASE_URL: ${DATABASE_URL:?Completa DATABASE_URL en .env}
       FLASK_DEBUG: ${FLASK_DEBUG:-false}
     ports:
       - "127.0.0.1:8001:8001"

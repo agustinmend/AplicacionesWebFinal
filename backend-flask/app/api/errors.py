@@ -14,19 +14,19 @@ HTTP_ERRORS = {
 
 def register_error_handlers(app):
     @app.errorhandler(HTTPException)
-    def handle_http_error(exc):
-        code, message = HTTP_ERRORS.get(exc.code, ("HTTP_ERROR", "Error de solicitud."))
-        response = exc.get_response()
+    def handle_http_error(error):
+        code, message = HTTP_ERRORS.get(error.code, ("HTTP_ERROR", "Error de solicitud."))
+        response = error.get_response()
         response.data = app.json.dumps({"error": {"code": code, "message": message}})
         response.content_type = "application/json"
         return response
 
     @app.errorhandler(SQLAlchemyError)
-    def handle_database_error(exc):
-        app.logger.error("Falló la comprobación de PostgreSQL", exc_info=exc)
+    def handle_database_error(error):
+        app.logger.error("Falló la comprobación de PostgreSQL", exc_info=error)
         return jsonify(error={"code": "SERVICE_UNAVAILABLE", "message": "Base de datos no disponible."}), 503
 
     @app.errorhandler(Exception)
-    def handle_unexpected_error(exc):
-        app.logger.error("Error inesperado", exc_info=exc)
+    def handle_unexpected_error(error):
+        app.logger.error("Error inesperado", exc_info=error)
         return jsonify(error={"code": "INTERNAL_ERROR", "message": "Error interno del servidor."}), 500
