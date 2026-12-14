@@ -3,10 +3,12 @@ from django.urls import path, re_path
 
 from core.api.errors import not_found
 from core.api.health import health
+from core.api.auth import me
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health", health, name="health"),
+    path("api/auth/me", me, name="auth-me"),
     # JSON también con DEBUG=True para rutas API inexistentes.
     re_path(r"^api(?:/.*)?$", not_found),
 ]

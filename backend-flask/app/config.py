@@ -7,6 +7,9 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     JSON_SORT_KEYS = False
+    AUTH0_DOMAIN = os.getenv("AUTH0_DOMAIN", "")
+    AUTH0_AUDIENCE = os.getenv("AUTH0_AUDIENCE", "")
+    AUTH0_ROLES_CLAIM = os.getenv("AUTH0_ROLES_CLAIM", "https://api.optica-rio.com/roles")
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
         "connect_args": {"options": "-csearch_path=content", "connect_timeout": 5},

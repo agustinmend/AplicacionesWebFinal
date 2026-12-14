@@ -2,6 +2,8 @@ from flask import jsonify
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
+from shared_auth.auth0 import SecurityError
+
 HTTP_ERRORS = {
     400: ("BAD_REQUEST", "Solicitud inválida."),
     401: ("UNAUTHORIZED", "Autenticación requerida."),
@@ -13,6 +15,16 @@ HTTP_ERRORS = {
 
 
 def register_error_handlers(app):
+    @app.errorhandler(SecurityError)
+    def handle_security_error(error):
+        status = {"UNAUTHORIZED": 401, "FORBIDDEN": 403, "AUTH0_UNAVAILABLE": 503}[error.code]
+        message = HTTP_ERRORS[status][1]
+        response = jsonify(error={"code": error.code, "message": message})
+        response.status_code = status
+        if status == 401:
+            response.headers["WWW-Authenticate"] = "Bearer"
+        return response
+
     @app.errorhandler(HTTPException)
     def handle_http_error(error):
         code, message = HTTP_ERRORS.get(error.code, ("HTTP_ERROR", "Error de solicitud."))
