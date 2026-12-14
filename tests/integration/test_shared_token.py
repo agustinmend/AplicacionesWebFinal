@@ -13,7 +13,7 @@ from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_factory, claims, monkeypatch):
+def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_factory, claims):
     database = connection.settings_dict
     flask = create_app({
         "TESTING": True,
@@ -23,8 +23,6 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    flask.extensions["auth0_jwks"] = auth_jwks
-    monkeypatch.setattr("core.auth.tokens.get_jwks_client", lambda domain: auth_jwks)
     token = token_factory()
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})

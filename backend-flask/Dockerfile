@@ -4,6 +4,6 @@ WORKDIR /app
 COPY backend-flask/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend-flask/ .
-COPY shared_auth/ ./shared_auth/
+COPY common/ ./common/
 COPY test_support/ ./test_support/
 CMD ["flask", "--app", "wsgi:app", "run", "--host=0.0.0.0", "--port=8001"]

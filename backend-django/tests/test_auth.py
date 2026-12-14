@@ -14,7 +14,7 @@ from rest_framework.response import Response
 
 from config.urls import urlpatterns as application_urls
 from core.auth import requires_auth
-from core.auth.tokens import verify_decode_jwt
+from common.auth.tokens import verify_decode_jwt
 from core.models import User
 from core.services.identity import sync_user
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
@@ -36,8 +36,7 @@ urlpatterns = [
 
 
 @pytest.fixture
-def secured(client, auth_jwks, monkeypatch):
-    monkeypatch.setattr("core.auth.tokens.get_jwks_client", lambda domain: auth_jwks)
+def secured(client, auth_jwks):
     with override_settings(ROOT_URLCONF=__name__, AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         yield client
 
@@ -132,7 +131,7 @@ def test_profile_sync_is_idempotent(secured, token_factory, claims):
 def test_concurrent_sync(secured, claims):
     def synchronize(_):
         try:
-            return sync_user(claims["sub"], claims["name"], claims["email"])["id"]
+            return sync_user(claims["sub"], claims["name"], claims["email"]).id
         finally:
             connections.close_all()
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -142,7 +141,7 @@ def test_concurrent_sync(secured, claims):
 def test_userinfo_only_for_me_and_subject_matches(secured, token_factory, claims):
     token = token_factory(name=None)
     profile = {"sub": claims["sub"], "name": "Nombre de UserInfo"}
-    with patch("shared_auth.profile.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())) as userinfo:
+    with patch("common.auth.profile.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())) as userinfo:
         assert secured.get("/api/test/private", HTTP_AUTHORIZATION="Bearer " + token).status_code == 200
         assert userinfo.call_count == 0
         response = secured.get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -150,7 +149,7 @@ def test_userinfo_only_for_me_and_subject_matches(secured, token_factory, claims
         assert response.json()["full_name"] == "Nombre de UserInfo"
         assert userinfo.call_count == 1
     profile["sub"] = "another-subject"
-    with patch("shared_auth.profile.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())):
+    with patch("common.auth.profile.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())):
         assert secured.get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token).status_code == 401
 
 

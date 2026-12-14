@@ -3,7 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
 from app.auth import AuthError
-from app.auth.handlers import handle_auth_error
+from common.serializers import auth_error_to_dict, error_to_dict
 
 HTTP_ERRORS = {
     400: ("BAD_REQUEST", "Solicitud inválida."),
@@ -16,22 +16,28 @@ HTTP_ERRORS = {
 
 
 def register_error_handlers(app):
-    app.register_error_handler(AuthError, handle_auth_error)
+    @app.errorhandler(AuthError)
+    def handle_auth_error(error):
+        response = jsonify(auth_error_to_dict(error))
+        response.status_code = error.status_code
+        if error.status_code == 401:
+            response.headers["WWW-Authenticate"] = "Bearer"
+        return response
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error):
         code, message = HTTP_ERRORS.get(error.code, ("HTTP_ERROR", "Error de solicitud."))
         response = error.get_response()
-        response.data = app.json.dumps({"error": {"code": code, "message": message}})
+        response.data = app.json.dumps(error_to_dict(code, message))
         response.content_type = "application/json"
         return response
 
     @app.errorhandler(SQLAlchemyError)
     def handle_database_error(error):
         app.logger.error("Falló la comprobación de PostgreSQL", exc_info=error)
-        return jsonify(error={"code": "SERVICE_UNAVAILABLE", "message": "Base de datos no disponible."}), 503
+        return jsonify(error_to_dict("SERVICE_UNAVAILABLE", "Base de datos no disponible.")), 503
 
     @app.errorhandler(Exception)
     def handle_unexpected_error(error):
         app.logger.error("Error inesperado", exc_info=error)
-        return jsonify(error={"code": "INTERNAL_ERROR", "message": "Error interno del servidor."}), 500
+        return jsonify(error_to_dict("INTERNAL_ERROR", "Error interno del servidor.")), 500

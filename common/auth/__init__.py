@@ -1,5 +1,3 @@
-"""Funciones Auth0 compartidas; sin objetos de solicitud ni acceso al ORM."""
-
 from .decorators import check_permissions, get_token_auth_header
 from .errors import AuthError
 from .profile import get_user_profile

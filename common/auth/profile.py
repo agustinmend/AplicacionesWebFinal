@@ -6,7 +6,6 @@ from .errors import AuthError
 
 
 def get_user_profile(payload, token, domain):
-    """Obtiene datos confiables para /auth/me, sin consultar ni modificar usuarios."""
     profile = payload
     if not payload.get("name"):
         domain = (domain or "").removeprefix("https://").rstrip("/")

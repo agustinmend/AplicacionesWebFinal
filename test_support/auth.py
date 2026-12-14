@@ -7,7 +7,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from shared_auth.tokens import jwks_client
+from common.auth.tokens import jwks_client
 
 DOMAIN = "auth.example.test"
 AUDIENCE = "https://api.example.test"
@@ -41,9 +41,11 @@ def token_factory(signing_key, claims):
 
 @pytest.fixture
 def auth_jwks(signing_key, monkeypatch):
+    jwks_client.cache_clear()
     client = jwks_client(DOMAIN)
     jwk = {**json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(signing_key.public_key())), "kid": "test-key", "use": "sig", "alg": "RS256"}
-    # Se sustituye únicamente la descarga. La selección JWKS y la firma RSA son reales.
     download = Mock(return_value={"keys": [jwk]})
     monkeypatch.setattr(client, "fetch_data", download)
-    return client
+    monkeypatch.setattr("common.auth.tokens.jwks_client", lambda domain: client)
+    yield client
+    jwks_client.cache_clear()

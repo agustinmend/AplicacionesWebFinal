@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
 from core.auth import AuthError
-from core.auth.handlers import handle_auth_error
+from common.serializers import auth_error_to_dict, error_to_dict
 
 logger = logging.getLogger(__name__)
 HTTP_ERRORS = {
@@ -20,35 +20,34 @@ HTTP_ERRORS = {
 }
 
 
-def error_body(code, message):
-    return {"error": {"code": code, "message": message}}
-
-
-def api_exception_handler(exc, context):
-    if isinstance(exc, AuthError):
-        return handle_auth_error(exc)
-    response = exception_handler(exc, context)
+def api_exception_handler(error, context):
+    if isinstance(error, AuthError):
+        response = Response(auth_error_to_dict(error), status=error.status_code)
+        if error.status_code == 401:
+            response["WWW-Authenticate"] = "Bearer"
+        return response
+    response = exception_handler(error, context)
     if response is not None:
         code, message = HTTP_ERRORS.get(response.status_code, ("HTTP_ERROR", "Error de solicitud."))
-        response.data = error_body(code, message)
+        response.data = error_to_dict(code, message)
         return response
-    logger.error("Error de API", exc_info=exc)
-    if isinstance(exc, DatabaseError):
-        return Response(error_body("SERVICE_UNAVAILABLE", "Base de datos no disponible."), status=503)
-    return Response(error_body("INTERNAL_ERROR", "Error interno del servidor."), status=500)
+    logger.error("Error de API", exc_info=error)
+    if isinstance(error, DatabaseError):
+        return Response(error_to_dict("SERVICE_UNAVAILABLE", "Base de datos no disponible."), status=503)
+    return Response(error_to_dict("INTERNAL_ERROR", "Error interno del servidor."), status=500)
 
 
 def bad_request(request, exception):
-    return JsonResponse(error_body("BAD_REQUEST", "Solicitud inválida."), status=400)
+    return JsonResponse(error_to_dict("BAD_REQUEST", "Solicitud inválida."), status=400)
 
 
 def permission_denied(request, exception):
-    return JsonResponse(error_body("FORBIDDEN", "Acceso denegado."), status=403)
+    return JsonResponse(error_to_dict("FORBIDDEN", "Acceso denegado."), status=403)
 
 
 def not_found(request, exception=None):
-    return JsonResponse(error_body("NOT_FOUND", "Recurso no encontrado."), status=404)
+    return JsonResponse(error_to_dict("NOT_FOUND", "Recurso no encontrado."), status=404)
 
 
 def server_error(request):
-    return JsonResponse(error_body("INTERNAL_ERROR", "Error interno del servidor."), status=500)
+    return JsonResponse(error_to_dict("INTERNAL_ERROR", "Error interno del servidor."), status=500)

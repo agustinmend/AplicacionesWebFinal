@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 import jwt
 
 from .errors import AuthError
@@ -5,8 +7,8 @@ from .errors import AuthError
 ALGORITHMS = ["RS256"]
 
 
+@lru_cache(maxsize=8)
 def jwks_client(domain):
-    """Las claves públicas se conservan cinco minutos y se renuevan por kid."""
     domain = (domain or "").removeprefix("https://").rstrip("/")
     return jwt.PyJWKClient(
         f"https://{domain}/.well-known/jwks.json",
@@ -16,8 +18,7 @@ def jwks_client(domain):
     )
 
 
-def verify_decode_jwt(token, domain, audience, client, roles_claim):
-    """Valida la firma RS256, expiración, emisor, audiencia y claims del token."""
+def verify_decode_jwt(token, domain, audience, roles_claim):
     domain = (domain or "").removeprefix("https://").rstrip("/")
     if not domain or not audience:
         raise AuthError({
@@ -28,7 +29,7 @@ def verify_decode_jwt(token, domain, audience, client, roles_claim):
         header = jwt.get_unverified_header(token)
         if header.get("alg") != "RS256" or not isinstance(header.get("kid"), str) or not header["kid"]:
             raise AuthError({"code": "UNAUTHORIZED", "description": "Cabecera JWT inválida."}, 401)
-        signing_key = client.get_signing_key_from_jwt(token)
+        signing_key = jwks_client(domain).get_signing_key_from_jwt(token)
         payload = jwt.decode(
             token,
             signing_key.key,
