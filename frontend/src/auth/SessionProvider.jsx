@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { flaskApi } from '../api/flask'
 import { djangoApi } from '../api/django'
+import { ApiError } from '../api/ApiError'
 
 const SessionContext = createContext(null)
 
@@ -28,7 +29,6 @@ export function SessionProvider({ children }) {
         try {
           const token = await getAccessTokenSilently()
           if (controller.signal.aborted || current !== generation.current) return
-          // Obtener una vez y enviar exactamente el mismo Access Token a las dos API.
           const [flaskProfile, djangoProfile] = await Promise.all([
             flaskApi.getMe(token, controller.signal),
             djangoApi.getMe(token, controller.signal),
@@ -39,9 +39,9 @@ export function SessionProvider({ children }) {
           if (!controller.signal.aborted && current === generation.current) {
             setState({ subject, profile: flaskProfile, loading: false, error: null })
           }
-        } catch {
+        } catch (error) {
           if (!controller.signal.aborted && current === generation.current) {
-            setState({ subject, profile: null, loading: false, error: 'No se pudo consultar tu perfil.' })
+            setState({ subject, profile: null, loading: false, error: error instanceof ApiError ? error.message : 'No se pudo consultar tu perfil.' })
           }
         }
       }
@@ -75,7 +75,6 @@ export function SessionProvider({ children }) {
     }
   }
 
-  // Un cambio de usuario oculta el perfil anterior incluso antes de ejecutar el efecto.
   const profile = subject && state.subject === subject ? state.profile : null
   const rolesClaim = import.meta.env.VITE_AUTH0_ROLES_CLAIM || 'https://api.optica-rio.com/roles'
   const auth0Roles = auth0.user?.[rolesClaim]
