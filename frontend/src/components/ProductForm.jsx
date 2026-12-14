@@ -97,7 +97,7 @@ export default function ProductForm({ product, categories, onSave, onCancel }) {
     })
   }
 
-  return <form className="management-form" onSubmit={submit} noValidate aria-labelledby="product-form-title">
+  return <form className="management-form product-form" onSubmit={submit} noValidate aria-labelledby="product-form-title">
     <h2 className="management-form__title" id="product-form-title">{product ? 'Editar producto' : 'Registrar producto'}</h2>
     {error && <p className="management-form__error" role="alert">{error}</p>}
     <fieldset className="product-form__fieldset" disabled={Boolean(busy)}>
