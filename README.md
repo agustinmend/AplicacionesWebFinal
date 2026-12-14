@@ -61,14 +61,15 @@ backend-django/
   tests/  requirements.txt  pytest.ini  Dockerfile  manage.py
 frontend/
   src/{api,auth,components,pages}/
-  src/{App,main}.jsx  src/styles.css
+  src/{App,main}.jsx  src/styles/base.css
   package.json  package-lock.json  vite.config.js  Dockerfile
 docs/
   specs/
   adr/ADR-001-auth0-rbac.md
   interviews/
   verification/
-shared_auth/{errors,decorators,tokens,profile}.py
+common/auth/{errors,decorators,tokens,profile}.py
+common/serializers.py
 test_support/auth.py
 tests/integration/
 docker-compose.yml  .env.example  .gitignore
@@ -150,8 +151,8 @@ esté listo. El comando de creación del esquema es idempotente y pertenece a
 Django; no requiere scripts SQL de inicialización ni un quinto servicio.
 El comando de arranque se define directamente en el Dockerfile de Django, sin
 depender de un script `.sh` ni de su formato de saltos de línea.
-Los backends usan el contexto Docker de la raíz para copiar `shared_auth`, el
-módulo común de seguridad. El `.dockerignore` de la raíz excluye `.env`, Git y
+Los backends usan el contexto Docker de la raíz para copiar `common`, las
+funciones comunes de seguridad y serialización. El `.dockerignore` de la raíz excluye `.env`, Git y
 entornos virtuales. El frontend conserva su contexto independiente.
 
 | Acceso | URL |
@@ -169,6 +170,12 @@ Las clases CSS siguen BEM: bloque (`connection-status`), elemento
 (`connection-status__state`) y modificador (`connection-status__state--error`).
 Django Admin está configurado con los componentes propios de Django; no se crea
 un superusuario. Sus sesiones no autorizan las API: estas requieren Access Token.
+
+Los componentes consultan `flaskApi` o `djangoApi`. Solo `src/api/http.js` usa
+`fetch`; convierte errores de red, HTTP y respuestas inválidas a `ApiError`, con
+`message`, `status` y `code`. La cancelación conserva `AbortError`. El CSS base
+está en `src/styles/base.css`; cada página y componente importa su propio CSS.
+`Button` comparte el estilo y comportamiento de los botones existentes.
 
 Los servicios usan servidores de desarrollo. PostgreSQL no publica su puerto al
 anfitrión y los otros puertos se vinculan a `127.0.0.1`. Esta configuración es local.
@@ -188,6 +195,28 @@ Flask declara el mapeo SQLAlchemy de esa tabla; no la crea. La identidad se
 sincroniza por `sub`, mediante upsert de PostgreSQL en Flask y `update_or_create`
 en Django. La restricción UNIQUE evita duplicados incluso ante concurrencia.
 No se guardan contraseñas, tokens, roles ni permisos. No se vincula por correo.
+
+`save_user` es el nombre del repositorio para crear o actualizar por `auth0_sub`.
+Antes se llamaba `upsert_user`: upsert significa insertar o actualizar. Esta
+operación permite la sincronización idempotente exigida por SPEC-001.
+El servicio devuelve el usuario, sin preparar una respuesta HTTP. En Flask el
+repositorio devuelve una fila con los valores confirmados por PostgreSQL; en
+Django devuelve el modelo. `common/serializers.py` convierte ambos mediante sus
+atributos y agrega los roles/permisos del payload validado. Las vistas entregan
+ese resultado a `jsonify` o `Response`.
+
+El modelo Django declara `id = models.BigAutoField(primary_key=True)`,
+`db_table = 'content"."users'`, nombres legibles y `__str__`. Se mantiene BIGINT
+porque lo exige la especificación. `0002_explicit_user_schema` actualiza el
+estado de Django con `SeparateDatabaseAndState`: la tabla ya estaba en `content`
+por el `search_path`, por lo que no corresponde moverla ni recrearla. No se agrega
+una clase abstracta mientras exista un solo modelo de dominio y ningún campo
+común entre varios modelos que justifique esa herencia.
+
+`core/management/commands/ensure_schema.py` registra el comando Django
+`python manage.py ensure_schema`. Crea el esquema antes de `migrate`, incluso
+antes de la tabla interna `django_migrations`. Es una operación de infraestructura
+de SPEC-000; no es un endpoint ni un servicio de negocio.
 
 ```bash
 docker compose exec django python manage.py showmigrations
@@ -366,13 +395,15 @@ La organización sigue el ejemplo del docente:
 app/auth/ (Flask) o core/auth/ (Django)
   __init__.py     exporta AuthError y las funciones de autenticación
   decorators.py  get_token_auth_header → verify_decode_jwt → check_permissions
-  tokens.py      configuración del verificador y del cliente JWKS
-  handlers.py    traduce AuthError a JSON, estado HTTP y cabecera Bearer
-shared_auth/
+app/api/errors.py o core/api/errors.py
+                 traduce excepciones a estado HTTP y cabeceras
+common/auth/
   errors.py      AuthError(error, status_code)
   decorators.py  extracción Bearer y comprobación de un permiso
   tokens.py      verificación JWT/JWKS común
   profile.py     datos confiables de claims o UserInfo
+common/serializers.py
+                 usuario, perfil, salud y errores a diccionarios de respuesta
 ```
 
 En las vistas el payload se recibe explícitamente:
@@ -400,6 +431,13 @@ local y su transacción. Los repositorios solo hacen persistencia. UserInfo y la
 validación JWT permanecen en autenticación. Se conserva React/PKCE y la cabecera
 Bearer porque el frontend está separado; no se incorporan Authlib, callbacks
 Flask, cookies con tokens ni un Client Secret de aplicación web regular.
+
+`common/auth` reemplaza `shared_auth` y conserva una sola implementación de
+validación JWT, lectura Bearer, permisos y UserInfo. No depende de Flask, Django
+ni los ORM. Se eliminaron los adaptadores `auth/tokens.py` y `auth/handlers.py`
+que solo reenviaban llamadas; los decoradores conservan las diferencias entre
+`flask.g` y la solicitud Django. El cliente JWKS se reutiliza por dominio, y
+PyJWT conserva las claves durante 300 segundos.
 
 Las cuatro interfaces iniciales están en `/administrador`, `/recepcionista`,
 `/optometrista` y `/cliente`. Un componente común contempla carga, inicio de
@@ -431,7 +469,7 @@ método: usuario/contraseña, Google y GitHub:
 5. Iniciar sesión con otra cuenta y comprobar que no se conservan nombre, roles
    o información de la cuenta anterior. Verificar correo opcional en GitHub.
 
-Resultado automatizado de SPEC-001: **44 pruebas Flask, 45 Django, 22 React y
+Resultado automatizado de SPEC-001: **44 pruebas Flask, 46 Django, 26 React y
 1 prueba cruzada aprobadas**. Compilación y Compose correctos. Vite informa un
 aviso de tamaño del bundle tras incorporar el SDK; no impide compilar. Los flujos
 reales anteriores están **pendientes** por la autorización externa de la SPA.
@@ -439,3 +477,5 @@ Ver [ADR-001](docs/adr/ADR-001-auth0-rbac.md) e
 [informe SPEC-001](docs/verification/SPEC-001.md).
 La adaptación al estilo del docente y sus pruebas se detallan en el
 [informe de correcciones de autenticación](docs/verification/SPEC-001-auth-style.md).
+La revisión posterior de capas, modelos y frontend se detalla en el
+[informe de separación de responsabilidades](docs/verification/SPEC-001-layering-corrections.md).
