@@ -96,8 +96,10 @@ El máximo admitido de page tiene nueve dígitos para evitar offsets desmedidos.
 | 500 | Error interno inesperado |
 | 503 | Base de datos o proveedor de claves no disponible, según el manejo existente |
 
-Se conserva el manejo de tipo de contenido de Flask. La validación de datos se
-realiza en servicios y agrega fields al contrato de error existente:
+Las rutas leen el cuerpo con request.get_json(silent=True). Si no es un objeto,
+se usa un diccionario vacío y el servicio informa los campos obligatorios con
+400. La validación de datos se realiza en servicios y agrega fields al contrato
+de error existente:
 
 ```json
 {

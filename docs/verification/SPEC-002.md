@@ -1,5 +1,9 @@
 # SPEC-002 — Implementación de gestión de clientes
 
+> Informe de la implementación inicial. La reorganización posterior al estilo
+> del examen del usuario está en el [informe de corrección de capas](SPEC-002-layer-style.md).
+> Ese informe documenta las rutas de archivos y el uso del ORM vigentes.
+
 Fecha: 14/12/2026. Rama: feature/spec-002-customer-management.
 HU-01: [issue oficial #1](https://github.com/agustinmend/AplicacionesWebFinal/issues/1).
 Base de trabajo: autenticación en a34f036; PR previo de autenticación

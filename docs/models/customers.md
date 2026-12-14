@@ -40,10 +40,16 @@ Los índices no agregan campos ni tablas de dominio. pg_trgm es una extensión d
 PostgreSQL, creada exclusivamente por una migración Django; no requiere otra
 biblioteca Python ni otro servicio. Flask solo utiliza la estructura existente.
 
-La consulta ejecuta COUNT y una selección paginada de las cinco columnas de
-respuesta. No consulta la relación User por cada fila. Esto evita N+1 y cargar
+El repositorio usa Customer.query para ejecutar COUNT y una selección paginada
+de objetos Customer. El serializador de api/serializers.py expone las cinco
+columnas de respuesta. No consulta la relación User por cada fila. Esto evita N+1 y cargar
 todos los registros en memoria. Se usa OFFSET por simplicidad; no se añadió una
 paginación por cursores ajena al contrato aprobado.
+
+El alta instancia Customer, lo añade a la sesión y ejecuta commit; la actualización
+asigna los datos validados en el servicio y llama a save_customer. Ambos devuelven
+el objeto ORM. SQLAlchemy puede releerlo después del commit al serializar sus
+atributos. Se mantiene el comportamiento habitual del ORM utilizado en el examen.
 
 Se comprobó con EXPLAIN la disponibilidad de los índices de búsqueda y se
 inspeccionó el plan real de la base local vacía. No se generaron 100.000 registros

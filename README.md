@@ -50,7 +50,9 @@ base de datos, plantillas, middleware y aplicaciones instaladas.
 
 ```text
 backend-flask/
-  app/{api,services,repositories,models,serializers}/
+  app/{api,services,repositories,models}/
+  app/api/{customers,serializers,error_handlers}.py
+  app/services/errors.py
   app/{__init__,config,extensions}.py
   tests/  requirements.txt  pytest.ini  Dockerfile  wsgi.py
 backend-django/
@@ -403,7 +405,7 @@ La organización sigue el ejemplo del docente:
 app/auth/ (Flask) o core/auth/ (Django)
   __init__.py     exporta AuthError y las funciones de autenticación
   decorators.py  get_token_auth_header → verify_decode_jwt → check_permissions
-app/api/errors.py o core/api/errors.py
+app/api/error_handlers.py o core/api/errors.py
                  traduce excepciones a estado HTTP y cabeceras
 common/auth/
   errors.py      AuthError(error, status_code)
@@ -513,6 +515,19 @@ correo y parámetros; los repositorios ejecutan las consultas; los serializadore
 preparan las respuestas. No hay acceso ORM en las rutas. Los campos de validación
 viajan en error.fields y ApiError.fields para identificarlos en el formulario.
 
+El código de clientes sigue el estilo del examen aportado: api/customers.py lee
+los parámetros e invoca customer_service; services/customers.py valida, calcula
+el desplazamiento de página y asigna los atributos al modificar. El repositorio
+usa Customer.query, db.session.get, add y commit, y devuelve objetos Customer.
+El conteo, filtro y orden SQL permanecen en el repositorio. Teléfono y correo se
+validan con funciones de cadenas y condiciones simples, sin expresiones regulares.
+
+api/serializers.py reúne customer_to_dict, customers_to_list y la respuesta
+paginada. services/errors.py define BusinessRuleError, ValidationError y
+NotFoundError; api/error_handlers.py conserva su traducción al contrato HTTP.
+Cada operación de escritura actual de clientes guarda un solo objeto, con commit
+en el repositorio, como en el examen. El frontend utiliza las mismas respuestas.
+
 La búsqueda parcial por nombre/apellido o teléfono, el orden y la paginación se
 resuelven en PostgreSQL. El tamaño máximo es 100. Se usa id como desempate estable,
 dos consultas por listado e índices B-tree/GIN. No se descargan todos los clientes
@@ -542,7 +557,7 @@ La prueba cruzada se ejecuta con el comando de la sección Pruebas reproducibles
 Ahora también registra y actualiza customers desde Flask y comprueba la misma
 fila mediante el modelo Django sobre la base de pruebas aislada.
 
-Resultado real de esta revisión: **110 pruebas Flask, 49 Django, 43 React y
+Resultado real de la implementación inicial: **110 pruebas Flask, 49 Django, 43 React y
 1 de integración: 203 aprobadas**. Los cuatro servicios están healthy, la migración
 0003 está aplicada y la compilación termina correctamente. Vite mantiene el aviso
 del bundle superior a 500 kB. No se añadieron dependencias Python o JavaScript.
@@ -556,6 +571,8 @@ flujos de listado y formulario están cubiertos por pruebas automatizadas.
 - [Modelo y justificación de índices](docs/models/customers.md).
 - [Matriz de HU-01 y criterios de SPEC-002](docs/traceability/HU-01.md).
 - [Archivos, comandos, resultados y pendientes](docs/verification/SPEC-002.md).
+- [Corrección de capas al estilo del examen](docs/verification/SPEC-002-layer-style.md):
+  110 pruebas Flask, 43 React y 1 de integración aprobadas en esta revisión.
 
 El [PR #79](https://github.com/agustinmend/AplicacionesWebFinal/pull/79) contiene
 solo la autenticación previa. HU-01 se conserva en la rama local
