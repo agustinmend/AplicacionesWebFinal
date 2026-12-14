@@ -2,6 +2,10 @@
 
 Fecha local: 13/12/2026. Rama: `bootstrap/spec-000-project-bootstrap`.
 
+Este informe conserva el registro de la entrega inicial. Los ajustes solicitados
+el 14/12/2026, incluida la eliminación de archivos y la nueva configuración, se
+documentan en [SPEC-000-corrections.md](SPEC-000-corrections.md).
+
 La especificación recibida se encuentra en `docs/SPEC-000-project-bootstrap.md`,
 no en `docs/specs/`. Se leyó completa antes de modificar archivos. Se conservaron
 su contenido, las entrevistas, `AGENTS.md` y `REGLAS.md`. Los seis documentos

@@ -37,6 +37,12 @@ Flask usa Application Factory, Blueprints y Flask-SQLAlchemy. Django conserva el
 proyecto `config`, creado con `django-admin startproject config .`, y la app `core`.
 Los directorios de modelos están preparados sin modelos de negocio.
 
+La clase `Config` de Flask lee las variables con `os.getenv`, incluida
+`DATABASE_URL`. Django usa `os.environ.get` y carga el `.env` de la raíz con
+`python-dotenv==1.2.4`. Su `settings.py` reúne cuatro archivos de
+`config/components/` mediante `include()` de `django-split-settings==1.3.2`:
+base de datos, plantillas, middleware y aplicaciones instaladas.
+
 ## Estructura
 
 ```text
@@ -45,11 +51,12 @@ backend-flask/
   app/{__init__,config,extensions}.py
   tests/  requirements.txt  pytest.ini  Dockerfile  wsgi.py
 backend-django/
-  config/
+  config/components/{database,templates,middleware,installed_apps}.py
+  config/{settings,urls,wsgi,asgi}.py
   core/{api,services,repositories,migrations}/
   core/management/commands/ensure_schema.py
   core/{models,apps}.py
-  tests/  requirements.txt  pytest.ini  Dockerfile  entrypoint.sh  manage.py
+  tests/  requirements.txt  pytest.ini  Dockerfile  manage.py
 frontend/
   src/{api,components,pages}/
   src/{App,main}.jsx  src/styles.css
@@ -58,7 +65,7 @@ docs/
   SPEC-000-project-bootstrap.md
   interviews/
   verification/SPEC-000.md
-docker-compose.yml  .env.example  .gitignore  .gitattributes
+docker-compose.yml  .env.example  .gitignore
 AGENTS.md  REGLAS.md  README.md
 ```
 
@@ -86,8 +93,10 @@ vacíos. `.env` está ignorado por Git; no se deben versionar sus valores.
 |---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Base y credenciales locales compartidas |
 | `POSTGRES_HOST`, `POSTGRES_PORT` | Desde los contenedores: `postgres`, `5432` |
+| `DATABASE_URL` | Conexión SQLAlchemy de Flask; la plantilla reutiliza las variables PostgreSQL |
 | `FLASK_SECRET_KEY`, `DJANGO_SECRET_KEY` | Claves locales de los frameworks |
-| `FLASK_DEBUG`, `DJANGO_DEBUG` | Modo de desarrollo; `true` o `false` |
+| `FLASK_DEBUG` | Modo de desarrollo Flask: `true` o `false` |
+| `DEBUG` | Modo de desarrollo Django: solo el texto exacto `True` lo activa |
 | `DJANGO_ALLOWED_HOSTS` | Hosts aceptados, separados por comas |
 | `CORS_ALLOWED_ORIGINS` | Orígenes del navegador autorizados, separados por comas |
 | `VITE_FLASK_API_URL` | URL pública de Flask: `http://localhost:8001/api` |
@@ -97,6 +106,18 @@ Los contenedores se comunican por nombres de servicio. El navegador utiliza
 `localhost`, porque no puede resolver los nombres internos `flask` y `django`.
 Las URL de Vite son públicas y nunca deben contener secretos. CORS permite por
 defecto `http://localhost:5173` y `http://127.0.0.1:5173`.
+
+En `DATABASE_URL`, `${POSTGRES_USER}` y las otras referencias se sustituyen con
+las variables anteriores de `.env`. Si el usuario o la contraseña incluyen
+caracteres reservados como `@`, `:` o `/`, escribir en esa URL sus valores con
+codificación porcentual, conservando los valores originales en las variables
+`POSTGRES_*`. Para una instalación existente, añadir `DATABASE_URL` según la
+plantilla y reemplazar `DJANGO_DEBUG=true` por `DEBUG=True`.
+
+Django evalúa `DEBUG = os.environ.get('DEBUG', False) == 'True'`; si la variable
+no existe o tiene otro valor, desactiva el modo de desarrollo. En Docker, Compose
+inyecta las variables. Fuera de Docker, `python-dotenv` las lee desde `.env` sin
+sobrescribir las que ya estén definidas en el entorno.
 
 ## Inicialización
 
@@ -115,6 +136,8 @@ Orden: PostgreSQL saludable → Django crea `content`, ejecuta migraciones y
 expone su API → Flask → frontend. Flask espera a Django para que el esquema
 esté listo. El comando de creación del esquema es idempotente y pertenece a
 Django; no requiere scripts SQL de inicialización ni un quinto servicio.
+El comando de arranque se define directamente en el Dockerfile de Django, sin
+depender de un script `.sh` ni de su formato de saltos de línea.
 
 | Acceso | URL |
 |---|---|
@@ -125,6 +148,8 @@ Django; no requiere scripts SQL de inicialización ni un quinto servicio.
 
 La página inicial muestra carga, éxito o error de cada API y permite reintentar
 independientemente. Cada solicitud tiene un tiempo límite de ocho segundos.
+Las clases CSS siguen BEM: bloque (`connection-status`), elemento
+(`connection-status__state`) y modificador (`connection-status__state--error`).
 Django Admin está configurado con los componentes propios de Django; no se crea
 un superusuario ni se integra autenticación del sistema en esta etapa.
 
@@ -196,3 +221,5 @@ Resultado de la entrega: 10 pruebas Flask, 10 Django y 7 React aprobadas;
 compilación correcta y auditoría npm sin vulnerabilidades. La evidencia, comandos,
 criterios CA-01 a CA-15 e incidencias corregidas están en el
 [informe de verificación](docs/verification/SPEC-000.md).
+La adaptación al estilo solicitado y sus comprobaciones están en el
+[informe de correcciones](docs/verification/SPEC-000-corrections.md).
