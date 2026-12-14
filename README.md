@@ -68,7 +68,7 @@ docs/
   adr/ADR-001-auth0-rbac.md
   interviews/
   verification/
-shared_auth/auth0.py
+shared_auth/{errors,decorators,tokens,profile}.py
 test_support/auth.py
 tests/integration/
 docker-compose.yml  .env.example  .gitignore
@@ -285,6 +285,26 @@ Client ID y API Identifier correspondan al mismo tenant y conceder manualmente
 el acceso delegado de esa SPA a esa API. No se modificó la configuración externa.
 Referencia: [políticas de acceso de aplicaciones a API](https://auth0.com/blog/developers-guide-api-access-policies-auth0/).
 
+Para corregir ese error en el dashboard:
+
+1. En **Applications → Applications**, seleccionar la SPA. Su Client ID debe
+   coincidir con `VITE_AUTH0_CLIENT_ID`, y su tipo debe ser Single Page Application.
+2. En **Applications → APIs**, seleccionar la API. Su **Identifier** debe coincidir
+   exactamente con `AUTH0_AUDIENCE` y `VITE_AUTH0_AUDIENCE`. La audiencia es el
+   Identifier de la API; los callback y logout utilizan el origen del frontend.
+3. En **Settings → Application Access Policy**, revisar **User-Delegated Access**.
+   Para conceder acceso explícito a la SPA, utilizar **Per-app authorization**.
+4. En **Application Access**, localizar esa SPA y usar **Edit** para conceder
+   **User-Delegated Access**, seleccionando los permisos de API que necesite la
+   aplicación. Guardar la configuración.
+5. Verificar **Enable RBAC** y **Add Permissions in the Access Token**, los roles
+   del usuario y la Action que se muestra debajo. Volver a pulsar Iniciar sesión.
+
+No pude inspeccionar los valores internos de ese dashboard; el error observado
+confirma el rechazo de la combinación SPA/API, pero no identifica por sí solo
+cuál de sus ajustes está pendiente. Las pruebas RSA locales validan el código y
+no sustituyen esta autorización del tenant. No se cambió ningún ajuste externo.
+
 Habilitar para la SPA las conexiones de usuario/contraseña, Google y GitHub.
 Las credenciales de proveedores sociales se configuran manualmente en Auth0.
 No se incluyen en este repositorio ni se solicitan desde formularios propios.
@@ -321,9 +341,9 @@ Los demás endpoints privados no consultan UserInfo ni el ORM desde el decorador
 
 ## Uso de requires_auth y rutas por rol
 
-En Flask, importar `requires_auth` desde `app.api.auth`; colocar el decorador
+En Flask, importar `requires_auth` desde `app.auth`; colocar el decorador
 debajo del registro de la ruta en el Blueprint. En Django, importarlo desde
-`core.api.auth` y colocarlo debajo de `@api_view([...])`:
+`core.auth` y colocarlo debajo de `@api_view([...])`:
 
 ```python
 @requires_auth()                           # Solo autenticación
@@ -332,13 +352,54 @@ debajo del registro de la ruta en el Blueprint. En Django, importarlo desde
 ```
 
 Los ejemplos son alternativas de uso; normalmente se aplica un decorador por
-endpoint. Flask prepara `g.auth0` y Django `request.auth0`, con el token y los
-claims verificados. `claims["sub"]` queda disponible para futuras reglas de
+endpoint. Flask prepara `g.auth0` y Django `request.auth0`, con el token y el
+payload verificado. `payload["sub"]` queda disponible para futuras reglas de
 propiedad. La validación compartida comprueba Bearer, RS256, JWKS, emisor,
 audiencia, expiración y `sub`, con caché JWKS de cinco minutos por proceso.
 No confía en roles o permisos enviados desde el navegador. Un permiso ausente
 produce 403; un token ausente/inválido produce 401 con `WWW-Authenticate: Bearer`.
 Si Auth0/JWKS/UserInfo no está disponible se devuelve 503 sin detalles internos.
+
+La organización sigue el ejemplo del docente:
+
+```text
+app/auth/ (Flask) o core/auth/ (Django)
+  __init__.py     exporta AuthError y las funciones de autenticación
+  decorators.py  get_token_auth_header → verify_decode_jwt → check_permissions
+  tokens.py      configuración del verificador y del cliente JWKS
+  handlers.py    traduce AuthError a JSON, estado HTTP y cabecera Bearer
+shared_auth/
+  errors.py      AuthError(error, status_code)
+  decorators.py  extracción Bearer y comprobación de un permiso
+  tokens.py      verificación JWT/JWKS común
+  profile.py     datos confiables de claims o UserInfo
+```
+
+En las vistas el payload se recibe explícitamente:
+
+```python
+# Flask: debajo del decorador de ruta del Blueprint
+@requires_auth("read:orders")
+def example(payload):
+    ...
+
+# Django: debajo de @api_view([...])
+@requires_auth("read:orders")
+def example(request, payload):
+    ...
+```
+
+Se pasa como argumento nombrado para conservar los argumentos de ruta y admitir
+decoradores anidados sin duplicarlo. `AuthError` conserva `error` (code y
+description) y `status_code`; el handler mantiene el contrato externo `error.code`
+y `error.message`. Una lista de permisos ausente se trata como vacía según SPEC-001,
+en lugar de devolver el 400 del ejemplo monolítico del docente.
+
+Los servicios `sync_user(auth0_sub, full_name, email)` solo coordinan la identidad
+local y su transacción. Los repositorios solo hacen persistencia. UserInfo y la
+validación JWT permanecen en autenticación. Se conserva React/PKCE y la cabecera
+Bearer porque el frontend está separado; no se incorporan Authlib, callbacks
+Flask, cookies con tokens ni un Client Secret de aplicación web regular.
 
 Las cuatro interfaces iniciales están en `/administrador`, `/recepcionista`,
 `/optometrista` y `/cliente`. Un componente común contempla carga, inicio de
@@ -370,9 +431,11 @@ método: usuario/contraseña, Google y GitHub:
 5. Iniciar sesión con otra cuenta y comprobar que no se conservan nombre, roles
    o información de la cuenta anterior. Verificar correo opcional en GitHub.
 
-Resultado automatizado de SPEC-001: **42 pruebas Flask, 43 Django, 22 React y
+Resultado automatizado de SPEC-001: **44 pruebas Flask, 45 Django, 22 React y
 1 prueba cruzada aprobadas**. Compilación y Compose correctos. Vite informa un
 aviso de tamaño del bundle tras incorporar el SDK; no impide compilar. Los flujos
 reales anteriores están **pendientes** por la autorización externa de la SPA.
 Ver [ADR-001](docs/adr/ADR-001-auth0-rbac.md) e
 [informe SPEC-001](docs/verification/SPEC-001.md).
+La adaptación al estilo del docente y sus pruebas se detallan en el
+[informe de correcciones de autenticación](docs/verification/SPEC-001-auth-style.md).

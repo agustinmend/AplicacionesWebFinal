@@ -4,6 +4,10 @@ Fecha local: 14/12/2026. Rama: `feature/spec-001-authentication-authorization`.
 Estado: implementación y pruebas automatizadas completadas; verificación del
 login/logout real bloqueada por configuración externa de Auth0.
 
+Este informe registra la implementación inicial. La reorganización posterior
+según el ejemplo del docente se documenta en
+[SPEC-001-auth-style.md](SPEC-001-auth-style.md).
+
 ## Control de versiones e inspección previa
 
 Se revisaron `AGENTS.md`, ambas especificaciones, los informes de SPEC-000,

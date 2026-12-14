@@ -14,7 +14,7 @@ locales de roles/permisos. La interfaz exigida es `@requires_auth(*permissions)`
 - Usar una aplicación SPA y una API Auth0, con el mismo dominio/emisor y audiencia
   en ambos backends. React usa el SDK oficial y Authorization Code con PKCE.
 - Validar Access Tokens RS256 mediante PyJWT y las claves JWKS de Auth0. El
-  módulo independiente `shared_auth/auth0.py` centraliza esta validación para
+  módulo funcional `shared_auth/tokens.py` centraliza esta validación para
   evitar dos implementaciones distintas de las comprobaciones criptográficas.
 - Cada backend implementa su propio adaptador HTTP `requires_auth`, con
   `functools.wraps`. Sin argumentos exige autenticación; con argumentos exige
@@ -23,6 +23,14 @@ locales de roles/permisos. La interfaz exigida es `@requires_auth(*permissions)`
 - Mantener separado el decorador del servicio, repositorio y modelo de identidad.
   El decorador solo prepara contexto de solicitud y autoriza; no consulta ORM ni
   UserInfo. Un decorador anidado reutiliza el token ya validado en esa solicitud.
+- Seguir el estilo del docente con `AuthError(error, status_code)`,
+  `get_token_auth_header`, `verify_decode_jwt`, `check_permissions` y
+  `requires_auth`. Las carpetas `app/auth` y `core/auth` separan decoradores,
+  tokens y handlers. Las vistas reciben el payload explícitamente; la adaptación
+  Django conserva request como primer argumento. Las funciones compartidas evitan
+  duplicar la criptografía y no requieren un objeto validador en los servicios.
+- Mantener UserInfo en `shared_auth/profile.py`. Los servicios solo sincronizan
+  datos confiables ya obtenidos; los repositorios reciben sub, nombre y correo.
 - Usar caché JWKS de 300 segundos por proceso y configuración. La biblioteca
   resuelve la clave por `kid` y renueva las claves cuando corresponde; la firma
   siempre se verifica con el algoritmo RS256 fijado por la aplicación.
