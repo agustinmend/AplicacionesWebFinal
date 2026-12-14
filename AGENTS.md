@@ -72,6 +72,20 @@ El desarrollo se realiza incrementalmente mediante especificaciones e historias 
 - Priorizar implementaciones sencillas y fáciles de defender académicamente.
 - Implementar pruebas de autenticación, permisos y propiedad según corresponda.
 
+## Historias de usuario y GitHub Projects
+
+- Las historias de usuario oficiales se encuentran registradas como issues en GitHub.
+- GitHub es la fuente de verdad de las historias de usuario y sus criterios de aceptación.
+- Utilizar GitHub CLI (`gh`) para consultar las historias de usuario relacionadas con la especificación actual.
+- Antes de implementar una HU, recuperar y revisar su descripción completa, criterios de aceptación, reglas de negocio y dependencias.
+- Utilizar `gh issue list` para localizar las historias y `gh issue view` para consultar su contenido.
+- No asumir que el identificador de una HU coincide con el número del issue.
+- Contrastar las historias de usuario con la especificación y el documento REGLAS.md.
+- Si existen contradicciones entre estos documentos, informar antes de implementar el comportamiento afectado.
+- No modificar, cerrar ni crear issues sin autorización explícita.
+- Conservar los identificadores de las HU y números de issues para mantener la trazabilidad.
+- Si no es posible consultar GitHub, informar de la limitación y no inventar requisitos.
+
 ## Control de versiones
 
 - Mantener los cambios dentro del alcance de la especificación actual.
