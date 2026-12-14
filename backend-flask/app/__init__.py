@@ -5,6 +5,9 @@ from app.api.error_handlers import register_error_handlers
 from app.api.auth import auth_blueprint
 from app.api.health import health_blueprint
 from app.api.customers import customers_bp
+from app.api.products import products_bp
+from app.api.product_categories import categories_bp
+from app.api.commercial_policies import policies_bp
 from app.config import Config
 from app.extensions import db
 
@@ -20,5 +23,8 @@ def create_app(test_config=None):
     app.register_blueprint(health_blueprint, url_prefix="/api")
     app.register_blueprint(auth_blueprint, url_prefix="/api/auth")
     app.register_blueprint(customers_bp)
+    app.register_blueprint(products_bp)
+    app.register_blueprint(categories_bp)
+    app.register_blueprint(policies_bp)
     register_error_handlers(app)
     return app
