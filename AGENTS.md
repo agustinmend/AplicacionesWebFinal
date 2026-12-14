@@ -1,0 +1,74 @@
+# AGENTS.md
+
+## Contexto
+
+Este repositorio contiene el proyecto académico Óptica Río, correspondiente a la asignatura Aplicaciones Web I.
+
+El desarrollo se realiza incrementalmente mediante especificaciones e historias de usuario.
+
+## Arquitectura
+
+- Frontend: React con JavaScript y Vite.
+- Backend operativo: Flask y SQLAlchemy.
+- Backend administrativo: Django y Django REST Framework.
+- Base de datos compartida: PostgreSQL.
+- Esquema de dominio: content.
+- Django es el único responsable de las migraciones.
+- Autenticación compartida prevista mediante Auth0.
+
+## Reglas de desarrollo
+
+- Respetar el alcance de la especificación solicitada.
+- No implementar funcionalidades adicionales sin autorización.
+- No modificar historias de usuario ni reglas de negocio por iniciativa propia.
+- Mantener una arquitectura por capas en ambos backends.
+- Las rutas no deben acceder directamente al ORM.
+- Las reglas de negocio deben implementarse en servicios.
+- Los repositorios deben limitarse al acceso a datos.
+- Los modelos no deben depender de capas superiores.
+- Los estados y transiciones deben gestionarse desde los servicios.
+- Centralizar las excepciones y su traducción a HTTP.
+- Utilizar Decimal para cálculos monetarios.
+- Evitar duplicaciones, abstracciones innecesarias y sobreingeniería.
+- Priorizar código sencillo, legible y fácil de explicar durante una defensa académica.
+- No añadir campos o tablas que no estén justificados por los requisitos.
+- No utilizar JSONB como sustituto injustificado de relaciones.
+- No utilizar db.create_all(), Alembic ni Flask-Migrate.
+- No almacenar contraseñas, tokens ni secretos en el repositorio.
+
+## Pruebas
+
+- Implementar pruebas automatizadas para las reglas de negocio desarrolladas.
+- Verificar casos exitosos y casos inválidos.
+- Ejecutar las pruebas relacionadas con cada modificación.
+- No afirmar que las pruebas pasaron si no fueron ejecutadas.
+- Informar cualquier prueba fallida o impedimento técnico.
+
+## Frontend
+
+- Reutilizar componentes cuando exista una responsabilidad común.
+- Mantener una estructura sencilla.
+- Realizar paginación, búsqueda, filtrado y ordenamiento desde el servidor cuando corresponda.
+- Contemplar estados de carga, error y ausencia de resultados.
+- Conservar los datos de formularios cuando ocurra un error.
+- No utilizar el frontend como mecanismo exclusivo de autorización.
+
+## Control de versiones
+
+- Mantener los cambios dentro del alcance de la especificación actual.
+- No realizar commits, push o merge sin autorización explícita.
+- No modificar archivos ajenos al objetivo actual.
+- Preparar cambios pequeños y revisables.
+- Conservar la trazabilidad con las HU correspondientes.
+
+## Informe de implementación
+
+Al finalizar cada tarea, informar:
+
+1. Funcionalidades implementadas.
+2. Archivos creados y modificados.
+3. Decisiones técnicas realizadas.
+4. Comandos ejecutados.
+5. Resultados reales de las pruebas.
+6. Criterios de aceptación cumplidos.
+7. Problemas o aspectos pendientes.

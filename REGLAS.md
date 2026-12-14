@@ -1,0 +1,278 @@
+# REGLAS.md — Reglas de negocio de la óptica
+
+**Fecha de revisión:** 13/12/2026  
+**Estado:** especificación funcional previa a la implementación.  
+**Alcance:** 13 reglas de negocio vigentes y 31 HU previstas tras el recorte de alcance. ENT-03 (cliente) realizada; conservar evidencia y consentimiento. Las reglas descartadas mantienen su identificador histórico.
+
+## Convenciones y trazabilidad
+
+Cada regla contiene identificador, descripción, fuente, HU relacionadas, validación prevista, respuesta de API prevista y pruebas previstas. Los endpoints, rutas de código, números reales de issues/PR, nombres de pruebas y resultados todavía no existen o no han sido comprobados: se marcan **FALTA IMPLEMENTAR**. Los códigos HTTP son propuestas de contrato, no respuestas observadas.
+
+Las fuentes ENT-01 (propietario) y ENT-02 (recepcionista) se recuperan de las referencias consignadas en el listado de HU y las aclaraciones de requisitos. Los intervalos reproducidos proceden de ese listado y están pendientes de cotejo con las grabaciones originales. Cuando no existe intervalo disponible se indica el tema, sin inventar minutos. Las decisiones de configuración y los detalles técnicos no se presentan como citas literales de entrevistados.
+
+## Arquitectura y centralización
+
+Decisiones confirmadas: ambos backends utilizarán la misma base PostgreSQL y el mismo esquema `content` (sin esquemas separados por dominio). Django será el único responsable de las migraciones de todas las tablas. Flask no ejecutará `create_all()` ni migraciones independientes. Ambos tendrán presentación, servicios y repositorios/modelos; React no decidirá reglas de negocio.
+
+**Distribución aprobada (opción D):** Flask implementa el dominio operativo (RN-01 a RN-10 y RN-12): clientes, graduaciones internas y externas, productos, promociones, políticas, inventario, pedidos, fabricación básica, pagos y reembolsos por cancelación. Django implementa el dominio de control económico (RN-16 y RN-17), las tres vistas administrativas personalizadas y todas las migraciones. Auth0 centraliza la identidad (Google, GitHub y usuario/contraseña); ambos backends validarán el mismo token y los permisos.
+
+| Backend | HU vigentes previstas | Vistas React |
+|---|---|---|
+| Flask | HU-01, HU-05, HU-09, HU-10, HU-11, HU-17, HU-24, HU-28, HU-30, HU-32, HU-33, HU-37, HU-41, HU-42, HU-44, HU-46, HU-53, HU-54, HU-56, HU-57, HU-59, HU-75, HU-76, HU-77, HU-78 | Clientes, productos, promociones, políticas, inventario, graduaciones, pedidos, fabricación, pagos y portal público/privado |
+| Django | HU-61, HU-68, HU-69, HU-70 | Caja y cierre diario; rendimiento comercial; resumen de inventario; resumen financiero |
+| Ambos | HU-71, HU-73 | Autenticación y autorización compartidas |
+
+Cada vista consume los endpoints de su backend responsable. Las tres vistas administrativas personalizadas permanecen en React y consumen Django. Django Admin es complementario; no debe permitir escrituras que eludan reglas de Flask. Django consulta los datos operativos sin duplicar su lógica y escribe únicamente egresos y cierres dentro de su dominio. Las operaciones transaccionales de pedidos, reservas y pagos permanecen en Flask. No se requieren tablas de estadísticas.
+
+**Fuera de alcance:** compras a proveedores y conciliación de mercadería esperada, consultas clínicas completas (se conservan graduaciones), seguimiento individual de laboratorio y reprocesamientos, reclamos internos y del cliente, reembolsos asociados a reclamos. HU-22, HU-50, HU-64, HU-65 y HU-79 quedan fuera de alcance; HU-79 ya estaba descartada antes de esta revisión. Los cambios de issues todavía deben aplicarse en GitHub. 
+
+**ENT-03:** consulta pública de catálogo (03:10–03:50 y 05:32–05:59), historial propio de graduaciones (02:27–04:12), pedidos propios y seguimiento (01:32–01:45 y 02:27–03:50), solicitudes en línea (04:20–04:45). La revisión de solicitudes y reutilización clínica de medidas anteriores siguen pendientes de validación operativa con los propietarios. No se establece una caducidad automática a partir del ejemplo de tres meses. El acceso público no requiere rol; las operaciones privadas requieren autenticación y propiedad.
+
+Las políticas modificables (margen sugerido, límite de venta y descuento de recepción, porcentaje de anticipo, mínimos de stock, promociones) se almacenarán centralmente en el backend. Los servicios serán la fuente de validación; restricciones de base de datos complementarán la integridad. Importes monetarios se manejarán con precisión decimal.
+
+HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recurso inexistente, 422 para incumplimiento de una regla y 409 para conflicto de estado o concurrencia. Las respuestas de éxito utilizarán 200 o 201 según la operación. Contrato definitivo: **FALTA IMPLEMENTAR**.
+
+## RN-01 — Determinación flexible del precio de venta
+
+- **Fuente:** ENT-01, costos de montura, material y laboratorio y ganancia deseada; HU original 09–10 (10:26–12:42). Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-09, HU-10, HU-41.
+- **Backend responsable:** Flask.
+- **Regla:** El administrador establece el precio a partir del costo total: porcentaje de ganancia, ganancia monetaria fija o precio manual. El porcentaje predeterminado es una sugerencia, no una obligación. Se advierte si el precio queda por debajo del costo, sin bloquearlo. Los precios y costos históricos no cambian.
+- **Validación en backend:** Calcular costo = suma de componentes; precio = costo × (1 + porcentaje/100), costo + ganancia fija, o precio manual. Validar importes y permisos; usar Decimal. Obtener porcentaje de configuración central.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200/201 con precio, costo y ganancia estimada; advertencia si hay pérdida; 422 si los valores son inválidos; 403 si no autorizado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Costo 100, margen 20% → 120; ganancia fija 30 → 130; manual 90 → advertencia y aceptación; actualización no modifica pedidos históricos.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-02 — Vigencia y no acumulación de promociones y descuentos
+
+- **Fuente:** ENT-01, promociones de temporada; ENT-02, atención y promociones; HU originales 11–19 (ENT-01 12:43–13:25; ENT-02 04:51–05:20). Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-11, HU-17, HU-41.
+- **Backend responsable:** Flask.
+- **Regla:** Solo se aplica una promoción vigente y activa o un descuento negociado por operación; no se acumulan. Los descuentos históricos se conservan.
+- **Validación en backend:** Validar fechas de inicio/fin, estado activo, valor de descuento y ausencia de otro descuento; recalcular total sin permitir valores negativos.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200/201 con total actualizado; 422 si promoción fuera de vigencia, inactiva o descuento acumulado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Promoción vigente aceptada; futura, vencida o inactiva rechazada; segundo descuento rechazado; histórico intacto.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-03 — Límites y autorización de descuentos de recepción
+
+- **Fuente:** ENT-02, descuentos autorizados; ENT-01, restricciones del personal; HU originales 18–20 (ENT-02 07:17–08:03; ENT-01 24:04–24:36). Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-10, HU-17.
+- **Backend responsable:** Flask.
+- **Regla:** Recepción puede descontar hasta Bs 20 en operaciones inferiores a Bs 1.000, según la política inicial. Fuera de esos límites interviene el administrador desde su propia cuenta. No se acumulan descuentos.
+- **Validación en backend:** Leer límites configurados; validar rol, importe previo al descuento y descuento solicitado. Para importes iguales o superiores al umbral, requerir administrador como criterio conservador pendiente de confirmar. Registrar responsable.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200 con descuento y total; 403 si recepción excede su autorización; 422 si descuento inválido o acumulado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Venta 999 con descuento 20 aceptada; 20,01 rechazado para recepción; venta 1.000 requiere administrador según criterio provisional; administrador puede superar límite.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-04 — Anticipo mínimo y condiciones de pago
+
+- **Fuente:** ENT-01, anticipo y prohibición de crédito; ENT-02, efectivo, QR y saldos; HU originales 45, 56, 57, 63. Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-10, HU-44, HU-46, HU-56, HU-57.
+- **Backend responsable:** Flask.
+- **Regla:** El anticipo inicial es 50% del total final antes de fabricar. Se admite efectivo, QR o combinación. No hay créditos ni planes de cuotas. El pedido se confirma automáticamente al alcanzar el anticipo. La política aplicada se conserva por pedido.
+- **Validación en backend:** Calcular pagos válidos sin duplicación ni sobrepago; comparar con total × porcentaje/100; revalidar antes de fabricar y tras modificaciones. Registrar comprobante QR y estado de verificación. Excluir rechazados.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 201 con pago, saldo y estado; 422 para importe inválido o fabricación sin anticipo; 409 para pago duplicado o transición incompatible. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Total 1.000: pago 499 no confirma; 500 confirma; efectivo 300 + QR válido 200 confirma; sobrepago rechazado; cambio de total revalida anticipo.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-05 — Entrega únicamente con pago completo
+
+- **Fuente:** ENT-01, prohibición de entregar con deuda; ENT-02, saldo pendiente al retirar; HU originales 53, 55, 56. Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-53, HU-56, HU-57.
+- **Backend responsable:** Flask.
+- **Regla:** Los pedidos personalizados se entregan únicamente cuando están listos y completamente pagados. Las ventas directas no requieren fabricación, pero sí pago total.
+- **Validación en backend:** Verificar estado, saldo cero, ausencia de entrega previa y validez de pagos. Registrar salida de inventario sin duplicar consumos.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200 con estado ENTREGADO; 422 si saldo pendiente; 409 si estado incompatible o entrega duplicada. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Pedido listo con saldo 1 rechazado; listo con saldo 0 aceptado; pedido no listo rechazado; venta directa pagada finaliza sin fabricación; segunda entrega rechazada.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-06 — Cancelación y reembolso según costos comprometidos
+
+- **Fuente:** ENT-01, cancelaciones y retención del costo de materiales; aclaraciones posteriores; HU originales 54, 59. Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-54, HU-59.
+- **Backend responsable:** Flask.
+- **Regla:** Solo el administrador autoriza cancelaciones y devoluciones. Antes de procesar puede devolver hasta lo abonado; después, debe retener al menos el costo de materiales comprometidos. No existe penalidad adicional automática.
+- **Validación en backend:** Identificar inicio de procesamiento en el historial y pagos efectivamente recibidos; calcular costos de materiales comprometidos a partir de los consumos históricos del pedido, sin depender de trabajos de laboratorio individuales. Tope acumulado después de fabricar = max(0, abonado − costo comprometido). Restar devoluciones anteriores. Liberar únicamente reservas reutilizables. No cancelar entregados.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200/201 con cancelación o reembolso; 403 sin autorización; 422 si excede tope; 409 si pedido entregado o ya cancelado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Abonado 500, costo 200 → máximo 300; costo 600 → máximo 0; antes de fabricar máximo 500; devolución acumulada superior al tope rechazada.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-07 — Modificación de pedidos antes del procesamiento
+
+- **Fuente:** ENT-01 y aclaración posterior sobre inicio de procesamiento; HU original 44. Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-44, HU-46.
+- **Backend responsable:** Flask.
+- **Regla:** Se permiten cambios ordinarios antes de comenzar la fabricación, sin utilizar un plazo fijo en horas. Una vez iniciado el procesamiento no se modifican ordinariamente productos ni especificaciones.
+- **Validación en backend:** Verificar estado e historial de inicio; revalidar prescripción, stock, descuentos y anticipo; ajustar reservas y total en una transacción. Si anticipo queda insuficiente antes de fabricar, regresar a REGISTRADO.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200 con pedido actualizado; 409 si fabricación iniciada o estado terminal; 422 si datos inválidos. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Modificar antes de fabricar aceptado; después rechazado; stock insuficiente revierte cambios; incremento del total revalida anticipo.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-08 — Exclusividad de reservas e historial de inventario
+
+- **Fuente:** ENT-01, reserva física identificada por cliente; HU originales 26–27 (15:14–15:26 y 14:17–15:26). Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-41, HU-44, HU-53, HU-54, HU-69.
+- **Backend responsable:** Flask.
+- **Regla:** Las unidades reservadas para un pedido no están disponibles para otros clientes. Se conserva historial de reserva, liberación y salida; las unidades reutilizables vuelven al stock al cancelar.
+- **Validación en backend:** Verificar disponibilidad por producto y sucursal dentro de una transacción con bloqueo de filas o actualización condicional. Evitar cantidades negativas, doble reserva, doble liberación y doble salida.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200/201 con reserva o movimiento; 409 si stock insuficiente o movimiento duplicado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Dos solicitudes simultáneas por última unidad: solo una prospera; cancelar libera una vez; entregar no descuenta dos veces.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-09 — Gestión de productos defectuosos y pérdidas
+
+- **Fuente:** ENT-01, costos asumidos por la óptica; HU originales 28–29 (15:35–15:42). Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-24, HU-28, HU-54, HU-69.
+- **Backend responsable:** Flask.
+- **Regla:** Los productos dañados o perdidos no se comercializan y su costo queda registrado como asumido por el negocio. No se reincorporan unidades inutilizables al stock disponible.
+- **Validación en backend:** Validar cantidad positiva y existencia afectable; registrar tipo, motivo, costo histórico, sucursal y responsable; ajustar existencias sin duplicar el movimiento.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 201 con movimiento y existencias; 422 si cantidad inválida; 409 si stock insuficiente o movimiento duplicado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Defecto de 2 sobre 5 disponibles deja 3; pérdida registra costo; cantidad mayor que stock rechazada; entrada de unidades defectuosas no aumenta stock disponible.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-10 — Stock mínimo y alertas de reposición
+
+- **Fuente:** ENT-01, necesidad de definir mínimo de stock; HU originales 30–31 (15:52–16:02); aprobación posterior. Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-30, HU-69.
+- **Backend responsable:** Flask.
+- **Regla:** El administrador configura el stock mínimo por producto y sucursal. Se identifica necesidad de reposición cuando la disponibilidad es igual o inferior al mínimo. No se generan compras automáticamente.
+- **Validación en backend:** Comparar stock disponible (sin reservas, defectos ni pérdidas) con mínimo no negativo; recalcular tras movimientos o configuración.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200 con mínimo, disponibilidad e indicador de reposición; 422 si mínimo inválido; 403 para cambios no autorizados. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Mínimo 5: disponible 6 sin alerta, 5 y 4 con alerta; reposición a 6 elimina alerta.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-11 — Recepción y verificación de mercadería
+
+- **Estado:** FUERA DE ALCANCE (no contabilizar como regla implementable).
+- **Motivo:** Se elimina la gestión de compras a proveedores y la comparación de cantidades solicitadas y recibidas. Se conservan entradas directas de stock y RN-09/RN-10.
+
+## RN-12 — Prescripción obligatoria para lentes graduados
+
+- **Fuente:** ENT-01, evaluaciones, recetas internas y externas; HU originales 34, 36–37 (34:02–36:19; 36:55–37:30; 38:38–39:28). Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-32, HU-33, HU-37, HU-41, HU-44, HU-46, HU-76, HU-78.
+- **Backend responsable:** Flask.
+- **Regla:** Los pedidos de lentes graduados requieren una prescripción interna o externa válida del mismo paciente. Productos sin graduación no la requieren. Las especificaciones utilizadas en fabricación no cambian retroactivamente.
+- **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Campos exactos pendientes. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 201 al registrar receta/pedido válido; 422 si falta receta o no corresponde al paciente; 403 si operación clínica no autorizada. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Graduado sin receta rechazado; receta de otro paciente rechazada; receta interna/externa válida aceptada; accesorio sin receta aceptado; corrección no altera fabricación iniciada.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-13 — Reprocesamiento por error de laboratorio sin costo adicional
+
+- **Estado:** FUERA DE ALCANCE (no contabilizar como regla implementable).
+- **Motivo:** Se elimina el seguimiento detallado de laboratorio y reprocesamientos. Se conserva la fabricación básica y sus costos históricos.
+
+## RN-14 — Incidencias relacionadas con prescripciones externas
+
+- **Estado:** FUERA DE ALCANCE (no contabilizar como regla implementable).
+- **Motivo:** Se elimina la gestión de incidencias y reclamos. Se conserva el registro de prescripciones externas mediante RN-12.
+
+## RN-15 — Evaluación individual y resolución de reclamos
+
+- **Estado:** FUERA DE ALCANCE (no contabilizar como regla implementable).
+- **Motivo:** Se elimina la gestión de reclamos. Los reembolsos en el sistema se limitan a cancelaciones según RN-06.
+
+## RN-16 — Cálculo de utilidad de operaciones
+
+- **Fuente:** ENT-01, control diario de ingresos y ganancias descontando costos; HU originales 07, 68. Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-05, HU-09, HU-41, HU-46, HU-53, HU-59, HU-68.
+- **Backend responsable:** Django.
+- **Regla:** La utilidad se obtiene de los ingresos efectivos atribuibles a las operaciones menos sus costos y devoluciones correspondientes, sin depender de los precios actuales ni duplicar conceptos.
+- **Validación en backend:** Agregar ingresos válidos, deducir reembolsos y costos históricos de productos y fabricación una sola vez; registrar el costo de laboratorio a nivel de pedido, sin duplicarlo en los costos unitarios. La ubicación exacta de ese costo es una propuesta del modelo pendiente de consolidar; separar anticipos de ventas completadas en los indicadores. Definir criterio temporal de reconocimiento antes de implementar.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 200 con ingresos, costos, reembolsos y utilidad; 422 si filtros inválidos; 403 sin autorización. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Venta completada 1.000, costo 600, devolución 100 → utilidad 300; cambio de costo actual no altera cálculo; QR rechazado no es ingreso efectivo.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## RN-17 — Conciliación diaria de caja
+
+- **Fuente:** ENT-01, cierre diario; ENT-02, conteo de efectivo, gastos y rendición; HU originales 60–62, 70. Referencia exacta a evidencia original: pendiente de verificar.
+- **Historias vigentes:** HU-61, HU-70.
+- **Backend responsable:** Django.
+- **Regla:** El cierre compara efectivo esperado y contado por sucursal y jornada. Los pagos QR se muestran por separado. Las diferencias se registran y comunican al propietario sin bloquear el cierre ni generar sanciones automáticas.
+- **Validación en backend:** Esperado = efectivo inicial + ingresos en efectivo − egresos en efectivo − reembolsos en efectivo (si no incluidos ya en egresos). Diferencia = contado − esperado. Guardar valores históricos y evitar cierres duplicados.
+- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Respuesta de API prevista:** 201 con cierre y diferencia, incluso si no es cero; 422 si datos inválidos; 409 si cierre duplicado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Pruebas previstas:** Inicial 200, ingresos 1.800, gastos 150, devoluciones 100 → esperado 1.750; contado 1.730 → diferencia −20 y cierre permitido; QR no altera efectivo; cierre duplicado rechazado.
+- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
+- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
+- **Estado:** **FALTA IMPLEMENTAR**.
+
+## Decisiones pendientes de confirmar
+
+- ENT-03: confirmar con propietarios el flujo de revisión de solicitudes web y reutilización de graduaciones; verificar evidencia y consentimiento.
+- RN-03: límite de recepción para ventas iguales o superiores a Bs 1.000; hasta confirmación, propuesta conservadora de intervención administrativa.
+- RN-04/RN-05: si los QR pendientes cuentan provisionalmente para anticipo y si pueden habilitar entrega. Propuesta: contar provisionalmente para confirmar, exigir verificación para entregar. Si un QR se rechaza después de fabricar, registrar alerta sin revertir automáticamente la fabricación; confirmar tratamiento con propietario.
+- RN-06: tratamiento comercial si los costos comprometidos superan el anticipo; no se presume cobro adicional.
+- RN-12: campos clínicos exactos según ficha física; no se presume plazo de caducidad de recetas.
+- RN-16: criterio temporal para ingresos, costos, cancelaciones y devoluciones; distinguir utilidad comercial de flujo de caja.
+- RN-17: procedimiento de registro de efectivo inicial y coordinación de movimientos posteriores al cierre.
+- Contratos de API, modelo de datos, propiedad detallada de tablas, implementación, pruebas y referencias exactas de entrevistas. La distribución de dominios está aprobada (opción D).
+
+## Resumen de responsabilidades
+
+| Backend | Reglas | Cantidad |
+|---|---|---:|
+| Flask | RN-01 a RN-10 y RN-12 | 11 |
+| Django | RN-16 y RN-17 | 2 |
+| Total | 13 vigentes; RN-11, RN-13, RN-14 y RN-15 descartadas | 13 |
+
+## Resumen de avance
+
+| Estado | Cantidad |
+|---|---:|
+| Reglas vigentes especificadas | 13 |
+| Reglas fuera de alcance | 4 |
+| Implementación comprobada | 0 |
+| Pruebas automatizadas comprobadas | 0 |
+
+Actualizar este archivo junto con cada PR funcional y completar la matriz entrevista → HU → regla/rol → issue → endpoint → prueba. No marcar una regla como implementada hasta verificar su comportamiento y su prueba.

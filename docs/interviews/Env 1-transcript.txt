@@ -1,0 +1,708 @@
+# Resumen de la entrevista
+
+## Main Topics Discussed
+
+### 1. Operación y servicios de la óptica
+- El negocio ofrece monturas y lentes oftálmicos. Las monturas se describen como el soporte o accesorio; el lente graduado se personaliza para cada persona y es el componente principal.
+- Los lentes pueden ser monofocales, bifocales, progresivos o especiales. Entre los materiales mencionados están vidrio, orgánico, policarbonato, MR8 y lentes de alto índice. Pueden llevar tratamientos como antirreflejo, filtro de luz azul, fotocromático, antiempañante y superhidrofóbico.
+- La elaboración implica tallar y personalizar el lente según la graduación individual. La graduación puede realizarla un oftalmólogo o un optometrista: el oftalmólogo atiende enfermedades oculares y el optometrista se enfoca en medir y graduar.
+- Se describieron tres categorías de óptica: una que recibe medidas y deriva el trabajo al laboratorio; otra que además cuenta con laboratorio y puede procesar lentes; y una tercera que reúne recepción, fabricación y medición. La óptica entrevistada deriva la fabricación a un laboratorio externo.
+- Actualmente se realizan mediciones optométricas. Se mencionó como servicio futuro la medición de lentes de contacto y la rehabilitación visual. Si se detecta una posible enfermedad ocular, se deriva a una oftalmóloga colega; no hay pagos por esas derivaciones.
+- El negocio cuenta con dos sucursales.
+
+### 2. Personal y responsabilidades
+- El dueño es optometrista y especialista; realiza las graduaciones y también arma los lentes.
+- Una persona del equipo atiende al cliente, mantiene la limpieza y el orden del showroom, y registra la información del cliente.
+- Un contador externo prepara las facturas.
+- La persona de atención no puede cambiar precios, corregir pagos ni autorizar devoluciones. Estos casos deben consultarse con el dueño.
+- Se indicó que anteriormente existían comisiones por lente, pero ya no se manejan.
+
+### 3. Atención al cliente y evaluación visual
+- El flujo habitual comienza con el saludo y la identificación de la necesidad. Se explican productos, materiales y protecciones; cuando el cliente elige una montura, se registra su ficha y pasa a consulta.
+- La consulta incluye una anamnesis para conocer el motivo de visita y antecedentes. La evaluación actual se centra en agudeza visual y en detectar miopía, hipermetropía o astigmatismo. Si se requieren otros exámenes, se deriva al paciente.
+- Las consultas pueden durar aproximadamente 15, 30 o 45 minutos, según el caso. No quedó claramente definido si se atiende por orden de llegada o mediante citas; la respuesta registrada fue ambigua.
+- La historia clínica previa resulta útil, especialmente para comparar cambios visuales. Se consideran antecedentes como diabetes e hipertensión, además de la edad, porque pueden influir en la medida.
+- Como referencia general, se recomienda una nueva evaluación anual o, como máximo, cada año y medio para pacientes sin tratamiento. Si el paciente está en tratamiento, se indicó un control cada 6 meses.
+- La prescripción registra la medida del paciente. Se entrega cuando el paciente paga únicamente por la medición; en promociones puede no entregarse.
+- Las mediciones y resultados se guardan en una base digital con campos como nombre, fecha y datos del ojo derecho e izquierdo, además de la visión de lejos. También se utiliza una ficha física.
+- Los resultados deben ser consultados o modificados únicamente por el profesional a cargo —oftalmólogo u optometrista—. Se señaló que cierta información particular del paciente debe permanecer restringida al personal clínico.
+
+### 4. Productos, materiales y recomendaciones
+- Las monturas se clasifican por material, entre ellos acetato o plástico, metal y titanio. También se mencionaron distintos modelos y tipos de montura; la clasificación no quedó completamente precisa durante la conversación.
+- Para los lentes se mencionaron vidrio, orgánico, policarbonato y MR8. La calidad, duración y comportamiento varían según material: el plástico puede resecarse y romperse; el metal puede perder color por el sudor; el titanio se describió como adecuado para alto impacto; y el MR8 fue considerado una opción de buena calidad y durabilidad.
+- El precio y la selección del lente dependen de la graduación, el material, las protecciones y la montura. Una medida alta puede elevar notablemente el costo aun cuando se mantengan el material y las protecciones. Como ejemplo, se comparó una graduación de 1 dioptría —alrededor de 400— con una de 15 dioptrías en alto índice +74 —alrededor de 2.000—; no se especificó la moneda de estas cifras.
+- El optometrista recomienda al menos tratamiento antirreflejo para cualquier lente. La edad y la necesidad visual también orientan la elección entre lentes de visión sencilla y progresivos.
+- Se afirmó que los materiales, tratamientos y graduaciones pueden combinarse según el caso.
+
+### 5. Precios, descuentos y pagos
+- El precio se determina considerando el costo de la montura, el material del lente, el procesamiento del laboratorio, las protecciones y la graduación. El dueño establece el precio, aunque el mercado, los costos de importación y la variación del dólar influyen en la decisión.
+- Los precios pueden variar con el tipo de cambio y el costo de reposición. También se comentó que un mismo producto puede venderse a precios diferentes según el proveedor y la percepción asociada a la marca o al marketing.
+- Se ofrecen descuentos ocasionales por temporada, usualmente de entre 5 % y 10 %. No se identificaron productos excluidos de descuentos; la aplicación depende de la venta.
+- Se aceptan efectivo y pagos por QR.
+- Para fabricar lentes se solicita un anticipo recomendado del 50 %. El saldo se paga al recoger el producto; no se ofrecen créditos ni pagos parciales a plazos y el lente no se entrega si queda saldo pendiente.
+- Si se cancela un pedido después de iniciado el procesamiento, se descuenta el costo del material. El anticipo no se devuelve íntegramente; no se informó una penalización adicional.
+
+### 6. Inventario, compras y proveedores
+- Las existencias y ventas se controlan principalmente en un cuaderno diario. Se reserva una montura dejándola en un lugar designado y colocando el nombre del cliente.
+- No hay un sistema definido de stock mínimo; se reconoció que esto constituye una desventaja que sería necesario resolver. Las compras se realizan según los stocks y la necesidad de reposición.
+- El dueño selecciona proveedores atendiendo a la relación calidad-precio. Al recibir productos, se cuentan y verifican las unidades solicitadas.
+- Se mencionó que la reposición puede implicar aproximadamente 50, 60 o 70 unidades al mes, aunque la cifra y el producto al que corresponde no quedaron especificados. Si se acumulan compras pendientes durante un año, el volumen puede ser mayor.
+- Si un producto llega defectuoso o se pierde, la empresa absorbe el costo.
+- La selección del laboratorio externo también se basa en calidad y precio. Se estimó que en Santa Cruz hay como máximo unos 10 laboratorios, y se comparan sus ofertas y cumplimiento.
+
+### 7. Registros, herramientas y dificultades operativas
+- Se usan Excel y registros manuales en cuadernos. En el cuaderno se anotan, entre otras cosas, las ventas diarias. La consulta clínica también se registra en una base digital y en fichas físicas.
+- Se realizan cierres diarios de caja. La utilidad de una venta se calcula descontando los costos asociados al lote.
+- Los laboratorios suelen enviar sus facturas a fin de mes. En cuanto a los saldos de clientes, el procedimiento habitual es cobrar el anticipo y el saldo al momento de recoger el lente.
+- Se describieron tres respaldos de información: cuaderno, ficha y registro digital. El entrevistado considera importante mantener los formatos manuales como respaldo verificable, ya que los registros digitales pueden modificarse.
+- La herramienta actual es funcional, pero se desea mejorarla. Se mencionó que buscar a un cliente por apellido permite encontrar su información; no se reportaron grandes dificultades en esa tarea.
+- Sí hay errores ocasionales al transcribir datos manuales a digitales, por ejemplo, en nombres o números telefónicos. Esto puede provocar registros incorrectos o dificultar el contacto con el cliente.
+- El principal problema comercial identificado son las ópticas ilegales. Se estimó que alrededor del 80 % de las ópticas de Santa Cruz operarían ilegalmente, sin los permisos o técnicos autorizados requeridos. Según el entrevistado, esta competencia aumenta la oferta y reduce los ingresos del negocio.
+
+### 8. Elaboración externa, garantías y cambios
+- La orden para el laboratorio se envía escrita junto con la montura. Incluye la graduación, el material y las protecciones solicitadas; actualmente no se transmite digitalmente.
+- Si el laboratorio entrega lentes que no corresponden a la receta, la empresa cubre el problema y vuelve a procesar el material correctamente, sin costo para el paciente.
+- No se ofrece una garantía general después de que el cliente se lleva los lentes, pues el producto puede dañarse por manipulación o accidentes. En la entrega, el cliente prueba los lentes y confirma si ve correctamente.
+- Si un paciente no está cómodo, se revisa el problema y se busca una solución según la anamnesis, la graduación y si es la primera vez que usa lentes. Cuando el inconveniente proviene de una receta externa, se atribuye la responsabilidad al profesional que la emitió y se solicita verificarla.
+- Se relataron casos de inconformidad con lentes progresivos, especialmente cuando el cliente pasa de una marca o calidad superior a una alternativa más económica sin comunicar sus expectativas. En ocasiones se ha devuelto una parte equivalente al costo del material; se indicó que ahora se explican mejor las diferencias antes de vender.
+- Los cambios o soluciones se evalúan caso por caso. Se mencionó como referencia un plazo de uno o dos días para ciertos reclamos, mientras que un reporte tras un año —por ejemplo, por rayaduras— puede no ser aceptable. No se describió una política única y formal para todos los casos.
+
+### 9. Información y mejoras deseadas
+- El entrevistado señaló que comprender el mercado y la situación económica resulta importante para decidir si invertir. No se cuenta con información o previsiones fiables del tipo de cambio o de las variaciones de los proveedores.
+- Se propusieron como mejoras tecnológicas una página web y un sistema interno de inventario conectado a la nube.
+- Se desea consultar desde el celular la base de datos y el historial del cliente, incluidas sus medidas, de forma sincronizada con la computadora. También se consideró útil consultar el stock desde el móvil.
+- Se explicó que un sistema genérico podría no ajustarse a la operación particular de la óptica; se preferiría una solución adaptada al negocio.
+- Existe una dificultad de atención por WhatsApp y Facebook: los clientes piden ver modelos de monturas, pero el negocio no cuenta con un enlace o catálogo digital sencillo para compartir.
+
+## Action Items
+- Evaluar una página web o catálogo digital de monturas que pueda compartirse por WhatsApp y Facebook.
+- Diseñar o evaluar un sistema interno en la nube, adaptado a la óptica, que permita gestionar inventario y consultar la información del cliente desde computadora y celular.
+- Definir niveles mínimos de inventario y un método más sistemático para decidir cuándo reponer productos.
+- Revisar el proceso de transcripción de fichas y datos de clientes para reducir errores en nombres, teléfonos y otros campos.
+- Mantener coordinados los registros manuales, las fichas y la base digital, según la práctica de respaldo descrita.
+- Continuar explicando antes de la compra las diferencias de calidad y campo visual, en especial entre marcas y tipos de lentes progresivos.
+
+## Follow-up
+- Se mencionaron como desarrollos futuros las mediciones contactológicas y la rehabilitación visual; no se fijaron fechas.
+- Se ofreció compartir una fotografía o captura del formato de registro clínico por WhatsApp.
+- No se acordó una próxima reunión ni un plazo concreto para implementar las mejoras.
+
+---
+
+Hablante A (0:01): Ya, eh primeramente, ¿podría explicarme más o menos cómo funciona su óptica y cuáles son los principales productos y servicios que ofrece?
+
+Hablante B (0:12): Ah, ya, este, esta por ejemplo es, está indicado por ejemplo en el rubro de la óptica y oftálmica. Aquí lo que se hace en realidad son dos tipos de servicios, se hace Uno es la venta de monturas, que la gente lo conoce como lentes, pero se llaman monturas, ¿no? Y a las monturas pues se colocan los lentes. Entonces, a los lentes pueden ver diferentes tipos de lentes, no hay un tipo de lente nomás. Hay lentes monofocales, bifocales, progresivos, hay lentes especiales. Y dentro de los lentes hay diferentes tipos de lentes, ¿no? O sea, de diferentes tipos de materiales, ¿no? como vidrios, orgánicos, policarbonatos, MR8, altos índices, ¿no? Y dentro de estos lentes pueden haber con diferentes protecciones, pueden tener en blanco, antirreflejo, blue blockers, fotocromáticos, y pueden tener también otros tipos de tratamientos como tratamientos, por ejemplo, antiempañantes, superhidrofóbicos. Eso es dentro del lente, ¿no? Entonces, en un lente Lo más importante es el lente, no la montura. La montura es el adorno, es el lente lo que importa. Entonces, ahora, la diferencia en este rubro es que el lente en sí, lo que se hace en las ópticas, se personaliza el lente. O sea, significa que un lente es para esa persona, no es para otra persona. Aunque sea tu hermano, tu primo, tu mejor amigo, no lo va a poder utilizar. Entonces El lente en sí, lo que se hace en la óptica es tallar el lente. Tallar el lente significa hacer de cero el lente. Ese es el proceso real del lente. Entonces, inicialmente, antes de hacer el tallado del lente, se tiene que tener la graduación o la medida. Las personas que lo hacen, la medida, pues lo hace O lo puede hacer un oftalmólogo o lo puede hacer un optometrista, cualquiera de los dos. Ahora, ¿cuál es la diferencia entre ambos? El oftalmólogo en realidad es el que se va a encargar de que el paciente no tenga alguna enfermedad ocular, como bueno, desprendimiento de retina, bueno, algún problema ocular donde necesita medicación y tratamiento. Y el optometrista se va a dedicar a graduar lentes específicamente.
+
+Hablante A (2:41): Digamos, para cubrir todas esas, ¿cómo se dice? Esos huecos que puedan quedar.
+
+Hablante C (2:47): Ah,
+
+Hablante A (2:47): ya.
+
+Hablante C (2:48): Entonces, en el caso del área de la óptica, algo específico para que sepas es que hay 3 tipos de línea, ya. Hay A, B y C. La C solamente se dedica a recepcionar, recepcionar, como dicen, medidas y derivar a laboratorios. No tiene laboratorio, solamente recepcionista de poder agarrarlo y derivarlo. La B es el que agarra, agarra las medidas, obviamente verifica y tiene el procedimiento porque tiene el laboratorio, lo puede hacer. Y la C es que cumple tanto recepción, también cumple fabricación y también hace lo que es medición. Esas son los 3 tipos de óptica que hay. Entonces eso es para que vos lo tengas en cuenta. ¿Cuál es la siguiente pregunta?
+
+Hablante A (3:36): ¿Y acá realizan consultas o exámenes visuales?
+
+Hablante C (3:41): Sí, se realiza.
+
+Hablante A (3:44): Sí. Ok, ya ya me confirmaron, ¿no? que se vende lentes graduados, de contacto, monturas, accesorios también. Sí. ¿Se elaboran los lentes acá o trabajan con alguna clase de laboratorio externo?
+
+Hablante C (4:01): Se trabaja con un laboratorio externo.
+
+Hablante A (4:05): Ok. ¿Cuentan con una o con varias sucursales?
+
+Hablante C (4:08): Con 2 sucursales.
+
+Hablante A (4:12): ¿Cómo está organizado el personal de la óptica? Digamos, ¿qué cargos existen?
+
+Hablante C (4:18): Ya, en el caso, por ejemplo, si lo ves de parte del dueño, en el caso que soy yo, yo sí hago graduaciones ya porque soy optómetro. En el caso del personal, solo hay una persona que se dedica a atención al cliente. Ahora, en el caso de óptica, si te debe desarmado, también yo soy el que arma, porque también soy especialista. Entonces ahí está la diferencia.
+
+Hablante A (4:44): ¿Y cuáles son las responsabilidades de cada uno?
+
+Hablante C (4:48): Ya, en el caso del personal, su encargo obviamente es atención, limpieza y que esté ordenado la parte del área donde se llama showroom, donde se venden las cosas. Hasta ahí cumple su misión. Después de eso, el encargado de lo que es la medición es hacer la graduación. Ya, ya. A ver, después, ¿qué más hay? No, tengo un contador aparte, tengo un contador que trabaja para mí, me hace las facturas.
+
+Hablante A (5:15): Ah, Caballito le iba a preguntar eso, si tienen alguna clase de colaborador externo.
+
+Hablante C (5:20): Sí, externo sí es un contador.
+
+Hablante A (5:24): Y ahorita, ¿cuáles considera que son actualmente los principales problemas del negocio? Digamos, ¿qué actividades consumen, por ejemplo, demasiado tiempo? ¿O en qué procesos suelen haber más errores? ¿O qué problemas pueden ocasionar, digamos, alguna clase de pérdida económica?
+
+Hablante B (5:43): Las ópticas ilegales. Claro, es eso, digamos. Porque las ópticas, así como lo ves, pues no están- hay una normativa, digamos, para regular ópticas, digamos, tienen que tener un permiso. Tienen que tener técnicos autorizados, pero del 100% de las ópticas en Santa Cruz, el 80% son ilegales. Son personas que han aprendido y lo ejercen sin saber lo que están haciendo, digamos. O sea, como que lo que han aprendido empíricamente. Entonces eso, por ejemplo, hace que obviamente a mayor oferta de los que venden, obviamente es menos ingreso, digamos.
+
+Hablante A (6:27): ¿Y suele haber alguna clase de actividad, digamos, que sea muy repetitiva acá, digamos, o que les consuma así mucho tiempo?
+
+Hablante C (6:34): ¿Actividad repetitiva? A ver, como un ejemplo.
+
+Hablante A (6:36): Por ejemplo, este, tomar este alguna ficha o registrar cosas, podría ser.
+
+Hablante B (6:45): No, el registro del cliente es repetitivo. Se hace en una
+
+Hablante A (6:49): ficha. Mhm.
+
+Hablante C (6:50): Sí.
+
+Hablante A (6:52): Muy bien. Ok. ¿Y no ha tenido alguna ocasión, digamos, algún inconveniente, digamos, un error, cosas así,
+
+Hablante C (7:01): digamos? Mm. No.
+
+Hablante B (7:04): En las transcripciones sí.
+
+Hablante C (7:05): En las transcripciones sí, de pasar, digamos, de lo que es manual, escrito, a pasarlo a algo digital, porque a veces puede ser que la chica lo pueda escribir Lisette con S y con S, como que uno día lo transcribes en uno. O a veces cuando tú me pides un número de celular y la chica se equivoca, ahí es un error, no entra esa transcripción.
+
+Hablante A (7:28): Mm. Ya. Eh, actualmente, ¿qué herramientas utilizan para gestionar el negocio? Digamos, por ejemplo, cuaderno, Excel, WhatsApp.
+
+Hablante B (7:38): Excel.
+
+Hablante A (7:39): Excel. Ya.
+
+Hablante C (7:42): Para registros, hay dos tipos de registros. Hay el Excel y también hay el manual que se hace en un cuaderno, ¿no?
+
+Hablante A (7:49): ¿Qué información suelen almacenar ahí?
+
+Hablante C (7:52): En el cuaderno son registros, registros de ventas que se hacen normalmente. Es el cuaderno diario que normalmente una empresa tiene.
+
+Hablante A (8:01): ¿Y ha notado que tenga alguna limitación este tipo de herramienta?
+
+Hablante C (8:09): No que yo sepa.
+
+Hablante B (8:11): No, porque no es pues, no es no es fluido, digamos, es el menor cantidad, digamos,
+
+Hablante A (8:18): de personas. Ya. ¿Qué tipo de productos manejan, digamos, o cómo los clasifican?
+
+Hablante C (8:30): Productos, eh, si te refieres a monturas, hay 3 tipos. Eh y 3 modelos, 3 tipos. Puede ser plástico, que se maneja el acetato, y las que son las de titanio, y otra puede ser, ¿qué se llama este otro? Las que son de metálicos. 4 tipos de modelos. Y en producción de material de vidrio hay 4 también: vidrio, orgánico, policarbonato y Y
+
+Hablante A (9:06): también
+
+Hablante B (9:08): estos productos de servicio que ustedes manejan.
+
+Hablante C (9:13): No, su pregunta era más que todo qué productos se manejan, pero no.
+
+Hablante A (9:20): Sí. ¿Qué características diferencian un producto de otro,
+
+Hablante C (9:28): digamos? Ah, ya, el material, sí, es muy diferente la calidad.
+
+Hablante A (9:32): La
+
+Hablante C (9:32): calidad entre ambos, entre las monturas, el plástico obviamente se seca y se rompe. El MR8 no pierde color y es más duradero. El metálico, por el tema del sudor, pierde color. En el caso del titanio, es el mejor para el de alto impacto. En el caso de los materiales, el mejor producto es el MR8 porque es asférico, si lo esférico es mucho mejor. La segunda opción es el orgánico y la tercera es el policarbonato.
+
+Hablante A (10:04): ¿Y existen productos que se venden individualmente y otros de manera combinada?
+
+Hablante C (10:12): Sí, se venden, pero en el tema de protecciones y materiales, en eso sí, pero en el caso de las monturas ya son genéricas, ya sea bien acetato o bien metálicos o bien así.
+
+Hablante A (10:26): ¿Y cómo se determina el precio de venta de unos lentes? Digamos, ¿qué factores intervienen en el precio?
+
+Hablante C (10:32): Hay un mercado de esos lentes.
+
+Hablante B (10:35): Ah, ya, eso no es el costo de la montura, ok, y otro es el costo del material, y otro es el costo de procesarlo en el laboratorio. Y a eso pues ya uno le suma porcentaje que uno quiere ganar, ya depende de cada tienda.
+
+Hablante A (10:56): ¿Ya existe un precio establecido o se calcula así individualmente?
+
+Hablante C (11:01): Por el tema del dólar ya hay variabilidad, eso es lo que pasa.
+
+Hablante B (11:06): Sí, no, varía, varía porque, o sea, los 3 factores que varían son el tipo de montura, el tipo de material y el tipo de protección. Y el la medida del lente, una medida baja no es lo mismo que una medida de 15, digamos, una de 1 dioptría no es lo mismo que una de 15 dioptrías. O sea, uno por ejemplo una medida de 1 dioptría, digamos, puede salir digamos unos 400, pero uno de 15 dioptrías en un high index +74 puede costarnos 2000. Ambos son lentes, digamos, pueden tener la misma protección y el mismo material. ¿Qué le ha hecho la diferencia? La medida. Entonces hay varias medidas.
+
+Hablante A (11:49): ¿Y quién puede modificar los precios? Digamos, acá
+
+Hablante C (11:54): el mercado.
+
+Hablante A (11:55): El mercado,
+
+Hablante C (11:55): claro, el mercado.
+
+Hablante A (11:57): Acá entre,
+
+Hablante B (11:58): entre
+
+Hablante A (11:59): ustedes, entre el-
+
+Hablante C (12:01): no, es que el mercado es el final el que te manda, porque si te das el tiempo de un negocio, el mercado es el que te dice Si vas, es como que si ahorita tengo que comprar material de afuera, si sé que me va a costar más, entonces trato de inflarlo más, pero por el hecho de que va a entrar más caro.
+
+Hablante B (12:17): Y depende de dónde lo compres, digamos. Por ejemplo, vos podés comprar el mismo producto aquí, pero el productor te va a vender lo mismo 5 veces más. Pero porque él te lo vende, pues vas a creer que es mejor, pero al final es lo mismo. Eso es marketing.
+
+Hablante A (12:34): ¿Y quién es el que calcula, digamos, así los precios? Digamos, ¿cuánto conviene vender el coso?
+
+Hablante B (12:41): El dueño.
+
+Hablante C (12:42): El dueño.
+
+Hablante A (12:43): El dueño vende. ¿Tienen descuentos o promociones o cómo las manejan?
+
+Hablante B (12:50): Sí, a veces en temporadas.
+
+Hablante C (12:52): En temporadas.
+
+Hablante A (12:54): ¿Tienen alguna clase de porcentajes máximos definidos?
+
+Hablante C (13:00): ¿Porcentajes en qué?
+
+Hablante A (13:02): En descuentos o promociones.
+
+Hablante C (13:05): Sí, entre un 5 y 10%, digamos. Es que todo se basa dependiendo del tipo de venta que se haga.
+
+Hablante A (13:13): Ya. ¿Y existe algún producto en el que, digamos, ya digan que no se le puede aplicar descuento, por ejemplo?
+
+Hablante C (13:23): Eh, no, en ninguno,
+
+Hablante B (13:24): todo
+
+Hablante C (13:25): se puede.
+
+Hablante A (13:29): ¿Cómo funcionan los pagos de los clientes? Digamos, ¿qué métodos de pago aceptan?
+
+Hablante C (13:33): Efectivo y QR solamente.
+
+Hablante A (13:37): ¿Y se permite pagar mediante anticipos?
+
+Hablante C (13:40): En el caso de lentes, sí, sí
+
+Hablante B (13:42): se hace.
+
+Hablante C (13:43): Siempre es con anticipo para fabricar.
+
+Hablante A (13:47): ¿Y existe un anticipo mínimo?
+
+Hablante C (13:50): Siempre es el 50%.
+
+Hablante A (13:52): O
+
+Hablante C (13:52): sea, lo que se recomienda es el 50% que pague la persona.
+
+Hablante A (13:57): ¿Se permiten pagos parciales o créditos? No. ¿Acá se puede entregar un producto que todavía no fue pagado completamente? No. ¿Y qué sucede cuando un cliente cancela un pedido después de haberlo confirmado?
+
+Hablante C (14:17): Si es que ya se ha procesado algo, sí hay la derivación de cobrarle el precio del material, porque entre las políticas está especificado de que un cliente puede hacer el cambio dentro y cuando esté entre el área de entre una hora, pero si lo dice al día siguiente es como que ya no se puede, ya se ha hecho trabajo.
+
+Hablante A (14:37): ¿Se devuelve el anticipo?
+
+Hablante C (14:39): No, si se le devuelve, se le devuelve digamos solamente descontando el porcentaje de lo que cuesta el material.
+
+Hablante A (14:45): Ah, okay. Ya. ¿Y existe alguna penalización?
+
+Hablante C (14:53): ¿Penalización? Mhm.
+
+Hablante B (14:56): Mm, no, no
+
+Hablante C (14:58): hay.
+
+Hablante A (14:58): Okay. ¿Y cómo controlan actualmente las existencias de productos? ¿Cómo registran, digamos, ahí que entra un producto, que venden uno?
+
+Hablante C (15:10): Está en el cuaderno diario. Anahí se
+
+Hablante A (15:14): hace. ¿Y qué sucede cuando un producto se encuentra reservado?
+
+Hablante C (15:21): ¿Cómo reservado? ¿Como una montura que lo hayan reservado? No,
+
+Hablante B (15:25): se queda ahí.
+
+Hablante C (15:26): Se queda ahí nomás, se le coloca su nombre, se le coloca en un lugar y se le coloca con el nombre de la persona que ha dejado algo, porque obviamente es para algo.
+
+Hablante A (15:35): ¿Y cómo controlan, digamos, si algún producto les llegó dañado? Se perdió o está defectuoso?
+
+Hablante C (15:42): No, lo absorbe la empresa nomás.
+
+Hablante A (15:52): Ya. ¿Cómo determinan cuándo necesitan comprar, digamos, nuevos productos? Digamos, ¿existe alguna cantidad mínima que sí o sí deban cubrir?
+
+Hablante C (16:02): Mediante stocks. Por ejemplo, en este caso tendríamos que solucionar eso porque no tenemos esa, es una desventaja.
+
+Hablante A (16:15): Y ya supongo que usted realiza y realiza las compras, ¿no? ¿Cómo seleccionaríamos a los proveedores?
+
+Hablante C (16:30): Igual, calidad-precio.
+
+Hablante A (16:34): Ya, ¿y cómo controlan que llegue todo lo que se solicitó?
+
+Hablante C (16:39): Ah, se hace el conteo cuando llega el producto. Confianza se llama, ¿no? Revisas, agarras, cuentas y ya me llega lo que es.
+
+Hablante B (16:47): Aquí se importa mucho, claro, porque aquí se debe reponer como al mes 50, 60, 70, digamos que es. Ya,
+
+Hablante A (16:56): claro,
+
+Hablante B (16:56): se acumula si un año no has comprado, digamos, se hace más.
+
+Hablante A (17:04): ¿Y cómo seleccionan al laboratorio, digamos, que elabora los lentes?
+
+Hablante B (17:09): ¿Cómo
+
+Hablante A (17:09): seleccionan al laboratorio que elabora los lentes?
+
+Hablante B (17:12): Ah, yo por ejemplo en Santa Cruz no hay muchos laboratorios, o sea, no hay 100 laboratorios,
+
+Hablante A (17:17): deben
+
+Hablante B (17:18): haber 10 máximo laboratorios. Ahora, como en función a calidad-precio, ellos mismos compiten, digamos. Porque ellos te ofrecen cierta calidad a cierto precio y el otro te ofrece igual calidad-precio y ya vos ves que bueno pues que no te cumple, que no te paga, digamos.
+
+Hablante A (17:40): ¿Ofrecen alguna clase de garantía, digamos, a los clientes?
+
+Hablante B (17:43): De los lentes, en realidad no, no hay garantías, ¿no? con los lentes, porque obviamente hasta el momento que nosotros les entregamos los lentes están bien, Cuando la persona se lo prueba el lente, la persona dice veo o no veo en ese momento. O sea, ¿por qué? Porque las medidas son únicas. Entonces, una vez que la persona se va, a ver, ya es su
+
+Hablante A (18:05): responsabilidad, ya es
+
+Hablante B (18:06): responsabilidad porque no sabes qué ha hecho, porque puede subir a su auto y sentarse sobre el lente. Ok, algo así,
+
+Hablante A (18:13): ¿no? Ya. ¿Y cómo es que manejan, digamos, en caso de alguna devolución, cambio, reembolso? Digamos, ¿hay una circunstancia en la que está permitido?
+
+Hablante B (18:26): Bueno, puede ser en el caso de que, por ejemplo, con medidas especiales, por ejemplo, lentes progresivos. No con todos los lentes, normalmente suele pasar con lentes 1 progresivos, que son lentes caros, normalmente valen $2,000 pesos. Estos lentes, por ejemplo, para hacerlos bien hay que tomar ciertos parámetros para hacer el lente, pero el problema suele ser que la persona a veces ya usa un progresivo pero no se acuerda qué progresivo ha utilizado. Un ejemplo, digamos que la persona ha utilizado una marca exclusiva de Luxottica que es Amplio y le ha costado, normalmente cuesta unos 3,000, 4,000 guaricos un lente, pero luego dice la persona no me alcanza para que el otro progresivo más económico, ¿no? Obviamente este progresivo va a ser de menor calidad, con campo visual más estrecho, pero la persona no te dice eso al momento de comprar el lente. Entonces cuando tú le das el nuevo progresivo dice, no es como mi lente, el otro lo sentía mejor. Pero, ¿por qué? Porque la persona no ha especificado, nunca dice lo que es. Entonces son con personas, digamos, que tienen esos problemas en sí, que han usado cierta cosa y luego han cambiado a otra cosa, pero ellos no han aceptado, digamos, no te dicen qué es lo que quieren. Entonces esas personas son con las que, por ejemplo, a veces obviamente no están conformes con el lente a pesar de que se les explica, y al final pues igual se devuelve más o menos el costo del material, de lo que ha costado más o menos su lente, o un porcentaje de eso, digamos, por daños y perjuicios. Pero eso solía pasar, pero ya no pasa mucho
+
+Hablante A (20:07): porque
+
+Hablante B (20:07): ahora ya les explicamos cuando vienen.
+
+Hablante A (20:13): Digamos, en ese caso, si tiene algún plazo o restricción para, para, digamos, la devolución. En
+
+Hablante B (20:20): realidad, justamente por eso la base de datos, digamos, porque hay clientes que han venido, dicen, o sea, mi lente se ha rayado, pero usted acaba de venir hace
+
+Hablante A (20:28): un año.
+
+Hablante B (20:28): Entonces no, digamos, pero puede haber el caso de unos días, digamos, un día, dos días, claro, se puede la solución, digamos, dependiendo.
+
+Hablante A (20:37): Ya. Eh, ¿realizan cierres diarios de caja, digamos? Sí. Sí. Ya. ¿Y cómo calculan la utilidad de una venta?
+
+Hablante B (20:51): Ah, se descuentan todos los costos que han entrado en ese lote.
+
+Hablante A (21:03): ¿Y cómo controlan, digamos, los pagos pendientes?
+
+Hablante B (21:09): Normalmente hacen llegar a fin de mes los laboratorios sus facturas.
+
+Hablante A (21:17): Ya. En el caso, digamos, de un cliente que aún no ha pagado el 100% de su factura, por ejemplo,
+
+Hablante B (21:26): No, ellos normalmente lo que hacen es siempre dejan un anticipo para que se le haga el lente y ellos pagan el saldo cuando recogen el
+
+Hablante A (21:34): lente.
+
+Hablante B (21:34): Si no pagan el saldo, pues no recogen el lente. No hay aplazos, digamos, son 5 pagos para un lente, algo así.
+
+Hablante A (21:42): ¿Existe alguna clase de comisión para trabajadores?
+
+Hablante B (21:47): Sí, había, ya no hay, no había comisiones por lente.
+
+Hablante A (21:56): ¿Y qué información consideraría importante para tomar decisiones sobre el negocio? Digamos, por ejemplo, ventas por día, semana, mes, productos más vendidos, ganancia, costo,
+
+Hablante B (22:09): ganancia,
+
+Hablante A (22:11): costo,
+
+Hablante B (22:11): tal vez,
+
+Hablante A (22:12): edad del cliente, trabajos pendientes de entrega.
+
+Hablante B (22:21): No, ahorita creo que es-
+
+Hablante A (22:22): o existencia y pérdida de productos.
+
+Hablante B (22:25): No, tampoco. ¿Cuál era tu pregunta al principio? Estaba pensando.
+
+Hablante A (22:29): Este, ¿qué información consideraría importante para conocer o tomar decisiones sobre el negocio?
+
+Hablante B (22:35): Ah, ya, este, no, el mercado general, creo.
+
+Hablante C (22:39): Sí,
+
+Hablante B (22:40): cómo funciona, ahorita está rentable.
+
+Hablante A (22:47): Ya, el
+
+Hablante B (22:48): mercado. Ahorita, por ejemplo, es un buen momento para no invertir por el cómo está la economía,
+
+Hablante D (22:56): digamos. Ahorita hay algunas variables que ustedes puedan, este, cooperar, por ejemplo, para ayudar a que en un sistema como este Le dé una indicación del mercado.
+
+Hablante B (23:16): A ver, variables, variables, es que
+
+Hablante D (23:22): variables evidentemente, digamos, lo lo lo lo, por decir uno, sí, digamos, el tipo de cambio de la fecha, no, pero por ejemplo, digamos, ¿hay alguna forma de alimentar, de alimentar, por decir, esa base, esa de base de datos de tal manera que ustedes tengan análisis del mercado?
+
+Hablante C (23:42): No, no hay. Claro, porque si es como que si vos hablás de un proveedor, como hoy puede ser que esté a 1, mañana está en 2, y no te dicen anticipadamente que va a ser así. O sea, no hay un común test de mercado del dólar, digamos, así, ¿no? Como un test que digas, ah, dice que va a ser así, entonces aumentemos. Ah, dice que va a bajar, ah, bajemos. No, no hay eso.
+
+Hablante B (24:01): No hay.
+
+Hablante A (24:04): Ya. ¿Qué operaciones puede hacer, digamos, cada trabajador? Por ejemplo, digamos, hay hay diversas operaciones que supongo que algún otro trabajador no podría hacer, digamos, modificar precios o corregir algún pago, tal vez.
+
+Hablante B (24:18): No, ya, si no, no puede modificar precios ni corregir pagos ni hacer devoluciones. O sea, no. Trabajo, venderlos. Si va a pasar algo de eso, tiene que preguntar al dueño.
+
+Hablante A (24:36): Ya. Y cuando realiza una venta, ¿suelen registrar quién realizó la venta?
+
+Hablante C (24:45): Sí.
+
+Hablante A (24:46): Sí. Ya. Eh, si pudieras mejorar 3 actividades sobre el negocio mediante, digamos, algún sistema informático, este, ¿cuáles elegirías y por qué?
+
+Hablante B (25:11): Hacer una página web, un sistema de inventarios enlazado a la nube,
+
+Hablante C (25:19): interno,
+
+Hablante B (25:20): pero no. Mhm.
+
+Hablante A (25:25): Ya. ¿Y qué proceso creen que debería seguir realizándose así manualmente?
+
+Hablante C (25:32): Normalmente pasa que para hacer una buena contabilidad, cosas que el sistema es frágil, modificable se podría decir, siempre es bueno tener, si es posible, 3. ¿Por qué 3? Porque normalmente los contadores manejan tanto el digital como el manual.
+
+Hablante A (25:49): Cuaderno,
+
+Hablante C (25:50): porque hay algo escrito y el escrito no se puede borrar. En cambio, el digital puedes tener tal vez modificaciones. Entonces son respaldos en la cual yo creo que ambos los necesitas. O sea, y aquí tenemos 3 tipos: tenemos tanto el manual que se hace en cuaderno, se hace el que se hace en fichas, que es otro, y también tenemos el digital. Por eso hay 3 que tienen que ser correlativos. Porque si dice aquí una cosa y veo y aquí no cuadra y el otro está mal, entonces me están engañando o me están robando.
+
+Hablante A (26:23): Esa es
+
+Hablante C (26:23): la
+
+Hablante A (26:23): diferencia. Ya. ¿Y qué información creen que deberían poder consultar así, por ejemplo, desde sus celulares?
+
+Hablante B (26:32): Medidas,
+
+Hablante C (26:33): medidas,
+
+Hablante B (26:33): medidas de clientes.
+
+Hablante D (26:38): Pueden un poquito expandirse.
+
+Hablante B (26:40): Ah, ya.
+
+Hablante C (26:41): ¿Cuál era la pregunta?
+
+Hablante A (26:43): ¿Qué información creen que deberían poder consultar desde sus celulares? ¿O les favorecería poder consultar desde sus celulares?
+
+Hablante C (26:50): La base de datos. La base de datos, porque supongamos que viene un cliente hace un año y yo no tengo, digamos, algo a la mano, no tengo la computadora, ¿no? Entonces me gustaría, digamos, entrar a mi celular y decirle cuál es su apellido, tantos datos, y me salga en mi celular la base de datos. Es como que se va actualizando. Si yo actualizo en la computadora, automáticamente ya está actualizado en mi celular, ¿no? Porque si no fuera así, es como que actualizo aquí, con que mandar otra vez aquí. Entonces sería medio confuso.
+
+Hablante D (27:18): El historial del cliente.
+
+Hablante C (27:20): El historial del cliente. Eso sería lo más práctico.
+
+Hablante D (27:23): Y el stock de los productos.
+
+Hablante B (27:26): También.
+
+Hablante C (27:26): También.
+
+Hablante B (27:27): También entra en la misma base de datos. De hecho, hay aplicaciones, te cuento, así para aplicaciones. Sí, se llama, se agrega una. Solamente que eso realmente está, ¿cómo se dice? En función a esa óptica, digamos. O sea, tienes que hacer uno que sea específicamente para vos, digamos. Es como los softwares que hay, ¿no? Para contadores, ¿no? ¿Has visto? ¿No hay softwares para contadores? El problema de los softwares de contadores es que están hechos genéricos, y como cada negocio maneja diferentes ítems, no les funciona bien. Necesitarían como que un software específicamente para Para ese negocio específicamente, algo así.
+
+Hablante A (28:05): Ya. Y acá, digamos, este, ¿suelen trabajar así tipo ofrecer servicios, digamos, como mediciones, así consultas, algo así?
+
+Hablante B (28:21): Sí, ahorita solo hacemos mediciones optométricas. Próximamente mediciones contactológicas y próximamente rehabilitación visual, pero próximamente.
+
+Hablante A (28:35): Próximamente.
+
+Hablante B (28:36): Ajá, por ahora solo mediciones optométricas.
+
+Hablante A (28:39): Ya. Y ahorita, ¿trabajan con algún otro profesional, digamos?
+
+Hablante B (28:47): No,
+
+Hablante C (28:49): para derivaciones sí se trabaja cuando se ve algún tipo de problema. Yo lo derivo a una colega que es oftalmóloga, pero o sea, yo no le pago nada. Si veo algún problema ocular como principio de cataratas que es operable, lo derivo a la doctora, que obviamente ella hace el trabajo.
+
+Hablante A (29:10): Ok, ya. Y cuando viene acá, digamos, un paciente, un cliente, este, ¿cuál es su proceso de atención, digamos? Desde que llega hasta que termina acá su consulta.
+
+Hablante C (29:24): Desde el principio, primero el saludo. Saludo, identificar por qué motivo ha venido, eh cuál es su necesidad en particular. Obviamente la señora por ahí le explica todo lo que son los productos que hay y las protecciones que hay, si es que no sabe nada. Una vez la el paciente haya escogido tal vez la montura, se le hace su registro. Se le hace su ficha y pasa a consulta. En consulta obviamente se hace una anamnesis. La anamnesis es preguntar el motivo por la cual está viniendo el paciente. No todos vienen por el mismo problema, algunos pueden venir por fatiga, otros pueden venir porque lo ven de lejos, otros porque lo ven de cerca, y dependiendo de eso se le da la información que requiera el paciente. Entonces todo es desde un inicio, desde que entra, pasa por la, obviamente, por la que es atención al cliente. La atención al cliente lo deriva obviamente a consulta, y la consulta obviamente Se hace, se detalla lo que tiene el problema y termina.
+
+Hablante A (30:20): Digamos, ¿quién suele registrar esos datos así de consulta?
+
+Hablante C (30:27): Eh, ahí los registros, nombre particular, todo genérico, la riqueza que tiene el cliente desde Ingresos, porque ahí ya se piden los datos.
+
+Hablante A (30:38): Ya. ¿Generalmente cómo se recibe la información del paciente? Digamos, ¿viene con alguna clase de nota, ficha?
+
+Hablante C (30:47): No, en el caso de aquí es como que pasan, entran, pero obviamente buscan algo específico. Es como cualquier persona que entra a una óptica siempre va a entrar porque tal vez tiene alguna necesidad. Normalmente las necesidades generales son que a veces no ven de lejos o no ven de cerca. Siempre son vulnerabilidades, o sea, desde ahí, ¿no?
+
+Hablante A (31:11): Ya. ¿Y cuáles son, digamos, algunas de las dificultades que tienen al tener atención de pacientes? Digamos, por ejemplo, podría ser pérdidas de información, demoras, tal vez dificultad para encontrar registros anteriores.
+
+Hablante C (31:31): Con el sistema que tenemos, gracias a Dios, no es tan difícil porque como es digital colocamos su apellido y aparece la información. En ese caso no.
+
+Hablante B (31:44): Pero está el macro antiguo. Está funcional.
+
+Hablante C (31:49): Está funcional, pero queremos mejorarlo. ¿Para qué está la cocina?
+
+Hablante B (32:01): Hola. ¿Qué día? Menos 3.
+
+Hablante A (32:19): ¿Cómo se organizan las consultas? Digamos, ¿se atiende por orden de llegada?
+
+Hablante B (32:24): Una cita ahorita, un ron de hígado.
+
+Hablante C (32:27): Un
+
+Hablante A (32:27): ron de hígado.
+
+Hablante B (32:29): Mm.
+
+Hablante A (32:30): Y cuánto suele durar?
+
+Hablante B (32:35): Ah, depende con quién, depende del caso, depende del caso. Puede durar entre 15, 30, 45 minutos.
+
+Hablante A (32:58): ¿Hay alguna información que necesite conocer de un paciente antes de atenderlo?
+
+Hablante C (33:08): Sí, su historia clínica, si es que se ha atendido aquí. De referencia siempre es bueno.
+
+Hablante A (33:19): ¿Y alguna información, digamos, proporcionada por otro lado?
+
+Hablante C (33:25): Normalmente, cuando vienen pacientes, obviamente, en una historia clínica, si es que ya los he atendido antes, se pregunta cierto tipo de características bien importantes, como en el caso de los mayores, si son diabéticos, si son hipertensos. ¿Por qué? Porque depende de eso también puede modificar la medida. La edad es uno de los factores, entonces por eso la base de datos te da un bosquejo de lo que por la cual tenía antes. Y cómo puedes decirle a un paciente que está perdiendo la visión si no tienes una referencia antes. Entonces, la base de datos te da esa referencia.
+
+Hablante A (34:02): Ya, ¿qué tipo de evaluaciones o exámenes realizan? Digamos, ¿y qué resultados necesita registrar?
+
+Hablante C (34:13): En el caso de qué tipo de
+
+Hablante A (34:16): evaluaciones o exámenes se realizan y qué resultados necesita registrar.
+
+Hablante C (34:22): Aquí solamente se ve lo que es la agudeza visual, agudeza visual. Solamente se ve si tiene miopía, hipermetropía o astigmatismo, si la persona no ve de lejos o no ve de cerca. Si en caso de que quisiera que se haga obviamente Otro tipo de exámenes es derivación.
+
+Hablante A (34:46): Ya. ¿Y cómo registran, digamos, los resultados?
+
+Hablante C (34:53): ¿Se registra en computadora?
+
+Hablante A (34:56): Sí,
+
+Hablante C (34:56): sí, se registra ahí.
+
+Hablante A (35:02): ¿Tiene algún formato establecido?
+
+Hablante C (35:03): ¿Qué formato
+
+Hablante B (35:05): tiene?
+
+Hablante C (35:06): Para utilizar las
+
+Hablante B (35:08): medidas.
+
+Hablante C (35:09): Macro,
+
+Hablante A (35:11): digamos, o sea, hay algunos tipos de datos así que sí o sí saca, yo qué sé.
+
+Hablante D (35:18): ¿Te referías al registro? Ajá.
+
+Hablante A (35:21): ¿Qué tipo de datos guardan?
+
+Hablante D (35:22): ¿Qué encabezado tiene el registro?
+
+Hablante B (35:24): Nada, dice base de datos clientes, nombre, Ojo. Ah, ya, que tiene todo eso. Lo que es
+
+Hablante C (35:33): esa papel china, esa. Hay otras marcas de papel china. Exacto, claro, pues es lo mismo, es eso de esto. Ese, por ejemplo, solamente es físico, pero lo mismo se llena en algo digital. Pero si te das cuenta, aquí dice el nombre, fecha, ojo derecho, o izquierdo, lejos, ¿no ve? Ser el cabo derecho o izquierdo. Esto es físico, supongamos.
+
+Hablante D (36:00): ¿Tiene más formato como ese?
+
+Hablante B (36:02): No, este es el formato.
+
+Hablante A (36:07): Ah,
+
+Hablante B (36:08): así es.
+
+Hablante D (36:08): ¿Se puede compartir una captura de eso?
+
+Hablante B (36:10): Claro, ese.
+
+Hablante C (36:11): Claro, sacarle una foto si quieres, pero si quieres contestes lo mismo que esto.
+
+Hablante D (36:16): Luego te comparten una captura directo de WhatsApp.
+
+Hablante B (36:19): Claro, ese, por ejemplo, aquí en la escuela manejamos Ese es el registro que estamos viendo. Aquí están las bases de datos, aquí está la búsqueda, o sea, aquí hacemos las búsquedas. Entonces, y nos deriva aquí mismo, digamos, luego los datos que ya hemos llenado, digamos. Entonces, la base de datos, digamos, así, eso.
+
+Hablante A (36:55): ¿Generan alguna clase de receta o prescripción para lentes?
+
+Hablante C (37:03): Sí, claro,
+
+Hablante A (37:05): sí,
+
+Hablante B (37:06): por el motivo de la consulta.
+
+Hablante A (37:09): ¿Qué información debemos tener?
+
+Hablante C (37:13): La medida del paciente. Sí, la medida.
+
+Hablante A (37:17): Ya. ¿Esto se entrega al paciente?
+
+Hablante C (37:21): Cuando se hace por promociones, no, pero cuando solo se hace lo que es la medición, sí se le entrega porque solo está pagando
+
+Hablante A (37:30): para eso. Mm, okay. Ya. ¿Y qué pasa cuando se comete algún error al momento de guardar eso? O se necesita modificar.
+
+Hablante C (37:43): Se modifica nomás, y si hay algún error, este, no, pues se hace cargo del perro, digamos, del error, no, porque ha sido el culpable en todo.
+
+Hablante A (37:56): Ya. ¿En qué situaciones se necesita realizar una nueva evaluación?
+
+Hablante C (38:12): Normalmente todo paciente, si no es un tratamiento, si es un tratamiento se hace cada 6 meses. Si es un paciente normal que solamente se acuerda visual, una vez al año o año y medio máximo es lo normal.
+
+Hablante B (38:29): Hola.
+
+Hablante C (38:33): Oye, primo, ¿vas a pasar Navidad allá con tía?
+
+Hablante A (38:38): ¿Y en qué situaciones? Bueno, esto ya lo pregunté. ¿Reciben notas, recetas de algún profesional externo, digamos?
+
+Hablante C (38:52): Se reciben.
+
+Hablante A (38:53): ¿Y cómo las verifican?
+
+Hablante C (38:54): Normalmente Todo profesional, cuando yo recibo las recetas, es confiable, ¿no? O sea, se procesa lo que el profesional dice en su receta. Ahora, nosotros sí verificamos la medida que esté de acuerdo a la receta del profesional. En caso nosotros nos equivoquemos, nosotros deshacemos y hacemos una. En caso el oftalmólogo se equivoque, obviamente el paciente tiene que ir donde su oftalmólogo para verificar las medidas y el porqué nos Está bien, ¿no?
+
+Hablante A (39:28): Ya, ok, respondieron.
+
+Hablante D (39:42): ¿Y si le das zoom a tu letra para que volvemos un poco más?
+
+Hablante A (39:45): No, está bien, la estoy leyendo normal. ¿Qué factores se consideran para recomendar un determinado tipo de lente?
+
+Hablante C (40:00): Ah, ya, ¿qué factores se recomienda? Eh, normalmente codepende eh uno, el la edad, porque depende a eso de la edad se puede registrar un lente progresivo. O un lente de visión sencilla. Ahora, si te refieres a protecciones, mínimo un lente, cualquier lente tiene que tener por lo menos antirreflejo, eso es lo que yo recomiendo. Mínimo, no te cualquier lente, mínimo 3D antirreflejo.
+
+Hablante A (40:32): Genial. ¿Existen algunas combinaciones de lentes, digamos graduaciones, materiales, tratamientos o monturas que no sean así compatibles?
+
+Hablante C (40:43): No, todo se puede hacer, todo se puede combinar, todo se puede tratar, no hay imposibles, se pueden colocar cualquier tipo de medios.
+
+Hablante A (40:59): ¿Cómo comunican actualmente la información necesaria para elaborar los lentes?
+
+Hablante C (41:05): ¿Al laboratorio? Se manda igual escrito. Se manda escrito junto con con la montura al laboratorio, se especifica en en en un papel, se especifica todo el taller, no es digital.
+
+Hablante A (41:26): ¿Qué datos necesita el laboratorio?
+
+Hablante C (41:29): Necesita qué material, uno, qué protecciones y qué medidas va a tener. Si no tiene esos datos, no se puede procesar.
+
+Hablante D (41:37): ¿Tener eso?
+
+Hablante C (41:39): No.
+
+Hablante D (41:40): ¿Para que después le compartas la factura?
+
+Hablante C (41:43): No, lo que pasa es que normalmente es como esto, digamos. Pásame tu bolígrafo a ver. Normalmente aquí cuando se deriva se coloca, supongamos, -0.25 la medida, -0.50, y en es como está especificado se coloca orgánico con antirreflejo blue. Entonces, claro. Solamente se coloca esto, es un papel, se le colocan las medidas que se quiere y aquí estás diciendo el material, las protecciones que quieres que tenga y se envía, digamos, o sea, es escrito
+
+Hablante A (42:16): nomás.
+
+Hablante C (42:17): ¿Detallado del otro mundo? No es digital todavía, no se manda, digamos, digitalmente al laboratorio, quiero que me hagan este material, no. Aunque
+
+Hablante B (42:23): hay una ficha que te dan para que despidas, pero no hay lo que sea.
+
+Hablante A (42:37): ¿Alguna vez le ha tocado que al momento de revisar, digamos, los lentes ¿Estos no coinciden con la receta?
+
+Hablante C (43:01): Sí, sí ha sucedido.
+
+Hablante A (43:03): ¿Qué se ha hecho en esos casos? ¿Qué se hace?
+
+Hablante C (43:06): La empresa absorbe el problema y se renueva, se cambia el material a medida que se tiene que hacer correctamente. No tiene costo para el paciente.
+
+Hablante A (43:15): Mhm. Ya. Cuando dice la empresa, ¿se refiere acá, no? Sí. O al laboratorio.
+
+Hablante C (43:21): Ahí.
+
+Hablante A (43:22): Ok. ¿Qué sucede cuando un paciente regresa porque no se siente cómodo con su lente?
+
+Hablante C (43:43): Se verifica el problema, el problema ocular, dependiendo. Por eso es importante la anamnesis. Anamnesis es la investigación que haces vos tanto el médico con el paciente para ver el problema, porque no es lo mismo un paciente que ya use lentes a un paciente que está usando lentes por primera vez. Y uno de los factores es la graduación, ese es el detalle. Pero normalmente se le da una solución, es decir, si yo tuviera un caso, se le da una solución para que mejore.
+
+Hablante B (44:14): A menos que vaya a venir con una receta de afuera, en ese caso ya es culpa de afuera.
+
+Hablante A (44:19): Okay. Hmm. ¿Quiénes deberían poder consultar y modificar, digamos, los resultados de los exámenes?
+
+Hablante C (44:56): ¿Perdón?
+
+Hablante A (44:57): ¿Quiénes deberían poder consultar o modificar los resultados de los exámenes?
+
+Hablante C (45:02): El profesional a cargo, el oftalmólogo o el optómetro. Ellos son los únicos que pueden determinar la medida en general.
+
+Hablante A (45:14): ¿Qué información necesita conocer la secretaria?
+
+Hablante C (45:17): La secretaria, ¿qué información? Materiales, protecciones y precios.
+
+Hablante A (45:29): Ya. ¿Existen algunos datos que deben estar restringidos exclusivamente al personal clínico?
+
+Hablante C (45:43): ¿Cómo, cómo?
+
+Hablante A (45:44): ¿Existen datos que deberían estar restringidos exclusivamente al personal clínico?
+
+Hablante B (45:49): Claro, si tiene algún problema particular, digamos.
+
+Hablante C (45:52): Sí, sí tiene.
+
+Hablante B (45:53): Aquí se deriva, digamos. Solo se le menciona a la persona.
+
+Hablante C (45:57): Sí.
+
+Hablante A (46:00): Ya. Eso sería.
+
+Hablante C (46:59): Por ejemplo, en el caso de nuestro WhatsApp, digamos, cuando las personas te- un factor que yo he visto que es dificultoso es que te escribe la persona y dicen, ah, he visto su promoción por Facebook, supongámosle así, y dicen, por favor, ¿me puede mandar los modelos de las monturas? Pero nosotros no tenemos un link donde mandar y ellos puedan verlo. Ese también es un factor,
+
+Hablante B (47:21): digamos.
+
+Hablante C (47:22): Entonces ahí está la dificultad también, digamos. Ahora vos podés ver cuál es el factor.

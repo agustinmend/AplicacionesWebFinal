@@ -1,0 +1,300 @@
+## Rutina y tareas diarias
+La empleada llega habitualmente a las 2:00 p. m. y revisa los pendientes, que se comunican verbalmente y, según el caso, se anotan. Entre las tareas frecuentes están limpiar vidrios, lentes y estantes. Al cierre cuenta la caja y registra cuánto queda, cuánto se recibió en efectivo y otros ingresos. Comprueba los ingresos calculando entradas y gastos; si la caja no cuadra, investiga el problema y repone la diferencia. Al terminar entrega un papel con el detalle de caja.
+
+## Atención al cliente y ventas
+Recibe y orienta a los clientes, registra en una ficha su nombre, teléfono, servicio solicitado y costo. Como es nueva, no suele reconocer a los clientes antiguos y depende de lo que ellos le indiquen; tampoco dispone de un historial para consultar compras anteriores. Si necesita información detallada sobre tipos de lentes, pide ayuda a Marco. Atiende a varios clientes por orden de llegada.
+
+En una venta, explica las promociones, registra los datos del cliente y completa la ficha mientras Marco realiza la medición. La óptica cuenta con una cartilla de precios. Al cliente se le entrega un comprobante para recoger los lentes, con su nombre, material, montura, fecha y hora de retiro, importe pagado y saldo pendiente. Las cotizaciones no se guardan: se brinda la información al cliente y este puede regresar después.
+
+## Pedidos, pagos y seguimiento
+Los pedidos y pagos se siguen mediante la ficha del cliente y un cuaderno. El saldo pendiente se calcula con calculadora, y se pueden combinar efectivo y QR. Para verificar pagos por QR, toman una foto y se la envían a Rubén, quien gestiona esos pagos. También es posible que el cliente pague en varias fechas, aunque no es algo habitual. Las deudas se comunican cuando el cliente vuelve. Las devoluciones de pagos se consultan con Rubén.
+
+Se registra la fecha de realización del pedido, pero normalmente no la fecha de entrega; se informa al cliente por WhatsApp cuando sus lentes están listos. También se revisan los pedidos pendientes de retiro. Si Marco no está disponible, se comunica que el pedido tardará más.
+
+## Inventario, descuentos y reclamos
+La empleada no registra los productos que llegan ni realiza directamente tareas de inventario. Consulta a Marta sobre la disponibilidad y, si no hay existencias, se solicita el producto al laboratorio; cree que existe un registro de inventario. Puede aplicar descuentos dentro de ciertos límites: por ejemplo, hasta Bs 20 en compras de menos de Bs 1.000; para importes superiores a Bs 1.100, puede otorgar una reducción mayor, aunque no especifica el límite. Los descuentos se anotan.
+
+Para cambios, devoluciones o garantías, se verifica si el lente está dañado y si el daño fue responsabilidad de la óptica; luego se informa a un armador. Los reclamos se anotan en un cuaderno.
+
+## Necesidades y limitaciones señaladas
+La empleada identifica la anotación de fichas y la limpieza de estantes como tareas que pueden generar dificultades. No hay una forma directa de consultar el historial de compras de clientes. Como información útil en un eventual sistema, menciona datos sobre lentes progresivos y los tipos que suelen usar las personas mayores. La actividad que puede realizar autónomamente es registrar pedidos; otras situaciones pueden requerir consultar a responsables como Marco, Marta o Rubén.
+
+---
+
+Hablante A (0:02): Más que todo es para este, ¿cómo se dice? Describirnos cómo es su proceso acá trabajando día a día, cosas de esas. ¿Podría describirme cómo es una jornada habitual de trabajo? Digamos, desde que llega hasta que termina su turno.
+
+Hablante B (0:21): Yo llego por ejemplo a las 2 de la tarde. Llego, este, reviso los pendientes que hay. Después las jornadas tranquilas también salen, vienen clientes, pero no es muy movido acá todos los días.
+
+Hablante A (0:42): Ahorita los pendientes, ¿los anotas en un cuaderno?
+
+Hablante B (0:46): No, se avisa porque no son complicados, se avisa allá, igual me dicen si anotarlo o no.
+
+Hablante A (0:54): ¿Qué actividades repites así frecuentemente?
+
+Hablante B (0:58): Limpiar los vidrios, las lentes y eso.
+
+Hablante A (1:04): ¿Pero hay alguna actividad antes de cerrar el lugar?
+
+Hablante B (1:07): Sacar caja, contar la caja.
+
+Hablante A (1:09): ¿Contar la caja?
+
+Hablante B (1:10): Sí.
+
+Hablante A (1:10): ¿Eso se anota, se registra?
+
+Hablante B (1:13): Se anota.
+
+Hablante A (1:14): ¿Qué tipo de datos se anotan ahí?
+
+Hablante B (1:17): Anotamos este cuánto se quedó la caja, cuánto se ganó en efectivo y en fuera.
+
+Hablante A (1:23): ¿Y se lleva un registro diario?
+
+Hablante B (1:25): Sí, se lleva un registro diario.
+
+Hablante A (1:29): ¿Cuáles son las actividades que más tiempo le consumen o le generan dificultades?
+
+Hablante B (1:33): Aquí limpiar los
+
+Hablante A (1:37): estantes. ¿Hay alguna situación en la que suele cometerse errores, digamos, en las que es más frecuente, por
+
+Hablante B (1:44): ejemplo? En anotar las fichas.
+
+Hablante A (1:49): Sí. Ok. ¿Alguna vez le ha pasado que es difícil encontrar alguna clase de información que necesite?
+
+Hablante B (1:58): Sí, pero cuando pasa eso, digamos, le pido ayuda a Marco, digamos. Ah, ya.
+
+Hablante A (2:05): ¿Y cuál es naturalmente la información que suela necesitar?
+
+Hablante B (2:10): Como una explicación más detallada sobre los tipos de lentes. Qué bien.
+
+Hablante A (2:16): Ok, ya. ¿Qué sucede normalmente cuando un cliente llega a la óptica? Digamos, ¿cuál es el proceso?
+
+Hablante B (2:26): Se lo saluda y le pregunta si se va a hacer algún tipo de servicio y ofrecerle lo mejor, lo que necesite, ¿no? Eso.
+
+Hablante A (2:38): Ya. ¿Suele registrar alguna información, digamos?
+
+Hablante B (2:43): Sí, una ficha, su nombre, su teléfono, qué se va a hacer, cuánto le va a costar, todo
+
+Hablante A (2:52): eso. Ok. ¿Cómo identificas si es algún cliente nuevo o antiguo?
+
+Hablante B (2:58): Eh, la verdad, como soy nueva, no los conozco muy bien, pero ya ellos dicen, digamos, este Soy cliente, soy nuevo.
+
+Hablante A (3:10): Ajá, eh confías nomás ahí en la palabra. Sí. Ah, ok. ¿Y qué pasa si el cliente viene con alguna clase de receta, instructivo?
+
+Hablante B (3:22): Se se lo atiende normal, digamos, y si es un caso muy extremo se lo abre se lo abre a muerte.
+
+Hablante A (3:28): Ya. ¿Reciben alguna vez reservas por WhatsApp, alguna llamada?
+
+Hablante B (3:35): Preguntan por los tipos de monturas, si hay aquí. Y hay un nuevo.
+
+Hablante A (3:39): Ok. ¿Cómo verifica, digamos, si hay horario disponible?
+
+Hablante B (3:47): Eso no hay aquí, preguntan por WhatsApp.
+
+Hablante A (3:50): ¿Por WhatsApp nomás? Sí. Ok. Ya. ¿Alguna vez ha pasado que llegaron varios clientes simultáneamente?
+
+Hablante B (3:57): Sí.
+
+Hablante A (3:58): ¿Sí?
+
+Hablante B (3:58): A veces.
+
+Hablante A (3:59): ¿Y cómo los ordenan?
+
+Hablante B (4:01): Por orden de llegada, este, mientras uno ve los tipos de motora que quiere, yo atiendo al otro y así.
+
+Hablante A (4:10): ¿Cómo encuentra, digamos, información del cliente si es necesario?
+
+Hablante B (4:15): Preguntándole a él.
+
+Hablante A (4:20): ¿Tiene alguna manera de consultar, digamos, si ha tenido compras anteriores?
+
+Hablante B (4:27): No. No.
+
+Hablante A (4:27): No. Ya. Y ¿Cómo puede identificar, digamos, si tiene pedidos o pagos pendientes?
+
+Hablante B (4:37): Se lo verifica con la ficha que se le da al momento de reservar, si tiene alguna deuda pendiente.
+
+Hablante A (4:43): Ya. No, no,
+
+Hablante B (4:45): tenemos migración.
+
+Hablante A (4:51): Ok. ¿Y cómo es el paso a paso al momento de realizar una venta? Digamos, ¿qué información recibe?
+
+Hablante B (4:58): Primero le explicamos la promoción que hay, después mientras ellos escogen su lente Y Marco se desocupa para hacer la medición, se le pregunta su nombre, este, su número de teléfono. Después de eso ya pasa a medirse, Marco sale con la ficha y ya yo termino de rellenar.
+
+Hablante A (5:20): Ok. Ya. Eh, ¿usted maneja acá, digamos, algún tipo de ficha del precio?
+
+Hablante B (5:30): Sí, tenemos una cartilla de precios.
+
+Hablante A (5:34): Ok. Ya. ¿Existe algún documento o comprobante que se entregue?
+
+Hablante B (5:42): Sí, se entrega un papelito de para recoger el lente.
+
+Hablante A (5:46): Mm. Ya. ¿Qué suele contener el
+
+Hablante B (5:49): papel? ¿El qué contiene?
+
+Hablante A (5:51): Ajá.
+
+Hablante B (5:51): Tiene el nombre, el tipo de material que se está haciendo, Tipo de montura, el día que se tiene que recoger, la fecha y la hora, lo que se pagó y lo que le falta pagar.
+
+Hablante A (6:12): ¿Alguna vez le ha tocado digamos realizar cotizaciones con un cliente?
+
+Hablante B (6:15): Sí, cotizan, vienen y preguntan.
+
+Hablante A (6:19): Y digamos si el cliente no no hace la compra en ese momento pero vuelve después de cierto tiempo, se ¿Se guarda la cotización de alguna manera?
+
+Hablante B (6:28): No, porque se le da la información, digamos, y él ya tiene una idea.
+
+Hablante A (6:39): ¿Cómo verifica que los productos solicitados estén disponibles?
+
+Hablante B (6:44): Preguntándole a Marta si es que hay, pero igual se pide al laboratorio si es que no hay.
+
+Hablante A (6:51): No, no existe algo como un registro de inventario.
+
+Hablante B (6:55): Bueno, creo que sí tiene registro.
+
+Hablante A (7:04): Ya. ¿Le ha tocado alguna vez que le pidan un producto y este ya no está disponible?
+
+Hablante B (7:15): No.
+
+Hablante A (7:16): No me
+
+Hablante B (7:17): ha
+
+Hablante A (7:17): tocado. ¿Le ha tocado, digamos, aplicar descuentos, promociones?
+
+Hablante B (7:24): Sí, y a veces la gente pide, no me da menos, digamos, y así se le da,
+
+Hablante A (7:28): digamos. Claro.
+
+Hablante B (7:29): Sí.
+
+Hablante A (7:30): ¿Y tiene la libertad, digamos, así para-?
+
+Hablante B (7:33): Sí, hasta cierto precio, digamos, podemos dar, pero sí se puede.
+
+Hablante A (7:38): Ya, ¿o a partir de qué precio más o menos, o qué porcentaje le consultarías ahí?
+
+Hablante B (7:44): Por ejemplo, si es menos de 1000 bolivianos, digamos, se le baja. 20 bolivianos máximo, y así arriba de 1100, digamos.
+
+Hablante A (7:54): Ok, y digamos cuando aplica algún descuento, cosas así, ¿eh lleva algún registro de eso?
+
+Hablante B (8:03): Solo se lo anota. Ok.
+
+Hablante A (8:05): ¿Alguna vez no
+
+Hablante B (8:05): se ha
+
+Hablante A (8:05): equivocado, digamos, al momento de calcular un precio?
+
+Hablante B (8:12): Hasta ahorita no.
+
+Hablante A (8:15): Más
+
+Hablante B (8:15): bien.
+
+Hablante A (8:22): ¿Cómo registran los pagos realizados por los clientes?
+
+Hablante B (8:26): Tenemos el seguimiento por la ficha y en un cuaderno también.
+
+Hablante A (8:33): Ya. Eh, los QR supongo que lo verifican solamente con el, ¿cómo se dice?
+
+Hablante B (8:42): Le sacamos fotos y se lo mandamos a Rubén.
+
+Hablante A (8:49): ¿Se pueden combinar algunos métodos de pago? Por ejemplo, alguna parte en efectivo y otra en QR.
+
+Hablante B (8:54): Sí.
+
+Hablante A (8:54): Ahorita, ¿cómo hace el cálculo de cuánto le falta pagar a un cliente?
+
+Hablante B (9:10): Por calculadora.
+
+Hablante A (9:16): ¿Los clientes pueden realizar varios pagos en diferentes fechas?
+
+Hablante B (9:21): Eso no se ha intencionado, pero sí se puede.
+
+Hablante A (9:29): ¿Alguna vez le ha tocado informar, digamos, a algún cliente si tenía alguna deuda o cosas?
+
+Hablante B (9:34): Sí, se le informa cuando viene.
+
+Hablante A (9:40): ¿Y qué sucede cuando, digamos, se registra un pago incorrectamente o un cliente solicita una devolución?
+
+Hablante B (9:53): Se le avisa a Rubén, que es el que maneja los QR y todo eso, si se puede hacer la devolución.
+
+Hablante A (10:07): Ya. Una vez confirmada una venta, este, ¿qué actividades realiza?
+
+Hablante B (10:14): Hacemos la ficha para que venga a recoger, se la damos y le decimos en cuánto tiempo va a venir.
+
+Hablante A (10:29): ¿Tienen algunas fechas de entrada, de entrega que registran cosas?
+
+Hablante B (10:34): Eh, registramos la fecha en la que se hizo y cuando se va a entregar no, porque normalmente es al día después, digamos.
+
+Hablante A (10:44): Ah, ya. ¿Alguna vez le ha tocado este revisar, digamos, pedidos del local, cosas así?
+
+Hablante B (11:08): Sí, este, los pendientes, digamos, si tienen que venir a recoger o no, se revisa.
+
+Hablante A (11:30): ¿Cómo le informan la fecha de entrega a un cliente? Digamos, ¿le escriben por WhatsApp?
+
+Hablante B (11:36): Se le avisa que ya su lente está lista y puede pasar a recogerla.
+
+Hablante A (11:39): Ah, ya. ¿Existe algún medio de comunicación?
+
+Hablante B (11:41): Por WhatsApp.
+
+Hablante A (11:42): ¿Por WhatsApp nomás?
+
+Hablante B (11:42): Sí.
+
+Hablante A (11:47): ¿Le ha tocado hacer este actividades relacionadas con el inventario de la óptica? Digamos, registrar productos que llegan.
+
+Hablante B (12:07): No.
+
+Hablante A (12:07): No. ¿Y cómo atiende a un cliente que solicita un cambio, devolución o garantía?
+
+Hablante B (12:25): Hay que verificar que el lente esté dañado y que haya sido por nuestra culpa, y se lo notifica a un armador.
+
+Hablante A (12:35): Ya, él es el que decide, ¿no? Sí, sí corresponde. ¿Y cómo se registra el reclamo o cómo se realiza su seguimiento?
+
+Hablante B (12:44): Se lo anoto en el cuaderno.
+
+Hablante A (12:53): ¿Qué actividades puedes hacer sin sin tener que consultar, digamos, al dueño, o cuáles requieren su autorización?
+
+Hablante B (13:00): Lo que puedo hacer yo es registrar los pedidos. Tipo el lente que se va a hacer. Eso es todo.
+
+Hablante A (13:13): Ya. ¿Y qué sucede si, por ejemplo, no no están disponibles?
+
+Hablante B (13:23): ¿Quién?
+
+Hablante A (13:24): Ay, este, Marco, por ejemplo, si no está disponible.
+
+Hablante B (13:28): Se le dice al cliente que va a tardar en llegar.
+
+Hablante A (13:44): Cuando realiza un cierre, digamos, de una jornada de trabajo, ¿qué información necesita revisar?
+
+Hablante B (13:49): Eh, que la caja cuadre con lo que se recibió de efectivo en el día. Y eso, pagar todo lo que hicimos. Eso lo vamos a revisar acá, tal cual.
+
+Hablante A (14:03): ¿Cómo comprueba los ingresos?
+
+Hablante B (14:05): Calculando, haciendo cuentas de cuánto se ingresó en el día, si cuánto se gastó, y el total tiene que cuadrar.
+
+Hablante A (14:16): Mm, ya. ¿Y qué sucede cuando no coincide? El dinero con la tarjeta.
+
+Hablante B (14:25): Eh, se ve que que problema hubo o algo y y lo repongo.
+
+Hablante A (14:30): Ah. Eh, ¿qué información suele entregar, digamos?
+
+Hablante B (14:35): Ah, cuando terminamos le damos un papelito con todo lo que hay en caja.
+
+Hablante A (14:53): Si tuvieras de algún sistema informático, cosas así, ¿qué información o funcionalidad considerarías que te sería muy útil? Por ejemplo, ¿qué necesitas ver, digamos, inmediatamente cuando comienzas tu día? O ¿qué información buscar con mayor frecuencia?
+
+Hablante B (15:13): Sobre lo progresivo, lentes que usan más los adultos mayores. Eso.
+
+Hablante A (15:24): Ya. Okay, muchas gracias.
+
+Hablante B (15:29): Eso es
+
+Hablante A (15:30): todo.
