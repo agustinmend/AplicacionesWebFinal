@@ -1,0 +1,19 @@
+from flask import Flask
+from flask_cors import CORS
+
+from app.api.errors import register_error_handlers
+from app.api.health import health_blueprint
+from app.config import Config
+from app.extensions import db
+
+
+def create_app(test_config=None):
+    app = Flask(__name__)
+    app.config.from_object(Config)
+    if test_config:
+        app.config.update(test_config)
+    db.init_app(app)
+    CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
+    app.register_blueprint(health_blueprint, url_prefix="/api")
+    register_error_handlers(app)
+    return app
