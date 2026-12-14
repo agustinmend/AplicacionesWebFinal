@@ -80,6 +80,8 @@ export function SessionProvider({ children }) {
   const auth0Roles = auth0.user?.[rolesClaim]
   const value = {
     profile,
+    permissions: profile && Array.isArray(profile.permissions) ? profile.permissions : [],
+    getAccessToken: getAccessTokenSilently,
     roles: profile && Array.isArray(auth0Roles) ? auth0Roles.filter(role => typeof role === 'string') : [],
     isAuthenticated: Boolean(subject),
     isLoading: auth0.isLoading || Boolean(subject && (state.subject !== subject || state.loading)),

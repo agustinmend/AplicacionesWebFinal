@@ -1,9 +1,14 @@
 import { ApiError } from './ApiError'
 
-export async function requestJson(baseUrl, path, { token, signal } = {}) {
+export async function requestJson(baseUrl, path, { token, signal, method = 'GET', body } = {}) {
   if (!baseUrl) throw new ApiError('URL de API no configurada.', 0, 'CONFIGURATION_ERROR')
   const options = { signal }
   if (token) options.headers = { Authorization: `Bearer ${token}` }
+  if (method !== 'GET') options.method = method
+  if (body !== undefined) {
+    options.headers = { ...options.headers, 'Content-Type': 'application/json' }
+    options.body = JSON.stringify(body)
+  }
   let response
   try {
     response = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, options)
@@ -23,6 +28,7 @@ export async function requestJson(baseUrl, path, { token, signal } = {}) {
       data?.error?.message || 'El servicio no está disponible.',
       response.status,
       data?.error?.code || 'HTTP_ERROR',
+      data?.error?.fields || {},
     )
   }
   return data

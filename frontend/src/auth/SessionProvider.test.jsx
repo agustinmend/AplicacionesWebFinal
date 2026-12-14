@@ -13,6 +13,7 @@ function Consumer() {
     <p role="status">{session.isLoading ? 'cargando' : 'listo'}</p>
     {session.profile && <p>{session.profile.full_name}</p>}
     {session.error && <p role="alert">{session.error}</p>}
+    <p aria-label="Permisos de la sesión">{session.permissions.join(', ')}</p>
     <button onClick={session.signOut}>Salir</button>
     <button onClick={session.retryProfile}>Reintentar</button>
   </>
@@ -41,6 +42,16 @@ it('envía exactamente el mismo Access Token a las dos API', async () => {
   expect(mocks.auth0.getAccessTokenSilently).toHaveBeenCalledOnce()
   expect(mocks.flask.mock.calls[0][0]).toBe('test-access-token')
   expect(mocks.django.mock.calls[0][0]).toBe('test-access-token')
+})
+
+it('obtiene los permisos de la respuesta de las API y no del perfil del navegador', async () => {
+  mocks.auth0.user.permissions = ['create:customers']
+  const profile = { id: 1, full_name: 'Persona A', roles: ['CUSTOMER'], permissions: ['read:customers'] }
+  mocks.flask.mockResolvedValue(profile)
+  mocks.django.mockResolvedValue(profile)
+  show()
+  await screen.findByText('Persona A')
+  expect(screen.getByLabelText('Permisos de la sesión').textContent).toBe('read:customers')
 })
 
 it('limpia el perfil al salir y utiliza el logout del SDK', async () => {

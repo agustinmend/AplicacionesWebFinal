@@ -16,3 +16,8 @@
   outline: 3px solid #d49828;
   outline-offset: 3px;
 }
+
+.button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
