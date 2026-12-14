@@ -1,12 +1,13 @@
 import json
 import time
 import uuid
+from unittest.mock import Mock
 
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from shared_auth.auth0 import get_validator
+from shared_auth.tokens import jwks_client
 
 DOMAIN = "auth.example.test"
 AUDIENCE = "https://api.example.test"
@@ -39,13 +40,10 @@ def token_factory(signing_key, claims):
 
 
 @pytest.fixture
-def auth_validator(signing_key, monkeypatch):
-    get_validator.cache_clear()
-    validator = get_validator(DOMAIN, AUDIENCE, ROLES_CLAIM)
+def auth_jwks(signing_key, monkeypatch):
+    client = jwks_client(DOMAIN)
     jwk = {**json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(signing_key.public_key())), "kid": "test-key", "use": "sig", "alg": "RS256"}
     # Se sustituye únicamente la descarga. La selección JWKS y la firma RSA son reales.
-    from unittest.mock import Mock
     download = Mock(return_value={"keys": [jwk]})
-    monkeypatch.setattr(validator.jwks, "fetch_data", download)
-    yield validator
-    get_validator.cache_clear()
+    monkeypatch.setattr(client, "fetch_data", download)
+    return client

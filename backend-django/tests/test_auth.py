@@ -13,16 +13,17 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from config.urls import urlpatterns as application_urls
-from core.api.auth import requires_auth
+from core.auth import requires_auth
+from core.auth.tokens import verify_decode_jwt
 from core.models import User
-from core.services.identity import get_profile
+from core.services.identity import sync_user
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
 pytestmark = pytest.mark.django_db
 
 
-def context(request):
-    return Response({"subject": request.auth0["claims"]["sub"]})
+def context(request, payload):
+    return Response({"subject": payload["sub"]})
 
 
 urlpatterns = [
@@ -35,7 +36,8 @@ urlpatterns = [
 
 
 @pytest.fixture
-def secured(client, auth_validator):
+def secured(client, auth_jwks, monkeypatch):
+    monkeypatch.setattr("core.auth.tokens.get_jwks_client", lambda domain: auth_jwks)
     with override_settings(ROOT_URLCONF=__name__, AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         yield client
 
@@ -92,13 +94,27 @@ def test_permissions_absent_do_not_grant_access(secured, signing_key, claims):
     assert secured.get("/api/test/permission", HTTP_AUTHORIZATION="Bearer " + token).status_code == 403
 
 
-def test_token_once_and_jwks_cached(secured, token_factory, auth_validator):
+def test_token_once_and_jwks_cached(secured, token_factory, auth_jwks):
     token = token_factory()
-    with patch.object(auth_validator, "validate", wraps=auth_validator.validate) as validate:
+    with patch("core.auth.decorators.verify_decode_jwt", wraps=verify_decode_jwt) as validate:
         assert secured.get("/api/test/once", HTTP_AUTHORIZATION="Bearer " + token).status_code == 200
         assert validate.call_count == 1
     secured.get("/api/test/private", HTTP_AUTHORIZATION="Bearer " + token)
-    assert auth_validator.jwks.fetch_data.call_count == 1
+    assert auth_jwks.fetch_data.call_count == 1
+
+
+@pytest.mark.parametrize("error,status", [
+    (jwt.PyJWKClientConnectionError("provider unavailable"), 503),
+    (jwt.PyJWKClientError("unknown signing key"), 401),
+])
+def test_jwks_errors_keep_their_http_status(secured, token_factory, auth_jwks, error, status):
+    with patch.object(auth_jwks, "get_signing_key_from_jwt", side_effect=error):
+        response = secured.get("/api/test/private", HTTP_AUTHORIZATION="Bearer " + token_factory())
+    assert response.status_code == status
+    assert b"provider unavailable" not in response.content
+    assert b"unknown signing key" not in response.content
+    if status == 401:
+        assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
 def test_profile_sync_is_idempotent(secured, token_factory, claims):
@@ -113,11 +129,10 @@ def test_profile_sync_is_idempotent(secured, token_factory, claims):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_sync(secured, auth_validator, claims):
-    auth = {"claims": claims, "token": "not-used-for-trusted-claims"}
+def test_concurrent_sync(secured, claims):
     def synchronize(_):
         try:
-            return get_profile(auth, auth_validator)["id"]
+            return sync_user(claims["sub"], claims["name"], claims["email"])["id"]
         finally:
             connections.close_all()
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -127,7 +142,7 @@ def test_concurrent_sync(secured, auth_validator, claims):
 def test_userinfo_only_for_me_and_subject_matches(secured, token_factory, claims):
     token = token_factory(name=None)
     profile = {"sub": claims["sub"], "name": "Nombre de UserInfo"}
-    with patch("shared_auth.auth0.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())) as userinfo:
+    with patch("shared_auth.profile.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())) as userinfo:
         assert secured.get("/api/test/private", HTTP_AUTHORIZATION="Bearer " + token).status_code == 200
         assert userinfo.call_count == 0
         response = secured.get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -135,7 +150,7 @@ def test_userinfo_only_for_me_and_subject_matches(secured, token_factory, claims
         assert response.json()["full_name"] == "Nombre de UserInfo"
         assert userinfo.call_count == 1
     profile["sub"] = "another-subject"
-    with patch("shared_auth.auth0.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())):
+    with patch("shared_auth.profile.urlopen", return_value=io.BytesIO(json.dumps(profile).encode())):
         assert secured.get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token).status_code == 401
 
 
