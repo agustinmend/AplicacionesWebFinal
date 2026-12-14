@@ -17,8 +17,11 @@ def health_to_dict(service):
     return {"status": "ok", "service": service, "database": "ok"}
 
 
-def error_to_dict(code, message):
-    return {"error": {"code": code, "message": message}}
+def error_to_dict(code, message, fields=None):
+    result = {"error": {"code": code, "message": message}}
+    if fields:
+        result["error"]["fields"] = fields
+    return result
 
 
 def auth_error_to_dict(error):
