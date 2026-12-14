@@ -1,85 +1,120 @@
-import re
+from ..repositories import customers as customer_repository
+from .errors import NotFoundError, ValidationError
 
-from app.errors import CustomerNotFoundError, ValidationError
-from app.extensions import db
-from app.repositories import customers as repository
+MAX_CUSTOMER_ID = 2**63 - 1
 
 
-def validate_customer(values):
-    if not isinstance(values, dict):
-        raise ValidationError({"body": "Envía un objeto JSON con los datos del cliente."})
+def list_customers(search="", page="1", limit="20", sort_by="full_name", sort_order="asc"):
+    page = _parse_positive_number(page, "page")
+    limit = _parse_positive_number(limit, "limit")
+    if limit > 100:
+        raise ValidationError("El tamaño máximo de página es 100.", {"limit": "El tamaño máximo de página es 100."})
+    if sort_by not in ("id", "full_name", "created_at"):
+        raise ValidationError("Campo de ordenamiento inválido.", {"sort_by": "Ordena por id, full_name o created_at."})
+    if sort_order not in ("asc", "desc"):
+        raise ValidationError("Dirección de ordenamiento inválida.", {"sort_order": "Usa asc o desc."})
+
+    search = search.strip()
+    if search:
+        search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        search = f"%{search}%"
+    offset = (page - 1) * limit
+    customers, total = customer_repository.list_customers(search, offset, limit, sort_by, sort_order)
+    return customers, total, page, limit
+
+
+def get_customer(customer_id):
+    if customer_id < 1 or customer_id > MAX_CUSTOMER_ID:
+        raise NotFoundError("Cliente no encontrado.")
+    customer = customer_repository.get_customer(customer_id)
+    if customer is None:
+        raise NotFoundError("Cliente no encontrado.")
+    return customer
+
+
+def create_customer(data):
+    data = _validate_customer(data)
+    return customer_repository.create_customer(
+        full_name=data["full_name"],
+        phone=data["phone"],
+        email=data["email"],
+    )
+
+
+def update_customer(customer_id, data):
+    data = _validate_customer(data)
+    customer = get_customer(customer_id)
+    customer.full_name = data["full_name"]
+    customer.phone = data["phone"]
+    customer.email = data["email"]
+    return customer_repository.save_customer(customer)
+
+
+def _validate_customer(data):
+    if not isinstance(data, dict):
+        raise ValidationError("Envía un objeto JSON.", {"body": "Envía un objeto JSON con los datos del cliente."})
+
     fields = {}
-    for name in values.keys() - {"full_name", "phone", "email"}:
-        fields[name] = "Este campo no se puede establecer ni modificar."
+    for field in data:
+        if field not in ("full_name", "phone", "email"):
+            fields[field] = "Este campo no se puede establecer ni modificar."
 
-    name = values.get("full_name")
-    phone = values.get("phone")
-    email = values.get("email")
-    name = name.strip() if isinstance(name, str) else name
-    phone = phone.strip() if isinstance(phone, str) else phone
+    full_name = data.get("full_name")
+    phone = data.get("phone")
+    email = data.get("email")
+    if isinstance(full_name, str):
+        full_name = full_name.strip()
+    if isinstance(phone, str):
+        phone = phone.strip()
     if isinstance(email, str):
         email = email.strip() or None
 
-    if not isinstance(name, str) or not name:
+    if not isinstance(full_name, str) or not full_name:
         fields["full_name"] = "El nombre completo es obligatorio."
-    elif len(name) > 150:
+    elif len(full_name) > 150:
         fields["full_name"] = "El nombre no puede superar 150 caracteres."
     if not isinstance(phone, str) or not phone:
         fields["phone"] = "El teléfono es obligatorio."
     elif len(phone) > 20:
         fields["phone"] = "El teléfono no puede superar 20 caracteres."
-    elif not re.fullmatch(r"(?=.*[0-9])[0-9+().\s-]+", phone):
+    elif not _valid_phone(phone):
         fields["phone"] = "Usa números y caracteres de formato telefónico: +, -, espacios o paréntesis."
     if email is not None:
-        if not isinstance(email, str) or len(email) > 255 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        if not isinstance(email, str) or len(email) > 255 or not _valid_email(email):
             fields["email"] = "Introduce un correo válido de hasta 255 caracteres."
+
     if fields:
-        raise ValidationError(fields)
-    return {"full_name": name, "phone": phone, "email": email}
+        raise ValidationError("Revisa los datos enviados.", fields)
+    return {"full_name": full_name, "phone": phone, "email": email}
 
 
-def create_customer(values):
-    values = validate_customer(values)
-    with db.session.begin():
-        customer = repository.create_customer(values)
-    return customer
+def _valid_phone(phone):
+    has_digit = False
+    for character in phone:
+        if character in "0123456789":
+            has_digit = True
+        elif character not in "+().-" and not character.isspace():
+            return False
+    return has_digit
 
 
-def get_customer(customer_id):
-    customer = repository.get_customer(customer_id) if 0 < customer_id <= 9223372036854775807 else None
-    if customer is None:
-        raise CustomerNotFoundError()
-    return customer
+def _valid_email(email):
+    if email.count("@") != 1:
+        return False
+    if any(character.isspace() for character in email):
+        return False
+    name, domain = email.split("@")
+    if not name or "." not in domain:
+        return False
+    hostname, suffix = domain.rsplit(".", 1)
+    return bool(hostname and suffix)
 
 
-def update_customer(customer_id, values):
-    values = validate_customer(values)
-    with db.session.begin():
-        customer = repository.update_customer(customer_id, values) if 0 < customer_id <= 9223372036854775807 else None
-        if customer is None:
-            raise CustomerNotFoundError()
-    return customer
-
-
-def list_customers(parameters):
-    fields = {}
-    numbers = {}
-    for field, default in [("page", 1), ("limit", 20)]:
-        value = parameters.get(field, str(default))
-        if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,9}", value) or int(value) < 1:
-            fields[field] = "Introduce un número entero positivo."
-        else:
-            numbers[field] = int(value)
-    if numbers.get("limit", 0) > 100:
-        fields["limit"] = "El tamaño máximo de página es 100."
-    sort_by = parameters.get("sort_by", "full_name")
-    sort_order = parameters.get("sort_order", "asc")
-    if sort_by not in ("id", "full_name", "created_at"):
-        fields["sort_by"] = "Ordena por id, full_name o created_at."
-    if sort_order not in ("asc", "desc"):
-        fields["sort_order"] = "Usa asc o desc."
-    if fields:
-        raise ValidationError(fields)
-    page, limit = numbers["page"], numbers["limit"]
-    items, total = repository.list_customers(parameters.get("search", "").strip(), page, limit, sort_by, sort_order)
-    return items, total, page, limit
+def _parse_positive_number(value, field):
+    try:
+        number = int(value)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValidationError("Introduce un número entero positivo.", {field: "Introduce un número entero positivo."}) from error
+    if number < 1 or number > 999999999:
+        raise ValidationError("Introduce un número entero positivo de hasta nueve dígitos.", {field: "Introduce un número entero positivo de hasta nueve dígitos."})
+    return number

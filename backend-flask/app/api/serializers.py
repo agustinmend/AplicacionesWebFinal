@@ -11,8 +11,12 @@ def customer_to_dict(customer):
     }
 
 
+def customers_to_list(customers):
+    return [customer_to_dict(customer) for customer in customers]
+
+
 def customer_page_to_dict(customers, total, page, limit):
     return {
-        "items": [customer_to_dict(customer) for customer in customers],
+        "items": customers_to_list(customers),
         "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit},
     }

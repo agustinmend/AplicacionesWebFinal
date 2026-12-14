@@ -2,8 +2,8 @@ from flask import jsonify
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
-from app.auth import AuthError
-from app.errors import CustomerNotFoundError, ValidationError
+from ..auth import AuthError
+from ..services.errors import NotFoundError, ValidationError
 from common.serializers import auth_error_to_dict, error_to_dict
 
 HTTP_ERRORS = {
@@ -21,9 +21,9 @@ def register_error_handlers(app):
     def handle_validation_error(error):
         return jsonify(error_to_dict("VALIDATION_ERROR", str(error), error.fields)), 400
 
-    @app.errorhandler(CustomerNotFoundError)
+    @app.errorhandler(NotFoundError)
     def handle_customer_not_found(error):
-        return jsonify(error_to_dict("CUSTOMER_NOT_FOUND", "Cliente no encontrado.")), 404
+        return jsonify(error_to_dict("CUSTOMER_NOT_FOUND", str(error))), 404
 
     @app.errorhandler(AuthError)
     def handle_auth_error(error):

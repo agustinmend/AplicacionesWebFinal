@@ -1,34 +1,39 @@
-from sqlalchemy import func, insert, or_, select, update
+from sqlalchemy import or_
 
-from app.extensions import db
-from app.models.customer import Customer
-
-CUSTOMER_COLUMNS = (Customer.id, Customer.full_name, Customer.phone, Customer.email, Customer.created_at)
+from ..extensions import db
+from ..models.customer import Customer
 
 
-def create_customer(values):
-    return db.session.execute(insert(Customer).values(**values).returning(*CUSTOMER_COLUMNS)).one()
+def list_customers(search=None, offset=0, limit=20, sort_by="full_name", sort_order="asc"):
+    query = Customer.query
+    if search:
+        query = query.filter(or_(
+            Customer.full_name.ilike(search, escape="\\"),
+            Customer.phone.ilike(search, escape="\\"),
+        ))
+
+    total = query.count()
+    columns = {"id": Customer.id, "full_name": Customer.full_name, "created_at": Customer.created_at}
+    column = columns[sort_by]
+    if sort_order == "desc":
+        query = query.order_by(column.desc(), Customer.id.desc())
+    else:
+        query = query.order_by(column, Customer.id)
+    customers = query.offset(offset).limit(limit).all()
+    return customers, total
 
 
 def get_customer(customer_id):
-    return db.session.execute(select(*CUSTOMER_COLUMNS).where(Customer.id == customer_id)).one_or_none()
+    return db.session.get(Customer, customer_id)
 
 
-def update_customer(customer_id, values):
-    statement = update(Customer).where(Customer.id == customer_id).values(**values).returning(*CUSTOMER_COLUMNS)
-    return db.session.execute(statement).one_or_none()
+def create_customer(full_name, phone, email=None):
+    customer = Customer(full_name=full_name, phone=phone, email=email)
+    db.session.add(customer)
+    db.session.commit()
+    return customer
 
 
-def list_customers(search, page, limit, sort_by, sort_order):
-    filters = []
-    if search:
-        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
-        filters.append(or_(Customer.full_name.ilike(pattern, escape="\\"), Customer.phone.ilike(pattern, escape="\\")))
-    total = db.session.scalar(select(func.count()).select_from(Customer).where(*filters))
-    column = getattr(Customer, sort_by)
-    ordering = [column.asc() if sort_order == "asc" else column.desc()]
-    if sort_by != "id":
-        ordering.append(Customer.id.asc() if sort_order == "asc" else Customer.id.desc())
-    statement = select(*CUSTOMER_COLUMNS).where(*filters).order_by(*ordering).offset((page - 1) * limit).limit(limit)
-    return db.session.execute(statement).all(), total
+def save_customer(customer):
+    db.session.commit()
+    return customer
