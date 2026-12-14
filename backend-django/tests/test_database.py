@@ -30,4 +30,14 @@ def test_initial_migrations_applied_in_content():
 def test_only_users_domain_model():
     from django.apps import apps
 
-    assert [model._meta.db_table for model in apps.get_app_config("core").get_models()] == ["users"]
+    assert [model._meta.db_table for model in apps.get_app_config("core").get_models()] == ['content"."users']
+
+
+def test_user_model_uses_explicit_schema():
+    from core.models import User
+
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL search_path TO public")
+    user = User.objects.create(auth0_sub="schema-test|user", full_name="Usuario")
+    assert User.objects.get(pk=user.pk).full_name == "Usuario"
+    assert str(user) == "Usuario"
