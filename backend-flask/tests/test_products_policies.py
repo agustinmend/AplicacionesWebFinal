@@ -71,7 +71,7 @@ def test_categories_and_product_crud(catalog, headers):
 
 @pytest.mark.parametrize("field,value", [
     ("name", " "), ("name", 7), ("name", "a" * 151), ("category_id", 999999999), ("category_id", True),
-    ("cost", "-1"), ("cost", "NaN"), ("cost", True), ("sale_price", "Infinity"), ("sale_price", "10000000000"),
+    ("cost", "-1"), ("cost", "NaN"), ("cost", True), ("sale_price", "-1"), ("sale_price", "Infinity"), ("sale_price", "10000000000"),
     ("brand", "a" * 101), ("material", []), ("color", "a" * 51), ("size", "a" * 51),
     ("image_url", "javascript:alert(1)"), ("image_url", "https://user:pass@example.test/a"), ("image_url", "https://example.test:bad/a"),
     ("tracks_stock", "true"), ("requires_prescription", 1), ("is_active", None), ("stock", 10), ("id", 1),
@@ -135,6 +135,16 @@ def test_status_and_not_found(catalog, headers):
         assert client.patch(url, headers=headers, json=body).status_code == 400
     assert client.get("/api/products/9223372036854775808", headers=headers).status_code == 404
     assert client.put("/api/products/9223372036854775807", headers=headers, json={"name": "No existe"}).status_code == 404
+
+
+def test_category_and_status_filters_exclude_unmatched_rows(catalog, headers):
+    client, connection, category_id = catalog
+    other_id = connection.execute(select(ProductCategory.id).where(ProductCategory.id != category_id)).scalars().first()
+    expected = save(catalog, headers, is_active=False)
+    save(catalog, headers, category_id=other_id, is_active=False)
+    save(catalog, headers, is_active=True)
+    result = client.get(f"/api/products?category_id={category_id}&is_active=false", headers=headers).json
+    assert result["items"] == [expected]
 
 
 def test_search_filters_and_stable_sql_pagination(catalog, headers):

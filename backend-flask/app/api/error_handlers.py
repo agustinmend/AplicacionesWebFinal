@@ -30,7 +30,7 @@ def register_error_handlers(app):
         return jsonify(error_to_dict("VALIDATION_ERROR", str(error), error.fields)), 400
 
     @app.errorhandler(NotFoundError)
-    def handle_customer_not_found(error):
+    def handle_not_found(error):
         return jsonify(error_to_dict(error.code, str(error))), 404
 
     @app.errorhandler(AuthError)

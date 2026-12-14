@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 
 import pytest
 from django.db import connection, connections
@@ -7,7 +8,7 @@ from sqlalchemy import URL
 
 from app import create_app
 from app.extensions import db
-from core.models import Customer, User
+from core.models import CommercialPolicy, Customer, Product, ProductCategory, User
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -23,7 +24,7 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    token = token_factory(permissions=["read:customers", "create:customers", "update:customers"])
+    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies"])
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})
         second = Client().get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -45,6 +46,35 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
         customer.refresh_from_db()
         assert customer.full_name == updated.json["full_name"]
         assert customer.created_at == created_at
+
+        category = ProductCategory.objects.get(name="Monturas")
+        created_product = client.post("/api/products", headers=headers, json={
+            "category_id": category.pk, "name": "Producto compartido", "cost": "200", "sale_price": "260", "tracks_stock": True,
+        })
+        assert created_product.status_code == 201
+        product = Product.objects.get(pk=created_product.json["id"])
+        assert product.cost == Decimal("200.00")
+        assert product.category_id == category.pk
+        updated_product = client.put(f"/api/products/{product.pk}", headers=headers, json={"sale_price": "150"})
+        assert updated_product.status_code == 200
+        product.refresh_from_db()
+        assert product.sale_price == Decimal("150.00")
+        assert client.patch(f"/api/products/{product.pk}/status", headers=headers, json={"is_active": False}).status_code == 200
+        product.refresh_from_db()
+        assert product.is_active is False
+
+        updated_policy = client.put("/api/commercial-policies", headers=headers, json={
+            "default_markup_percentage": "40", "receptionist_sale_limit": "1000",
+            "receptionist_max_discount": "20", "minimum_deposit_percentage": "50",
+        })
+        assert updated_policy.status_code == 200
+        policy = CommercialPolicy.objects.get(pk=1)
+        assert policy.default_markup_percentage == Decimal("40.00")
+        assert policy.updated_by_id == first.json["id"]
+        calculation = client.post("/api/products/calculate-price", headers=headers, json={"cost": "200", "mode": "percentage"})
+        assert calculation.json["suggested_price"] == "280.00"
+        product.refresh_from_db()
+        assert product.sale_price == Decimal("150.00")
 
         def synchronize(index):
             try:
