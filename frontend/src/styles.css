@@ -1,15 +1,84 @@
-:root { font-family: system-ui, sans-serif; color: #173b40; background: #f3f7f6; line-height: 1.5; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-main { max-width: 960px; margin: 0 auto; padding: 64px 24px; }
-h1 { font-size: 2.8rem; margin: 8px 0; }
-h2 { margin-top: 0; }
-.eyebrow { color: #526c70; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; }
-.connections { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 40px; }
-.connection-card { background: white; border: 1px solid #d7e3df; border-radius: 12px; padding: 28px; }
-.status { font-size: .95rem; }
-.success { color: #246341; }
-.error { color: #a02d2d; }
-button { font: inherit; background: #175b60; color: white; border: 0; border-radius: 6px; padding: 10px 16px; cursor: pointer; }
-button:hover { background: #10474b; }
-button:focus-visible, a:focus-visible { outline: 3px solid #d49828; outline-offset: 3px; }
+:root {
+  font-family: system-ui, sans-serif;
+  color: #173b40;
+  background: #f3f7f6;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.home-page,
+.not-found-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+
+.home-page__title,
+.not-found-page__title {
+  font-size: 2.8rem;
+  margin: 8px 0;
+}
+
+.home-page__eyebrow {
+  color: #526c70;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-size: .8rem;
+}
+
+.home-page__connections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.connection-status {
+  background: white;
+  border: 1px solid #d7e3df;
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.connection-status__title {
+  margin-top: 0;
+}
+
+.connection-status__state {
+  font-size: .95rem;
+}
+
+.connection-status__state--success {
+  color: #246341;
+}
+
+.connection-status__state--error {
+  color: #a02d2d;
+}
+
+.connection-status__retry {
+  font: inherit;
+  background: #175b60;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.connection-status__retry:hover {
+  background: #10474b;
+}
+
+.connection-status__retry:focus-visible,
+.not-found-page__link:focus-visible {
+  outline: 3px solid #d49828;
+  outline-offset: 3px;
+}

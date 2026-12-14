@@ -21,16 +21,18 @@ export default function ConnectionStatus({ name, description, client }) {
   }, [client, attempt])
 
   return (
-    <article className="connection-card" aria-label={name}>
-      <h2>{name}</h2>
-      <p>{description}</p>
-      <p role="status" className={`status ${status}`}>
+    <article className="connection-status" aria-label={name}>
+      <h2 className="connection-status__title">{name}</h2>
+      <p className="connection-status__description">{description}</p>
+      <p role="status" className={`connection-status__state connection-status__state--${status}`}>
         {status === 'loading' && 'Comprobando conexión…'}
         {status === 'success' && 'Conexión exitosa · PostgreSQL disponible'}
         {status === 'error' && 'No se pudo conectar con el servicio.'}
       </p>
       {status === 'error' && (
-        <button onClick={() => setAttempt(value => value + 1)}>Reintentar conexión</button>
+        <button className="connection-status__retry" onClick={() => setAttempt(value => value + 1)}>
+          Reintentar conexión
+        </button>
       )}
     </article>
   )

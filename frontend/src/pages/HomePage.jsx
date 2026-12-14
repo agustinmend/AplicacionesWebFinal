@@ -4,13 +4,13 @@ import { djangoApi } from '../api/django'
 
 export default function HomePage() {
   return (
-    <main>
-      <header>
-        <p className="eyebrow">Entorno de desarrollo</p>
-        <h1>Óptica Río</h1>
-        <p>Infraestructura inicial del proyecto.</p>
+    <main className="home-page">
+      <header className="home-page__header">
+        <p className="home-page__eyebrow">Entorno de desarrollo</p>
+        <h1 className="home-page__title">Óptica Río</h1>
+        <p className="home-page__description">Infraestructura inicial del proyecto.</p>
       </header>
-      <section className="connections" aria-label="Estado de los servicios">
+      <section className="home-page__connections" aria-label="Estado de los servicios">
         <ConnectionStatus name="Flask" description="API operativa" client={flaskApi} />
         <ConnectionStatus name="Django" description="API administrativa" client={djangoApi} />
       </section>
