@@ -1,0 +1,18 @@
+.button {
+  font: inherit;
+  background: #175b60;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #10474b;
+}
+
+.button:focus-visible {
+  outline: 3px solid #d49828;
+  outline-offset: 3px;
+}

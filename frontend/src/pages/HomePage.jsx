@@ -1,6 +1,7 @@
 import ConnectionStatus from '../components/ConnectionStatus'
 import { flaskApi } from '../api/flask'
 import { djangoApi } from '../api/django'
+import './HomePage.css'
 
 export default function HomePage() {
   return (

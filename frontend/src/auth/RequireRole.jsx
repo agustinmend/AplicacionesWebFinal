@@ -1,5 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import { useSession } from './SessionProvider'
+import Button from '../components/Button'
+import './AuthState.css'
 
 export default function RequireRole({ role, children }) {
   const session = useSession()
@@ -11,13 +13,13 @@ export default function RequireRole({ role, children }) {
   if (!session.isAuthenticated) {
     return <main className="auth-state">
       <h1 className="auth-state__title">Inicia sesión para continuar</h1>
-      <button className="auth-state__button" onClick={() => session.signIn(location.pathname)}>Iniciar sesión</button>
+      <Button onClick={() => session.signIn(location.pathname)}>Iniciar sesión</Button>
     </main>
   }
   if (session.error) {
     return <main className="auth-state">
       <p className="auth-state__message" role="alert">{session.error}</p>
-      <button className="auth-state__button" onClick={session.retryProfile}>Reintentar perfil</button>
+      <Button onClick={session.retryProfile}>Reintentar perfil</Button>
     </main>
   }
   if (!session.roles.includes(role)) {

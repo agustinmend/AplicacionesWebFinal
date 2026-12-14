@@ -1,4 +1,5 @@
 import { useSession } from '../auth/SessionProvider'
+import './RolePage.css'
 
 export default function RolePage({ title }) {
   const { profile } = useSession()

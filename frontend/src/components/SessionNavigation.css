@@ -1,0 +1,30 @@
+.session-navigation {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: space-between;
+}
+
+.session-navigation__links,
+.session-navigation__account {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.session-navigation__link {
+  color: #175b60;
+}
+
+.session-navigation__link:focus-visible {
+  outline: 3px solid #d49828;
+  outline-offset: 3px;
+}
+
+.session-navigation__error {
+  color: #a02d2d;
+}

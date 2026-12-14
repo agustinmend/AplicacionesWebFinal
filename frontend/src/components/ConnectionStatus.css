@@ -1,0 +1,22 @@
+.connection-status {
+  background: white;
+  border: 1px solid #d7e3df;
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.connection-status__title {
+  margin-top: 0;
+}
+
+.connection-status__state {
+  font-size: .95rem;
+}
+
+.connection-status__state--success {
+  color: #246341;
+}
+
+.connection-status__state--error {
+  color: #a02d2d;
+}

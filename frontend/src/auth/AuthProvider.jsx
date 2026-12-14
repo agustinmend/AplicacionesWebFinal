@@ -2,6 +2,7 @@ import { Auth0Provider } from '@auth0/auth0-react'
 import { useNavigate } from 'react-router-dom'
 import { SessionProvider } from './SessionProvider'
 import HomePage from '../pages/HomePage'
+import './AuthState.css'
 
 export default function AuthProvider({ children }) {
   const navigate = useNavigate()

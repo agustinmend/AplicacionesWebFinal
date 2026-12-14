@@ -1,0 +1,15 @@
+.not-found-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+
+.not-found-page__title {
+  font-size: 2.8rem;
+  margin: 8px 0;
+}
+
+.not-found-page__link:focus-visible {
+  outline: 3px solid #d49828;
+  outline-offset: 3px;
+}
