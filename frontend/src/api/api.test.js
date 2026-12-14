@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { requestHealth, requestJson } from './http'
+import { requestHealth, requestJson } from './api'
 import { ApiError } from './ApiError'
 
 afterEach(() => vi.unstubAllGlobals())

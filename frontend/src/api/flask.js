@@ -1,4 +1,4 @@
-import { requestHealth, requestJson } from './http'
+import { requestHealth, requestJson } from './api'
 
 export const flaskApi = {
   getHealth: (signal) => requestHealth(import.meta.env.VITE_FLASK_API_URL, signal),
