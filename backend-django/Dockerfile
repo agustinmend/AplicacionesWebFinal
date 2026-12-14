@@ -4,4 +4,4 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-CMD ["sh", "entrypoint.sh"]
+CMD ["sh", "-c", "python manage.py ensure_schema && python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload"]
