@@ -1,4 +1,4 @@
-.customer-form {
+.management-form {
   margin: 24px 0;
   padding: 24px;
   background: white;
@@ -6,17 +6,17 @@
   border-radius: 12px;
 }
 
-.customer-form__title {
+.management-form__title {
   margin-top: 0;
 }
 
-.customer-form__field {
+.management-form__field {
   display: grid;
   gap: 6px;
   margin: 16px 0;
 }
 
-.customer-form__input {
+.management-form__input {
   width: 100%;
   font: inherit;
   padding: 10px;
@@ -24,16 +24,16 @@
   border-radius: 6px;
 }
 
-.customer-form__input:focus-visible {
+.management-form__input:focus-visible {
   outline: 3px solid #d49828;
   outline-offset: 3px;
 }
 
-.customer-form__error {
+.management-form__error {
   color: #a02d2d;
 }
 
-.customer-form__actions {
+.management-form__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;

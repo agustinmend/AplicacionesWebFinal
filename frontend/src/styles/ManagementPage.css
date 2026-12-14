@@ -1,11 +1,11 @@
-.customers-page {
+.management-page {
   max-width: 1120px;
   margin: 0 auto;
   padding: 32px 24px;
 }
 
-.customers-page__header,
-.customers-page__pagination {
+.management-page__header,
+.management-page__pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -13,24 +13,24 @@
   gap: 16px;
 }
 
-.customers-page__filters {
+.management-page__filters {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   margin: 24px 0;
 }
 
-.customers-page__filter {
+.management-page__filter {
   display: grid;
   gap: 6px;
   flex: 1 1 160px;
 }
 
-.customers-page__filter:first-child {
+.management-page__filter:first-child {
   flex-basis: 300px;
 }
 
-.customers-page__input {
+.management-page__input {
   width: 100%;
   padding: 10px;
   border: 1px solid #526c70;
@@ -39,50 +39,50 @@
   background: white;
 }
 
-.customers-page__input:focus-visible {
+.management-page__input:focus-visible {
   outline: 3px solid #d49828;
   outline-offset: 3px;
 }
 
-.customers-page__table-container {
+.management-page__table-container {
   overflow-x: auto;
   margin: 24px 0;
 }
 
-.customers-page__table {
+.management-page__table {
   width: 100%;
   border-collapse: collapse;
   background: white;
 }
 
-.customers-page__table th,
-.customers-page__table td {
+.management-page__table th,
+.management-page__table td {
   padding: 14px;
   text-align: left;
   border-bottom: 1px solid #d7e3df;
   overflow-wrap: anywhere;
 }
 
-.customers-page__caption {
+.management-page__caption {
   text-align: left;
   font-weight: bold;
   padding: 12px 0;
 }
 
-.customers-page__error {
+.management-page__error {
   color: #a02d2d;
 }
 
-.customers-page__notice {
+.management-page__notice {
   color: #246341;
 }
 
 @media (max-width: 600px) {
-  .customers-page {
+  .management-page {
     padding: 24px 16px;
   }
 
-  .customers-page__table {
+  .management-page__table {
     min-width: 540px;
   }
 }
