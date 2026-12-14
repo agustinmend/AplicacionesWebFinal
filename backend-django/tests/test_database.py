@@ -23,11 +23,11 @@ def test_initial_migrations_applied_in_content():
     assert tables == {
         "django_migrations", "django_content_type", "django_admin_log", "django_session",
         "auth_user", "auth_group", "auth_permission", "auth_group_permissions",
-        "auth_user_groups", "auth_user_user_permissions",
+        "auth_user_groups", "auth_user_user_permissions", "users",
     }
 
 
-def test_no_domain_models():
+def test_only_users_domain_model():
     from django.apps import apps
 
-    assert list(apps.get_app_config("core").get_models()) == []
+    assert [model._meta.db_table for model in apps.get_app_config("core").get_models()] == ["users"]

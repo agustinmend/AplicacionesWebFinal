@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { requestHealth } from './http'
+import { requestHealth, requestJson } from './http'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -23,4 +23,13 @@ it('rechaza respuestas sin el contrato de salud', async () => {
 
 it('rechaza una URL ausente', async () => {
   await expect(requestHealth('')).rejects.toThrow('no configurada')
+})
+
+it('adjunta Bearer únicamente a la solicitud privada', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 1 }) })
+  vi.stubGlobal('fetch', fetchMock)
+  await requestJson('http://localhost:8000/api', '/auth/me', { token: 'test-access-token' })
+  expect(fetchMock).toHaveBeenCalledWith('http://localhost:8000/api/auth/me', {
+    signal: undefined, headers: { Authorization: 'Bearer test-access-token' },
+  })
 })
