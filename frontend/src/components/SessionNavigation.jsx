@@ -10,6 +10,8 @@ export default function SessionNavigation() {
     <nav className="session-navigation__links" aria-label="Navegación principal">
       <Link className="session-navigation__link" to="/">Inicio</Link>
       {session.permissions.includes('read:customers') && <Link className="session-navigation__link" to="/clientes">Clientes</Link>}
+      {session.permissions.includes('read:products') && <Link className="session-navigation__link" to="/productos">Productos</Link>}
+      {session.permissions.includes('read:policies') && <Link className="session-navigation__link" to="/politicas-comerciales">Políticas comerciales</Link>}
       {rolePages.filter(page => session.roles.includes(page.role)).map(page => (
         <Link className="session-navigation__link" key={page.role} to={page.path}>{page.title}</Link>
       ))}

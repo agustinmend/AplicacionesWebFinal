@@ -6,6 +6,8 @@ import { rolePages } from './auth/roles'
 import RolePage from './pages/RolePage'
 import NotFoundPage from './pages/NotFoundPage'
 import CustomersPage from './pages/CustomersPage'
+import ProductsPage from './pages/ProductsPage'
+import CommercialPoliciesPage from './pages/CommercialPoliciesPage'
 
 export default function App() {
   return (
@@ -19,6 +21,8 @@ export default function App() {
         } />
       ))}
       <Route path="/clientes" element={<RequireAccess permission="read:customers"><CustomersPage /></RequireAccess>} />
+      <Route path="/productos" element={<RequireAccess permission="read:products"><ProductsPage /></RequireAccess>} />
+      <Route path="/politicas-comerciales" element={<RequireAccess permission="read:policies"><CommercialPoliciesPage /></RequireAccess>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </>

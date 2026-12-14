@@ -6,4 +6,12 @@ export const flaskApi = {
   getCustomers: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/customers?${new URLSearchParams(query)}`, { token, signal }),
   createCustomer: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/customers', { token, signal, method: 'POST', body }),
   updateCustomer: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/customers/${id}`, { token, signal, method: 'PUT', body }),
+  getCategories: (token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/product-categories', { token, signal }),
+  getProducts: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/products?${new URLSearchParams(query)}`, { token, signal }),
+  createProduct: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/products', { token, signal, method: 'POST', body }),
+  updateProduct: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/products/${id}`, { token, signal, method: 'PUT', body }),
+  updateProductStatus: (id, isActive, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/products/${id}/status`, { token, signal, method: 'PATCH', body: { is_active: isActive } }),
+  calculatePrice: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/products/calculate-price', { token, signal, method: 'POST', body }),
+  getPolicies: (token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/commercial-policies', { token, signal }),
+  updatePolicies: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/commercial-policies', { token, signal, method: 'PUT', body }),
 }
