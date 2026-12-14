@@ -3,10 +3,13 @@
 Proyecto académico de Aplicaciones Web I. Incluye la infraestructura de
 [SPEC-000](docs/specs/SPEC-000-project-bootstrap.md), la autenticación de
 [SPEC-001, HU-71 y HU-73](docs/specs/SPEC-001-authentication-authorization.md) y
-la gestión de clientes de [SPEC-002, HU-01](docs/specs/SPEC-002-customer-management.md).
+la gestión de clientes de [SPEC-002, HU-01](docs/specs/SPEC-002-customer-management.md)
+y productos, precios y políticas de
+[SPEC-003, HU-05/09/10](docs/specs/SPEC-003-products-pricing-policies.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
-implementadas son `users` y `customers`. La gestión de clientes permite registrar,
+implementadas son `users`, `customers`, `product_categories`, `products` y
+`commercial_policies`. La gestión de clientes permite registrar,
 consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
 La configuración externa de roles/permisos y las comprobaciones con cuentas
 reales de Auth0 siguen siendo manuales.
@@ -72,6 +75,8 @@ docs/
   interviews/
   verification/
   api/customers.md  models/customers.md  traceability/HU-01.md
+  api/products-pricing-policies.md  models/products-pricing-policies.md
+  rules/RN-01.md  traceability/HU-05-HU-09-HU-10.md
 common/auth/{errors,decorators,tokens,profile}.py
 common/serializers.py
 test_support/auth.py
@@ -214,8 +219,8 @@ El modelo Django declara `id = models.BigAutoField(primary_key=True)`,
 porque lo exige la especificación. `0002_explicit_user_schema` actualiza el
 estado de Django con `SeparateDatabaseAndState`: la tabla ya estaba en `content`
 por el `search_path`, por lo que no corresponde moverla ni recrearla. No se agrega
-una clase abstracta mientras exista un solo modelo de dominio y ningún campo
-común entre varios modelos que justifique esa herencia.
+una clase abstracta solo para el identificador: los campos y responsabilidades
+de estos modelos se mantienen explícitos y sencillos.
 
 `core/management/commands/ensure_schema.py` registra el comando Django
 `python manage.py ensure_schema`. Crea el esquema antes de `migrate`, incluso
@@ -575,5 +580,74 @@ flujos de listado y formulario están cubiertos por pruebas automatizadas.
   110 pruebas Flask, 43 React y 1 de integración aprobadas en esta revisión.
 
 El [PR #79](https://github.com/agustinmend/AplicacionesWebFinal/pull/79) contiene
-solo la autenticación previa. HU-01 se conserva en la rama local
-feature/spec-002-customer-management, sin push ni PR, para revisión del usuario.
+la autenticación previa. Por autorización del usuario, se creó el
+[PR #80 de clientes hacia main](https://github.com/agustinmend/AplicacionesWebFinal/pull/80).
+Incluye su dependencia de autenticación porque todavía no está integrada en main.
+No se fusionó #79: HU-71/HU-73 conservan comprobaciones manuales y criterios
+de propiedad ligados a módulos posteriores. main no se modificó en esta tarea.
+
+## Productos, precios y políticas — HU-05, HU-09 y HU-10
+
+La implementación de SPEC-003 permanece en la rama local
+`feature/spec-003-products-pricing-policies`, con commits revisables, sin push ni PR.
+No se añadieron dependencias ni variables de entorno. Se conservan los valores
+locales de .env y la autenticación compartida existente.
+
+Django aplica `0004_products_and_commercial_policies` y
+`0005_initial_categories_and_policies`. Inicializa seis categorías y una única
+configuración: Bs 1000 de límite exclusivo de venta para descuentos de recepción,
+Bs 20 de descuento máximo y 50 % de anticipo. El **markup inicial de 30 % es de
+demostración**, editable; no representa una política confirmada por los dueños.
+La migración es idempotente, conserva ediciones y no crea productos de ejemplo.
+
+React incorpora [Productos](http://localhost:5173/productos) y
+[Políticas comerciales](http://localhost:5173/politicas-comerciales).
+Un formulario de productos sirve para alta/edición y reúne las tres modalidades
+de precio. Consulta el cálculo en Flask, muestra sugerencia/ganancia y permite
+guardar por debajo del costo tras confirmar el aviso. La página de políticas
+permite editar los cuatro parámetros y muestra responsable/fecha de actualización.
+Clientes y productos reutilizan Pagination y los estilos BEM ManagementPage y
+ManagementForm; se conserva el componente Button y el acceso mediante flaskApi.
+
+Configurar **manualmente en la API compartida de Auth0** estos permisos:
+
+| Rol previsto para este módulo | Permisos que deben asignarse |
+|---|---|
+| ADMIN | read:products, create:products, update:products, update:prices, read:costs, read:policies, update:policies |
+| RECEPTIONIST | read:products |
+
+Mantener RBAC y Add Permissions in the Access Token activados; si el tenant
+restringe permisos por aplicación, autorizarlos también para la SPA. Obtener un
+token nuevo tras cambiar asignaciones. No hay concesiones implícitas por rol ni
+configuración externa modificada por el código. Otros roles no reciben estos
+permisos automáticamente.
+
+Flask reutiliza requires_auth. Crear productos exige además update:prices;
+editar importes también. El cálculo exige read:costs porque devuelve información
+interna. Sin read:costs se omite cost de todas las respuestas de producto.
+Los lectores sin permisos de gestión reciben solo activos. React adapta el mismo
+listado y no muestra acciones, costos o ganancias a recepción.
+
+RN-01 usa tres funciones Decimal en un diccionario Strategy. El porcentaje
+predeterminado se obtiene de commercial_policies.get_policy(), disponible para
+los futuros servicios de descuentos/anticipos. El cálculo no persiste cambios;
+editar una política tampoco cambia los precios ya guardados.
+
+Verificación ejecutada mediante los comandos de Pruebas reproducibles:
+**199 Flask + 62 Django + 58 React + 1 integración = 320 pruebas aprobadas**.
+Docker Compose dejó sus cuatro servicios healthy, ambas migraciones están
+aplicadas, check/migrate --check/makemigrations --check --dry-run pasan y Vite
+compila. Persiste el aviso de bundle mayor a 500 kB.
+
+Las HU permanecen abiertas: inventario/disponibilidad, uso de activos en nuevas
+ventas, costos compuestos e históricos de pedidos requieren módulos posteriores.
+RN-03 y RN-04 tienen parámetros configurables, pero su aplicación está pendiente.
+No se simulan existencias ni se crean tablas de esos módulos. La comprobación
+con cuentas Auth0 reales y la revisión móvil/teclado completa son manuales y no
+se presentan como realizadas. No se ejecutó un benchmark de 100.000 productos.
+
+- [Contrato API y permisos](docs/api/products-pricing-policies.md).
+- [Modelo, migraciones e índices](docs/models/products-pricing-policies.md).
+- [Strategy y RN-01](docs/rules/RN-01.md).
+- [Criterios por HU y por SPEC](docs/traceability/HU-05-HU-09-HU-10.md).
+- [Archivos, comandos y resultados reales](docs/verification/SPEC-003.md).
