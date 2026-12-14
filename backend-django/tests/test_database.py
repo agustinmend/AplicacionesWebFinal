@@ -1,0 +1,33 @@
+import pytest
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+
+from core.repositories.health import check_database
+
+pytestmark = pytest.mark.django_db
+
+
+def test_postgresql_connection_and_schema():
+    check_database()
+    assert connection.vendor == "postgresql"
+
+
+def test_initial_migrations_applied_in_content():
+    executor = MigrationExecutor(connection)
+    assert executor.migration_plan(executor.loader.graph.leaf_nodes()) == []
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'content'")
+        tables = {row[0] for row in cursor.fetchall()}
+        cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+        assert cursor.fetchall() == []
+    assert tables == {
+        "django_migrations", "django_content_type", "django_admin_log", "django_session",
+        "auth_user", "auth_group", "auth_permission", "auth_group_permissions",
+        "auth_user_groups", "auth_user_user_permissions",
+    }
+
+
+def test_no_domain_models():
+    from django.apps import apps
+
+    assert list(apps.get_app_config("core").get_models()) == []
