@@ -1,18 +1,18 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import RequireRole from './RequireRole'
+import RequireAccess from './RequireAccess'
 
 const mocks = vi.hoisted(() => ({ session: {} }))
 vi.mock('./SessionProvider', () => ({ useSession: () => mocks.session }))
 
 afterEach(cleanup)
 beforeEach(() => {
-  mocks.session = { isLoading: false, isAuthenticated: true, roles: ['CUSTOMER'], error: null, signIn: vi.fn(), retryProfile: vi.fn() }
+  mocks.session = { isLoading: false, isAuthenticated: true, roles: ['CUSTOMER'], permissions: [], error: null, signIn: vi.fn(), retryProfile: vi.fn() }
 })
 
 function show(role = 'CUSTOMER') {
-  render(<MemoryRouter initialEntries={['/cliente']}><RequireRole role={role}><p>Contenido privado</p></RequireRole></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/cliente']}><RequireAccess role={role}><p>Contenido privado</p></RequireAccess></MemoryRouter>)
 }
 
 it('espera la sesión antes de mostrar datos privados', () => {
@@ -48,4 +48,17 @@ it('permite reintentar ante un error de perfil', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar perfil' }))
   expect(mocks.session.retryProfile).toHaveBeenCalledOnce()
   expect(screen.queryByText('Contenido privado')).toBeNull()
+})
+
+it.each(['CUSTOMER', 'ADMIN'])('el rol %s no concede read:customers por sí solo', role => {
+  mocks.session.roles = [role]
+  render(<MemoryRouter><RequireAccess permission="read:customers"><p>Listado de clientes</p></RequireAccess></MemoryRouter>)
+  expect(screen.queryByText('Listado de clientes')).toBeNull()
+  expect(screen.getByText('Acceso denegado')).toBeTruthy()
+})
+
+it('permite la consulta con el permiso devuelto por el backend', () => {
+  mocks.session.permissions = ['read:customers']
+  render(<MemoryRouter><RequireAccess permission="read:customers"><p>Listado de clientes</p></RequireAccess></MemoryRouter>)
+  expect(screen.getByText('Listado de clientes')).toBeTruthy()
 })

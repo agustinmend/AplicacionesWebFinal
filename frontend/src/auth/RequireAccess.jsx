@@ -3,7 +3,7 @@ import { useSession } from './SessionProvider'
 import Button from '../components/Button'
 import './AuthState.css'
 
-export default function RequireRole({ role, children }) {
+export default function RequireAccess({ role, permission, children }) {
   const session = useSession()
   const location = useLocation()
 
@@ -22,7 +22,7 @@ export default function RequireRole({ role, children }) {
       <Button onClick={session.retryProfile}>Reintentar perfil</Button>
     </main>
   }
-  if (!session.roles.includes(role)) {
+  if ((role && !session.roles.includes(role)) || (permission && !session.permissions.includes(permission))) {
     return <main className="auth-state">
       <h1 className="auth-state__title">Acceso denegado</h1>
       <p className="auth-state__message">Tu cuenta no tiene acceso a esta interfaz.</p>
