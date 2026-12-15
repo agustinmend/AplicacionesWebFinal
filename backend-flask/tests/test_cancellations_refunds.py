@@ -253,13 +253,12 @@ def test_refund_rolls_back_inserted_transaction(orders, headers, payment_headers
     assert orders[0].get(f"/api/orders/{order['id']}/refund-summary", headers=reversal_headers).json["maximum_refundable"] == "200.00"
 
 
-@pytest.mark.parametrize("kind,from_reserved", [("EXIT", False), ("DEFECT", True), ("LOSS", True)])
-def test_ambiguous_or_unclassified_reserved_movements_do_not_return_goods(orders, headers, reversal_headers, kind, from_reserved):
+def test_ambiguous_exits_do_not_return_goods(orders, headers, reversal_headers):
     order = create(orders, headers)
     connection, ids = orders[1:]
     inventory_id = connection.execute(select(Inventory.id).where(Inventory.product_id == ids["products"][0], Inventory.branch_id == ids["branch_id"])).scalar_one()
     connection.execute(insert(InventoryMovement).values(inventory_id=inventory_id, order_item_id=order["items"][0]["id"],
-        movement_type=kind, from_reserved=from_reserved, quantity=1, unit_cost=50, performed_by_id=ids["user"]))
+        movement_type="EXIT", from_reserved=False, quantity=1, unit_cost=50, performed_by_id=ids["user"]))
     assert cancel(orders[0], order, reversal_headers).status_code == 409
     assert connection.execute(select(InventoryMovement.id).where(InventoryMovement.movement_type == "RELEASE")).all() == []
 
@@ -293,3 +292,22 @@ def test_partial_consumption_only_releases_remaining_same_item(orders, headers, 
     assert item["reserved_quantity"] == 0 and item["consumed_quantity"] == 1
     releases = orders[1].execute(select(InventoryMovement.quantity).where(InventoryMovement.order_item_id == item["id"], InventoryMovement.movement_type == "RELEASE")).scalars().all()
     assert releases == [1]
+
+
+@pytest.mark.parametrize("kind", ["DEFECT", "LOSS"])
+def test_reserved_unusable_units_are_excluded_from_release(orders, headers, reversal_headers, kind):
+    client, connection, ids = orders
+    order = create(orders, headers)
+    inventory_id = connection.execute(select(Inventory.id).where(Inventory.product_id == ids["products"][0], Inventory.branch_id == ids["branch_id"])).scalar_one()
+    connection.execute(update(Inventory).where(Inventory.id == inventory_id).values(reserved_quantity=1, defective_quantity=1 if kind == "DEFECT" else 0))
+    connection.execute(insert(InventoryMovement).values(inventory_id=inventory_id, order_item_id=order["items"][0]["id"],
+        movement_type=kind, from_reserved=True, quantity=1, unit_cost=50, performed_by_id=ids["user"]))
+    preview = client.get(f"/api/orders/{order['id']}/cancellation-preview", headers=reversal_headers)
+    assert preview.status_code == 200 and preview.json["releasable_items"][0]["quantity"] == 1
+    result = cancel(client, order, reversal_headers)
+    assert result.status_code == 200 and result.json["order"]["items"][0]["reserved_quantity"] == 0
+    stock = connection.execute(select(Inventory).where(Inventory.id == inventory_id)).mappings().one()
+    assert stock["available_quantity"] == 19 and stock["reserved_quantity"] == 0
+    assert stock["defective_quantity"] == (1 if kind == "DEFECT" else 0)
+    released = connection.execute(select(InventoryMovement.quantity).where(InventoryMovement.movement_type == "RELEASE")).scalars().all()
+    assert released == [1]

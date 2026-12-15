@@ -169,13 +169,22 @@ def check_order_availability(order, products):
 
 
 def lock_order_stock(order):
+    states = lock_order_stock_balances(order)
+    if any(state["unusable"] for state in states.values()):
+        raise ConflictError("El pedido conserva pérdidas o defectos reservados que impiden continuar su cumplimiento.")
+    return states
+
+
+def lock_order_stock_balances(order):
     products = {product_id: product_repository.get_product_for_inventory(product_id) for product_id in sorted({item.product_id for item in order.items})}
     balances = movement_repository.get_order_stock_balances(order.id)
+    unusable = movement_repository.get_order_unusable_reservations(order.id)
     active = {item.id: item for item in order.items if item.quantity > 0}
     keys = {(item.product_id, order.branch_id) for item in active.values() if products[item.product_id].tracks_stock}
     keys.update((product_id, branch_id) for _, product_id, branch_id, reserved, consumed in balances if reserved or consumed)
+    keys.update((product_id, branch_id) for _, product_id, branch_id, quantity in unusable if quantity)
     stocks = {key: inventory_repository.lock_inventory(*key) for key in sorted(keys)}
-    result = {item.id: {"item": item, "stock": stocks.get((item.product_id, order.branch_id)), "reserved": 0, "consumed": 0} for item in active.values()}
+    result = {item.id: {"item": item, "stock": stocks.get((item.product_id, order.branch_id)), "reserved": 0, "consumed": 0, "unusable": 0} for item in active.values()}
     for item_id, product_id, branch_id, reserved, consumed in balances:
         if not reserved and not consumed:
             continue
@@ -183,15 +192,19 @@ def lock_order_stock(order):
             raise ConflictError("Los movimientos no corresponden a las reservas del pedido.")
         result[item_id]["reserved"] += reserved
         result[item_id]["consumed"] += consumed
+    for item_id, product_id, branch_id, quantity in unusable:
+        if item_id not in active or active[item_id].product_id != product_id or branch_id != order.branch_id:
+            raise ConflictError("Los ajustes de reservas no corresponden al detalle del pedido.")
+        result[item_id]["unusable"] += quantity
     required = {}
     for item_id, state in result.items():
         item = state["item"]
         if products[item.product_id].tracks_stock:
-            if state["reserved"] + state["consumed"] != item.quantity or state["stock"] is None:
+            if state["reserved"] + state["consumed"] + state["unusable"] != item.quantity or state["stock"] is None:
                 raise ConflictError("Las reservas propias del detalle no coinciden con su cantidad.")
             key = (item.product_id, order.branch_id)
             required[key] = required.get(key, 0) + state["reserved"]
-        elif state["reserved"] or state["consumed"]:
+        elif state["reserved"] or state["consumed"] or state["unusable"]:
             raise ConflictError("El control de stock cambió y no coincide con los movimientos históricos.")
     for key, reserved in required.items():
         if stocks[key].reserved_quantity < reserved:

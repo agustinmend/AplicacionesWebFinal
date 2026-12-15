@@ -55,6 +55,4 @@ def cancel_order(order_id, data, user_id):
 def validate_cancellation(order):
     if order.status not in CANCELLABLE_STATUSES:
         raise ConflictError("Solo se pueden cancelar pedidos registrados, confirmados, en fabricación o listos.")
-    if movement_repository.has_reserved_adjustments(order.id):
-        raise ConflictError("Existen ajustes de reservas cuya clasificación no admite el flujo de inventario actual.")
-    return inventory.lock_order_stock(order)
+    return inventory.lock_order_stock_balances(order)
