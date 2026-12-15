@@ -1,0 +1,14 @@
+.order-payments__type {
+  border-radius: 0.25rem;
+  padding: 0.2rem 0.4rem;
+}
+
+.order-payments__type--payment {
+  background: #e2f3e9;
+  color: #185a32;
+}
+
+.order-payments__type--refund {
+  background: #fff0dd;
+  color: #78420a;
+}

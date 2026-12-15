@@ -8,6 +8,7 @@ import OrderForm from '../components/OrderForm'
 import OrderSummary from '../components/OrderSummary'
 import OrderPayments from '../components/OrderPayments'
 import OrderWorkflow from '../components/OrderWorkflow'
+import OrderReversals from '../components/OrderReversals'
 import { formatDateTime, fromDateTimeInput } from '../utils/dates'
 import '../styles/ManagementPage.css'
 
@@ -97,7 +98,7 @@ export default function OrdersPage() {
     {result.status === 'error' && <p className="management-page__error" role="alert">{result.error} <Button onClick={() => setAttempt(value => value + 1)}>Reintentar pedidos</Button></p>}
     {result.status === 'success' && <>
       {result.items.length === 0 ? <p>No hay pedidos para esta consulta.</p> : <div className="management-page__table-container"><table className="management-page__table"><caption>Pedidos registrados</caption><thead><tr>{['Pedido', 'Cliente', 'Sucursal', 'Tipo', 'Origen', 'Estado', 'Registro', 'Entrega estimada', 'Total', 'Pagado', 'Saldo', 'Acciones'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{result.items.map(item => <tr key={item.id}>
-        <td>#{item.id}</td><td>{item.customer_name} · {item.customer_phone}</td><td>{item.branch_name}</td><td>{item.order_type}</td><td>{item.origin}</td><td>{item.status}</td><td>{formatDateTime(item.created_at)}</td><td>{item.estimated_delivery_date || 'Sin fecha'}</td><td>Bs {item.total}</td><td>{item.net_paid_amount === undefined ? '—' : `Bs ${item.net_paid_amount}`}</td><td>{item.pending_amount === undefined ? '—' : `Bs ${item.pending_amount}`}</td>
+        <td>#{item.id}</td><td>{item.customer_name} · {item.customer_phone}</td><td>{item.branch_name}</td><td>{item.order_type}</td><td>{item.origin}</td><td>{item.status}</td><td>{formatDateTime(item.created_at)}</td><td>{item.estimated_delivery_date || 'Sin fecha'}</td><td>Bs {item.total}</td><td>{item.net_paid_amount === undefined ? '—' : `Bs ${item.net_paid_amount}`}</td><td>{item.status === 'CANCELLED' ? 'Sin saldo exigible' : item.pending_amount === undefined ? '—' : `Bs ${item.pending_amount}`}</td>
         <td><Button disabled={Boolean(form)} onClick={() => loadOrder(item.id)} aria-label={`Ver pedido ${item.id}`}>Ver detalle</Button>{permissions.includes('update:orders') && ['REGISTERED', 'CONFIRMED'].includes(item.status) && <Button disabled={Boolean(form)} onClick={() => loadOrder(item.id, true)} aria-label={`Editar pedido ${item.id}`}>Editar</Button>}</td>
       </tr>)}</tbody></table></div>}
       <Pagination page={query.page} pagination={result.pagination} noun="pedidos" onChange={page => setQuery(previous => ({ ...previous, page }))} />
@@ -109,6 +110,7 @@ export default function OrdersPage() {
         {detail.item.delivered_at && <p>Entregado: {formatDateTime(detail.item.delivered_at)}</p>}
         <div className="management-page__table-container"><table className="management-page__table"><thead><tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio histórico</th><th scope="col">Importe</th><th scope="col">Prescripción</th>{permissions.includes('read:costs') && <th scope="col">Costo histórico</th>}</tr></thead><tbody>{detail.item.items.map(item => <tr key={item.id}><td>{item.product_name}{item.quantity === 0 ? ' (retirado)' : ''}</td><td>{item.quantity}</td><td>Bs {item.unit_price}</td><td>Bs {item.line_total}</td><td>{item.prescription_id ? `#${item.prescription_id}` : 'No aplica'}</td>{permissions.includes('read:costs') && <td>Bs {item.unit_cost}</td>}</tr>)}</tbody></table></div>
         <OrderWorkflow key={`workflow-${detail.id}`} order={detail.item} onUpdated={updateDetail} />
+        {(permissions.includes('cancel:orders') || permissions.includes('create:refunds')) && <OrderReversals key={`reversals-${detail.id}`} order={detail.item} onUpdated={updateDetail} />}
         {(permissions.includes('read:payments') || permissions.includes('create:payments')) && <OrderPayments key={`payments-${detail.id}`} order={detail.item} onUpdated={updateDetail} />}
       </>}
       <Button onClick={() => { detailRequest.current?.abort(); setDetail(null) }}>Cerrar detalle</Button>

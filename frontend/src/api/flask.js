@@ -1,6 +1,10 @@
 import { requestHealth, requestJson } from './api'
 
 export const flaskApi = {
+  getCancellationPreview: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/cancellation-preview`, { token, signal }),
+  cancelOrder: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/cancel`, { token, signal, method: 'POST', body: {} }),
+  getRefundSummary: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/refund-summary`, { token, signal }),
+  registerRefund: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/refunds`, { token, signal, method: 'POST', body }),
   getPayments: (id, query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/payments?${new URLSearchParams(query)}`, { token, signal }),
   registerPayments: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/payments`, { token, signal, method: 'POST', body }),
   startManufacturing: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/manufacturing/start`, { token, signal, method: 'POST', body }),

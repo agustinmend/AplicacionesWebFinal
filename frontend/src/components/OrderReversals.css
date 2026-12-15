@@ -1,0 +1,11 @@
+.order-reversals {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.order-reversals__confirmation {
+  border: 1px solid #ab4b35;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}

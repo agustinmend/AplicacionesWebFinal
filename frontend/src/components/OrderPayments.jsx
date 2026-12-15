@@ -6,6 +6,7 @@ import { formatCents, toCents } from '../utils/money'
 import Button from './Button'
 import Pagination from './Pagination'
 import '../styles/ManagementForm.css'
+import './OrderPayments.css'
 
 export default function OrderPayments({ order, onUpdated }) {
   const { permissions, getAccessToken } = useSession()
@@ -39,7 +40,7 @@ export default function OrderPayments({ order, onUpdated }) {
     }
     load()
     return () => controller.abort()
-  }, [order.id, canRead, page, attempt, getAccessToken])
+  }, [order.id, order.paid_amount, order.refunded_amount, canRead, page, attempt, getAccessToken])
 
   async function checkCurrentState() {
     if (refresh.current) return
@@ -90,7 +91,7 @@ export default function OrderPayments({ order, onUpdated }) {
   const qr = toCents(values.QR)
   const total = cash !== null && qr !== null ? cash + qr : null
   const balance = toCents(order.pending_amount || '0')
-  return <section aria-label="Pagos del pedido">
+  return <section className="order-payments" aria-label="Pagos del pedido">
     {notice && <p role="status">{notice}</p>}
     {error && <p className="management-form__error" role="alert">{error}</p>}
     {Object.entries(fields).map(([field, message]) => <p key={field} className="management-form__error">{field}: {message}</p>)}
@@ -109,7 +110,7 @@ export default function OrderPayments({ order, onUpdated }) {
     {canRead && <section aria-label="Historial de pagos"><h3>Historial de pagos</h3>
       {history.status === 'loading' && <p role="status">Cargando pagos…</p>}
       {history.status === 'error' && <p role="alert">{history.error} <Button onClick={() => setAttempt(value => value + 1)}>Reintentar historial</Button></p>}
-      {history.status === 'success' && <>{history.items.length === 0 ? <p>No hay pagos registrados.</p> : <div className="management-page__table-container"><table className="management-page__table"><thead><tr><th scope="col">Fecha</th><th scope="col">Transacción</th><th scope="col">Método</th><th scope="col">Importe</th></tr></thead><tbody>{history.items.map(payment => <tr key={payment.id}><td>{formatDateTime(payment.created_at)}</td><td>{payment.transaction_type === 'REFUND' ? 'Reembolso' : 'Pago'}</td><td>{payment.payment_method === 'CASH' ? 'Efectivo' : 'QR'}</td><td>Bs {payment.amount}</td></tr>)}</tbody></table></div>}<Pagination page={page} pagination={history.pagination} noun="pagos" onChange={setPage} /></>}
+      {history.status === 'success' && <>{history.items.length === 0 ? <p>No hay pagos registrados.</p> : <div className="management-page__table-container"><table className="management-page__table"><thead><tr><th scope="col">Fecha</th><th scope="col">Transacción</th><th scope="col">Método</th><th scope="col">Importe</th></tr></thead><tbody>{history.items.map(payment => <tr key={payment.id}><td>{formatDateTime(payment.created_at)}</td><td><span className={`order-payments__type order-payments__type--${payment.transaction_type === 'REFUND' ? 'refund' : 'payment'}`}>{payment.transaction_type === 'REFUND' ? 'Reembolso' : 'Pago'}</span></td><td>{payment.payment_method === 'CASH' ? 'Efectivo' : 'QR'}</td><td>Bs {payment.amount}</td></tr>)}</tbody></table></div>}<Pagination page={page} pagination={history.pagination} noun="pagos" onChange={setPage} /></>}
     </section>}
   </section>
 }
