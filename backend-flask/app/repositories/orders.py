@@ -42,5 +42,3 @@ def add_item(order, item):
     created = OrderItem(product_id=item.product_id, prescription_id=item.prescription_id, quantity=item.quantity, unit_price=item.unit_price, unit_cost=item.unit_cost)
     order.items.append(created)
     return created
-
-

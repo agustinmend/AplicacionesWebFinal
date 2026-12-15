@@ -234,7 +234,8 @@ benchmark con 100.000 pedidos/detalles; no se generaron datos definitivos.
 - 6e2a71a: servicios, repositorios, API, reservas/descuentos y pruebas.
 - 486cfbd: formulario/listado/cotización React y compatibilidad de selectores.
 - 0f52aad: pruebas de históricos y flujo compartido, referencia del movimiento.
-- Documentación final en commit posterior.
+- 677b298: contrato, modelo, reglas, estados, trazabilidad y evidencia final.
+- Revisión de formato y cierre de esta evidencia en un commit posterior.
 
 No se hizo push ni PR de feature/orders-and-discounts. No se aprobaron PR, se
 realizaron merges ni se cambiaron issues. main permanece sin cambios locales.
