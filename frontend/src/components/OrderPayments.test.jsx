@@ -110,3 +110,14 @@ it('no registra pagos en pedidos entregados ni saldados', () => {
   render(<OrderPayments order={{ ...order, status: 'DELIVERED', pending_amount: '0.00' }} onUpdated={mocks.updated} />)
   expect(screen.queryByRole('form')).toBeNull()
 })
+
+it('actualiza el historial al recibir un reembolso y distingue su tipo sin habilitar pagos', async () => {
+  const view = render(<OrderPayments order={{ ...order, status: 'CANCELLED', refunded_amount: '0.00' }} onUpdated={mocks.updated} />)
+  await screen.findByText('No hay pagos registrados.')
+  mocks.list.mockResolvedValue(page([{ ...payment, transaction_type: 'REFUND' }]))
+  view.rerender(<OrderPayments order={{ ...order, status: 'CANCELLED', refunded_amount: '100.00' }} onUpdated={mocks.updated} />)
+  const refund = await screen.findByText('Reembolso')
+  expect(refund.className).toContain('order-payments__type--refund')
+  expect(mocks.list).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('form')).toBeNull()
+})
