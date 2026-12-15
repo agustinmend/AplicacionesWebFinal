@@ -6,11 +6,13 @@ Proyecto académico de Aplicaciones Web I. Incluye la infraestructura de
 la gestión de clientes de [SPEC-002, HU-01](docs/specs/SPEC-002-customer-management.md)
 y productos, precios y políticas de
 [SPEC-003, HU-05/09/10](docs/specs/SPEC-003-products-pricing-policies.md), además de
-promociones de [SPEC-004, HU-11](docs/specs/SPEC-004-promotion-management.md).
+promociones de [SPEC-004, HU-11](docs/specs/SPEC-004-promotion-management.md) e
+inventario de [SPEC-005, HU-24/28/30](docs/specs/SPEC-005-inventory-management.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
-`commercial_policies` y `promotions`. La gestión de clientes permite registrar,
+`commercial_policies`, `promotions`, `branches`, `inventory` e
+`inventory_movements`. La gestión de clientes permite registrar,
 consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
 La configuración externa de roles/permisos y las comprobaciones con cuentas
 reales de Auth0 siguen siendo manuales.
@@ -663,8 +665,9 @@ se presentan como realizadas. No se ejecutó un benchmark de 100.000 productos.
 
 ## Promociones — HU-11
 
-Implementación local en `feature/spec-004-promotion-management`, con commits
-descriptivos, sin push ni PR de promociones. No se añadieron dependencias ni
+Implementación publicada por autorización del usuario en el
+[PR #82 hacia main](https://github.com/agustinmend/AplicacionesWebFinal/pull/82),
+en borrador y sin merge. No se añadieron dependencias ni
 variables de entorno y no se modificó el tenant de Auth0 ni el .env local.
 
 La migración Django `0006_create_promotions` crea únicamente content.promotions,
@@ -720,3 +723,63 @@ pendientes; no se presentan como verificados.
 - [Vigencia y cálculo RN-02](docs/rules/RN-02.md).
 - [Matriz HU-11 y SPEC-004](docs/traceability/HU-11.md).
 - [Archivos, comandos y resultados](docs/verification/SPEC-004.md).
+
+## Inventario — HU-24, HU-28 y HU-30
+
+Rama local `feature/inventory-management`, basada en el commit validado 38badd8
+de SPEC-004 porque el PR #82 aún no está integrado. La dependencia está registrada
+en el informe. Esta rama no tiene push ni PR; main permanece sin cambios.
+
+Django aplica 0007_create_inventory y 0008_demo_branch. Se crean solo branches,
+inventory e inventory_movements dentro de content. La sucursal inicial se llama
+**Sucursal de demostración** y su dirección indica explícitamente que no está
+confirmada; teléfono NULL. No se inventaron datos reales ni se precargó stock.
+
+La página [Inventario](http://localhost:5173/inventario) reúne consulta, entradas,
+ajustes DEFECT/LOSS, configuración de mínimos e historial. El selector de productos
+busca y pagina desde el servidor. Se reutilizan estilos BEM, formularios, botones,
+fechas y paginación existentes. La página Productos añade sucursal y disponibilidad.
+Para productos sin fila se muestra cero; sin control de stock, No aplica.
+
+| Operación | Permiso |
+|---|---|
+| Sucursales e inventario | read:inventory |
+| Entradas, ajustes e historial | create:inventory-movements |
+| Configurar mínimo | update:inventory |
+| Ver costos históricos | read:costs adicional |
+| Catálogo de productos y categorías | read:products |
+
+Asignar manualmente los permisos de gestión al administrador y read:inventory más
+read:products a recepción. Los costos siguen restringidos. Obtener un nuevo token
+tras editar asignaciones. No se añadieron permisos ni variables de entorno, y no
+se modificaron Auth0, las credenciales o las dependencias del proyecto.
+
+Una entrada de 20 con 3 defectuosas deja 17 disponibles y 3 defectuosas con ENTRY y
+DEFECT en una sola transacción. Los ajustes toman el costo vigente del producto;
+el movimiento conserva su costo histórico. Las entradas no cambian el costo/precio
+comercial. Configurar mínimo no modifica cantidades reales ni crea movimientos.
+La reposición se calcula como disponible <= mínimo, sin tablas de alertas.
+
+Los servicios controlan la transacción y los repositorios no hacen commits
+parciales. FOR SHARE mantiene estable el producto y FOR UPDATE serializa cambios
+del mismo inventario. UNIQUE y ON CONFLICT evitan filas duplicadas en la primera
+entrada concurrente. Una excepción revierte existencias y movimientos completos.
+
+Verificación real: **365 Flask + 84 Django + 83 React + 4 integración = 536 pruebas
+aprobadas**. Incluye concurrencia PostgreSQL, rollback tras flush, límites de
+stock, costos ocultos, consultas SQL y disponibilidad agrupada. Compose quedó con
+cuatro servicios healthy, migraciones coherentes y build correcto; persiste el
+aviso previo de bundle mayor a 500 kB. No quedaron existencias/movimientos de prueba.
+
+Pendiente de decisión: el modelo no contiene una clave para reconocer reintentos
+HTTP. El doble envío durante una petición se bloquea en UI, pero repetir un POST
+es otra operación; no se usa una deduplicación por contenido que pudiera rechazar
+entregas legítimas iguales. Este criterio se conserva parcial en la matriz.
+RN-08 y reservas/liberaciones/salidas por pedidos siguen pendientes. No se creó
+order_items ni se implementó HU-69, proveedores, transferencias o CRUD de sucursales.
+
+- [Contrato API](docs/api/inventory.md).
+- [Modelo y migraciones](docs/models/inventory.md).
+- [RN-09, RN-10 y transacciones](docs/rules/RN-09-RN-10.md).
+- [Criterios por HU y SPEC](docs/traceability/HU-24-HU-28-HU-30.md).
+- [Archivos, comandos, pruebas y pendientes](docs/verification/SPEC-005.md).
