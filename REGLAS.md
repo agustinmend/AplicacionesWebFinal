@@ -1,12 +1,12 @@
 # REGLAS.md — Reglas de negocio de la óptica
 
 **Fecha de revisión:** 15/12/2026
-**Estado:** trazabilidad incremental; precios, promociones e inventario tienen implementación según alcance. Integraciones de pedidos y reportes pendientes.
+**Estado:** trazabilidad incremental; precios, promociones, inventario, pedidos, pagos, fabricación y entrega tienen implementación según alcance. Cancelaciones y reportes siguen pendientes.
 **Alcance:** 13 reglas de negocio vigentes y 31 HU previstas tras el recorte de alcance. ENT-03 (cliente) realizada; conservar evidencia y consentimiento. Las reglas descartadas mantienen su identificador histórico.
 
 ## Convenciones y trazabilidad
 
-Cada regla contiene identificador, descripción, fuente, HU relacionadas, validación, respuesta de API y pruebas. Lo todavía no implementado o comprobado se marca **FALTA IMPLEMENTAR**. RN-01 y RN-02 incluyen evidencia parcial ejecutada; el resto conserva sus propuestas hasta su implementación.
+Cada regla contiene identificador, descripción, fuente, HU relacionadas, validación, respuesta de API y pruebas. Lo todavía no implementado o comprobado se marca **FALTA IMPLEMENTAR**. Los estados y evidencias se actualizan por incremento sin presentar integraciones pendientes como verificadas.
 
 Las fuentes ENT-01 (propietario) y ENT-02 (recepcionista) se recuperan de las referencias consignadas en el listado de HU y las aclaraciones de requisitos. Los intervalos reproducidos proceden de ese listado y están pendientes de cotejo con las grabaciones originales. Cuando no existe intervalo disponible se indica el tema, sin inventar minutos. Las decisiones de configuración y los detalles técnicos no se presentan como citas literales de entrevistados.
 
@@ -85,21 +85,21 @@ probados. SPEC-007 incorpora aplicación del límite exclusivo y descuentos por 
 
 **Preparación en SPEC-003:** minimum_deposit_percentage se consulta mediante
 commercial_policies.get_policy(). Configuración y rango probados; validación de
-pagos y confirmación pendientes. SPEC-007 conserva el porcentaje por pedido y calcula el mínimo con Decimal.
+pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pedido. No se administra verificación bancaria.
 Esta regla no se considera completada.
 
 - **Fuente:** ENT-01, anticipo y prohibición de crédito; ENT-02, efectivo, QR y saldos; HU originales 45, 56, 57, 63. Referencia exacta a evidencia original: pendiente de verificar.
 - **Historias vigentes:** HU-10, HU-44, HU-46, HU-56, HU-57.
 - **Backend responsable:** Flask.
 - **Regla:** El anticipo inicial es 50% del total final antes de fabricar. Se admite efectivo, QR o combinación. No hay créditos ni planes de cuotas. El pedido se confirma automáticamente al alcanzar el anticipo. La política aplicada se conserva por pedido.
-- **Validación en backend:** Calcular pagos válidos sin duplicación ni sobrepago; comparar con total × porcentaje/100; revalidar antes de fabricar y tras modificaciones. Registrar comprobante QR y estado de verificación. Excluir rechazados.
-- **Ubicación de la validación (archivo, servicio y función):** orders._prepare conserva porcentaje histórico y orders.amounts calcula mínimo. Cómputo de pagos y suficiencia pendientes.
-- **Endpoint (método y ruta):** POST/PUT /api/orders, POST /api/orders/quote y lecturas comerciales; sin endpoints de pagos.
-- **Respuesta de API prevista:** 201 con pago, saldo y estado; 422 para importe inválido o fabricación sin anticipo; 409 para pago duplicado o transición incompatible. Respuesta real: **FALTA IMPLEMENTAR**.
-- **Pruebas previstas:** Total 1.000: pago 499 no confirma; 500 confirma; efectivo 300 + QR válido 200 confirma; sobrepago rechazado; cambio de total revalida anticipo.
-- **Archivo, identificador y resultado de prueba automatizada:** test_orders.py comprueba porcentaje histórico, mínimo y ROUND_HALF_UP. Los casos de pagos permanecen pendientes; evidencia SPEC-007.
-- **Issue real / PR:** HU-44 #44 en SPEC-007 local; HU-56 y demás flujos posteriores pendientes.
-- **Estado:** PARCIAL, sin payments ni confirmaciones simuladas.
+- **Validación en backend:** SPEC-008/HU-56 vigentes: registrar exclusivamente dinero recibido, con QR comprobado externamente, sin comprobantes ni estados de verificación. Sumar pagos/reembolsos en SQL, impedir sobrepagos y confirmar al alcanzar el mínimo histórico. Revalidar tras edición y antes de fabricar.
+- **Ubicación de la validación (archivo, servicio y función):** services/payments.register_payments, order_rules.financial_amounts/update_confirmation y orders._prepare/update_order. Porcentaje histórico del pedido, Decimal/ROUND_HALF_UP.
+- **Endpoint (método y ruta):** GET/POST /api/orders/{id}/payments y consultas/edición existentes. Solo PAYMENT en esta etapa.
+- **Respuesta de API prevista:** 200/201 comprobados; 400 por contrato/importe inválido, 422 por sobrepago y 409 por estado incompatible. Confirmación automática sin fabricación automática; totales cero sin pago ficticio.
+- **Pruebas previstas:** Anticipo inferior/igual/superior, efectivo/QR/mixto, porcentaje histórico, total cero, concurrencia y edición con pagos; casos comprobados en SPEC-008.
+- **Archivo, identificador y resultado de prueba automatizada:** test_payments.py, test_manufacturing_delivery.py, test_payments_fulfillment_concurrency.py y test_shared_token.py; 535 Flask, 114 Django, 142 React y 12 integración aprobadas, evidencia en docs/verification/SPEC-008.md.
+- **Issue real / PR:** HU-56 #56 y HU-44 #44 en SPEC-008 local sin PR. HU-56 CA-08 conserva la limitación documentada de idempotencia ante reintentos HTTP.
+- **Estado:** IMPLEMENTADA EN EL ALCANCE DE PAGOS RECIBIDOS. No se implementan verificaciones bancarias, crédito ni reembolsos. No se afirma idempotencia durable de POST.
 
 ## RN-05 — Entrega únicamente con pago completo
 
@@ -108,13 +108,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** Los pedidos personalizados se entregan únicamente cuando están listos y completamente pagados. Las ventas directas no requieren fabricación, pero sí pago total.
 - **Validación en backend:** Verificar estado, saldo cero, ausencia de entrega previa y validez de pagos. Registrar salida de inventario sin duplicar consumos.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200 con estado ENTREGADO; 422 si saldo pendiente; 409 si estado incompatible o entrega duplicada. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación de la validación (archivo, servicio y función):** deliveries.deliver_order, order_rules e inventory.lock_order_stock/consume_order_stock. Estado/saldo y reservas propias bajo bloqueo.
+- **Endpoint (método y ruta):** POST /api/orders/{id}/deliver, requiere deliver:orders.
+- **Respuesta de API prevista:** 200 DELIVERED y delivered_at del servidor; 422 por saldo, 409 por estado/reservas o entrega repetida; sin consumo duplicado.
 - **Pruebas previstas:** Pedido listo con saldo 1 rechazado; listo con saldo 0 aceptado; pedido no listo rechazado; venta directa pagada finaliza sin fabricación; segunda entrega rechazada.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** test_manufacturing_delivery.py y test_payments_fulfillment_concurrency.py; entrega personalizada y directa, saldo, fecha, otras reservas, rollback y concurrencia aprobados en SPEC-008.
+- **Issue real / PR:** HU-53 #53 y HU-56 #56, SPEC-008 local sin PR.
+- **Estado:** IMPLEMENTADA EN EL CICLO PRESENCIAL ACTUAL: CUSTOM/READY y DIRECT/REGISTERED-CONFIRMED completamente pagados.
 
 ## RN-06 — Cancelación y reembolso según costos comprometidos
 
@@ -138,13 +138,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** Se permiten cambios ordinarios antes de comenzar la fabricación, sin utilizar un plazo fijo en horas. Una vez iniciado el procesamiento no se modifican ordinariamente productos ni especificaciones.
 - **Validación en backend:** Verificar estado e historial de inicio; revalidar prescripción, stock, descuentos y anticipo; ajustar reservas y total en una transacción. Si anticipo queda insuficiente antes de fabricar, regresar a REGISTRADO.
-- **Ubicación de la validación (archivo, servicio y función):** orders.ensure_editable y update_order, inventory.adjust_order_reservations y validaciones compartidas de descuentos/prescripciones.
+- **Ubicación de la validación (archivo, servicio y función):** orders.ensure_editable/update_order, order_rules.update_confirmation y validaciones compartidas de descuentos, inventario y prescripciones. Conserva pagos y bloquea total inferior al neto pagado.
 - **Endpoint (método y ruta):** PUT /api/orders/{id}; cotización de edición con order_id.
 - **Respuesta de API prevista:** 200 comprobado en REGISTERED/CONFIRMED; 409 por estado no editable o stock; 400/422 por contrato/reglas y rollback completo.
 - **Pruebas previstas:** Modificar antes de fabricar aceptado; después rechazado; stock insuficiente revierte cambios; incremento del total revalida anticipo.
-- **Archivo, identificador y resultado de prueba automatizada:** test_orders.py verifica estados, históricos, revalidación y rollback; test_orders_concurrency.py, edición simultánea sin reservas duplicadas. Evidencia SPEC-007.
-- **Issue real / PR:** HU-44 #44, SPEC-007 local; fabricación/pagos posteriores pendientes.
-- **Estado:** PARCIAL: edición atómica implementada; retorno por anticipo insuficiente e integración con fabricación pendientes.
+- **Archivo, identificador y resultado de prueba automatizada:** test_payments.py comprueba retorno/confirmación y rollback; test_manufacturing_delivery.py bloquea edición tras inicio real; integración verifica pago concurrente con edición. Evidencia SPEC-008.
+- **Issue real / PR:** HU-44 #44 y HU-46 #46 en SPEC-008 local sin PR; PR #85 conserva la implementación anterior.
+- **Estado:** IMPLEMENTADA EN EL CICLO ACTIVO ACTUAL. Edición y pagos son atómicos; la fabricación requiere acción explícita.
 
 ## RN-08 — Exclusividad de reservas e historial de inventario
 
@@ -153,13 +153,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** Las unidades reservadas para un pedido no están disponibles para otros clientes. Se conserva historial de reserva, liberación y salida; las unidades reutilizables vuelven al stock al cancelar.
 - **Validación en backend:** Verificar disponibilidad por producto y sucursal dentro de una transacción con bloqueo de filas o actualización condicional. Evitar cantidades negativas, doble reserva, doble liberación y doble salida.
-- **Ubicación de la validación (archivo, servicio y función):** inventory.adjust_order_reservations coordinado por orders.create_order/update_order, bloqueos estables y delta del historial RESERVE/RELEASE por detalle.
-- **Endpoint (método y ruta):** POST/PUT /api/orders; sin endpoint de reserva independiente ni salidas comerciales.
-- **Respuesta de API prevista:** 200/201 comprobados; 409 por stock insuficiente. Repetir PUT idéntico no agrega movimientos; un error revierte toda la operación.
+- **Ubicación de la validación (archivo, servicio y función):** inventory.adjust_order_reservations, lock_order_stock y consume_order_stock; agregación RESERVE-RELEASE-EXIT por detalle. Coordinación de pedidos/manufacturing/deliveries sin commits internos.
+- **Endpoint (método y ruta):** POST/PUT /api/orders y endpoints específicos manufacturing/start, manufacturing/complete y deliver. No hay reserva/salida arbitraria del navegador.
+- **Respuesta de API prevista:** 200/201; 409 por estado o reservas inconsistentes. EXIT desde reservas mantiene disponible, conserva costo y no repite materiales ya consumidos.
 - **Pruebas previstas:** Dos solicitudes simultáneas por última unidad: solo una prospera; cancelar libera una vez; entregar no descuenta dos veces.
-- **Archivo, identificador y resultado de prueba automatizada:** test_orders.py y test_orders_concurrency.py: reservas, delta, retiro, sucursal, rollback y concurrencia aprobados. Cancelación/entrega pendientes; evidencia SPEC-007.
-- **Issue real / PR:** HU-41 #41/HU-44 #44 en SPEC-007 local; HU-53/HU-54/HU-69 posteriores.
-- **Estado:** PARCIAL: reservas/liberaciones por edición implementadas; salidas, cancelaciones y pérdidas reservadas pendientes.
+- **Archivo, identificador y resultado de prueba automatizada:** test_manufacturing_delivery.py y test_payments_fulfillment_concurrency.py: reserva propia, consumo parcial, accesorios pendientes, otras reservas, doble inicio/entrega y rollback aprobados. Evidencia SPEC-008.
+- **Issue real / PR:** HU-41 #41/HU-44 #44 en PR #85; HU-46 #46/HU-53 #53 en SPEC-008 local. Cancelaciones HU-54 y pérdidas reservadas pendientes.
+- **Estado:** PARCIAL: reservas/liberaciones de edición, consumo y entrega implementados; cancelaciones y pérdidas reservadas pendientes.
 
 ## RN-09 — Gestión de productos defectuosos y pérdidas
 
@@ -202,14 +202,14 @@ Esta regla no se considera completada.
 - **Historias vigentes:** HU-32, HU-33, HU-37, HU-41, HU-44, HU-46, HU-76, HU-78.
 - **Backend responsable:** Flask.
 - **Regla:** Los pedidos de lentes graduados requieren una prescripción interna o externa válida del mismo paciente. Productos sin graduación no la requieren. Las especificaciones utilizadas en fabricación no cambian retroactivamente.
-- **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Los 17 campos están aprobados en SPEC-006 y su asociación a pedidos se implementa en SPEC-007; fabricación sigue pendiente. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
-- **Ubicación de la validación (archivo, servicio y función):** prescriptions.create_prescription/get_prescription_for_customer; orders._prepare reutiliza pertenencia y necesidad por cada detalle activo al registrar y editar, sin vencimiento automático.
+- **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Los 17 campos están aprobados en SPEC-006, asociados a pedidos en SPEC-007 y revalidados al fabricar en SPEC-008. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
+- **Ubicación de la validación (archivo, servicio y función):** prescriptions.get_prescription_for_customer reutilizado al registrar/editar y en manufacturing.start_manufacturing. Sin caducidad automática ni modificación de prescripciones históricas.
 - **Endpoint (método y ruta):** Rutas clínicas existentes; POST/PUT /api/orders y POST /api/orders/quote validan prescripciones. GET /api/orders/customer-prescriptions proyecta solo referencias con permisos comerciales.
 - **Respuesta de API prevista:** 201 al registrar receta/pedido válido; 422 si falta receta o no corresponde al paciente; 403 si operación clínica no autorizada. Respuestas reales del incremento: 201 al registrar, 400 por campos inválidos, 401/403 por autenticación/permisos y 404 por referencias inexistentes; la pertenencia ajena lanza BusinessRuleError (422) desde el servicio preparado.
 - **Pruebas previstas:** Graduado sin receta rechazado; receta de otro paciente rechazada; receta interna/externa válida aceptada; accesorio sin receta aceptado; corrección no altera fabricación iniciada.
 - **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_prescriptions.py, test_rn12_customer_membership_no_expiry_and_missing_prescription y casos de registro, historial y permisos; backend-django/tests/test_prescriptions.py y tests/integration/test_shared_token.py. Suites completas aprobadas en SPEC-006: 420 Flask, 97 Django, 96 React y 4 integración; evidencia en docs/verification/SPEC-006.md.
 - **Issue real / PR:** HU-32 #32/HU-33 #33/HU-37 #37 en PR #84 hacia main; HU-41 #41/HU-44 #44 en SPEC-007 local, sin PR.
-- **Estado:** PARCIAL: registro, pertenencia y asociación histórica a pedidos probados en test_orders.py/test_shared_token.py. Fabricación y flujos posteriores pendientes. Ver docs/rules/orders-and-discounts.md.
+- **Estado:** PARCIAL: asociación y pertenencia revalidadas antes de fabricar; edición posterior bloqueada y medidas históricas conservadas. Portal/solicitudes web pendientes.
 
 ## RN-13 — Reprocesamiento por error de laboratorio sin costo adicional
 
@@ -233,13 +233,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Django.
 - **Regla:** La utilidad se obtiene de los ingresos efectivos atribuibles a las operaciones menos sus costos y devoluciones correspondientes, sin depender de los precios actuales ni duplicar conceptos.
 - **Validación en backend:** Agregar ingresos válidos, deducir reembolsos y costos históricos de productos y fabricación una sola vez; registrar el costo de laboratorio a nivel de pedido, sin duplicarlo en los costos unitarios. La ubicación exacta de ese costo es una propuesta del modelo pendiente de consolidar; separar anticipos de ventas completadas en los indicadores. Definir criterio temporal de reconocimiento antes de implementar.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
+- **Ubicación de la validación (archivo, servicio y función):** Preparación SPEC-008: manufacturing registra manufacturing_cost externo total, separado de unit_cost histórico. Reporte y criterio económico global en Django todavía no implementados.
 - **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
 - **Respuesta de API prevista:** 200 con ingresos, costos, reembolsos y utilidad; 422 si filtros inválidos; 403 sin autorización. Respuesta real: **FALTA IMPLEMENTAR**.
 - **Pruebas previstas:** Venta completada 1.000, costo 600, devolución 100 → utilidad 300; cambio de costo actual no altera cálculo; QR rechazado no es ingreso efectivo.
 - **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
 - **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Estado:** PENDIENTE DE REPORTE ECONÓMICO: no se presenta RN-16 como completamente implementada por conservar el costo externo.
 
 ## RN-17 — Conciliación diaria de caja
 
@@ -259,9 +259,9 @@ Esta regla no se considera completada.
 ## Decisiones pendientes de confirmar
 
 - ENT-03: confirmar con propietarios el flujo de revisión de solicitudes web y reutilización de graduaciones; verificar evidencia y consentimiento.
-- RN-04/RN-05: si los QR pendientes cuentan provisionalmente para anticipo y si pueden habilitar entrega. Propuesta: contar provisionalmente para confirmar, exigir verificación para entregar. Si un QR se rechaza después de fabricar, registrar alerta sin revertir automáticamente la fabricación; confirmar tratamiento con propietario.
+- RN-04/RN-05: SPEC-008 y HU-56 vigentes confirman QR comprobado externamente y registro exclusivo de dinero recibido. No existen pagos pendientes ni verificación bancaria en este modelo.
 - RN-06: tratamiento comercial si los costos comprometidos superan el anticipo; no se presume cobro adicional.
-- RN-12: los 17 campos están aprobados en SPEC-006 e integrados con pedidos en SPEC-007; falta fabricación y validar el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
+- RN-12: campos y asociación a pedidos/fabricación integrados; sigue pendiente el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
 - RN-16: criterio temporal para ingresos, costos, cancelaciones y devoluciones; distinguir utilidad comercial de flujo de caja.
 - RN-17: procedimiento de registro de efectivo inicial y coordinación de movimientos posteriores al cierre.
 - Contratos de API, modelo de datos, propiedad detallada de tablas, implementación, pruebas y referencias exactas de entrevistas. La distribución de dominios está aprobada (opción D).
@@ -280,8 +280,8 @@ Esta regla no se considera completada.
 |---|---:|
 | Reglas vigentes especificadas | 13 |
 | Reglas fuera de alcance | 4 |
-| Reglas completas en el alcance comercial actual de SPEC-007 (RN-02/RN-03) | 2 |
-| Reglas parciales verificadas en SPEC-007 (RN-04/RN-07/RN-08/RN-12) | 4 |
-| Pruebas automatizadas aprobadas en suites completas de SPEC-007 | 703 |
+| Reglas implementadas en el ciclo presencial actual (RN-02/RN-03/RN-04/RN-05/RN-07) | 5 |
+| Reglas parciales integradas (RN-08/RN-12), más otros incrementos documentados | 2 |
+| Pruebas automatizadas aprobadas en suites completas de SPEC-008 | 803 |
 
 Actualizar este archivo junto con cada PR funcional y completar la matriz entrevista → HU → regla/rol → issue → endpoint → prueba. No marcar una regla como implementada hasta verificar su comportamiento y su prueba.
