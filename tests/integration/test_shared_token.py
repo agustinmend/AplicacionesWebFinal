@@ -10,7 +10,7 @@ from sqlalchemy import URL
 
 from app import create_app
 from app.extensions import db
-from core.models import Branch, CommercialPolicy, Customer, Inventory, InventoryMovement, Prescription, Product, ProductCategory, Promotion, User
+from core.models import Branch, CommercialPolicy, Customer, Inventory, InventoryMovement, Order, OrderItem, Prescription, Product, ProductCategory, Promotion, User
 from app.services.promotion_rules import calculate_promotion_discount
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
@@ -27,7 +27,7 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory", "read:prescriptions", "create:prescriptions"])
+    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory", "read:prescriptions", "create:prescriptions", "read:orders", "create:orders", "update:orders", "apply:discounts"])
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})
         second = Client().get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -127,6 +127,29 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             assert prescription.origin == origin and prescription.external_professional == professional
             assert client.get(f"/api/prescriptions/{prescription.pk}", headers=headers).json == registered.json
         assert Prescription.objects.filter(customer=customer).count() == 2
+
+        Product.objects.filter(pk=product.pk).update(is_active=True, requires_prescription=True, requires_manufacturing=True)
+        order_data = {"customer_id": customer.pk, "branch_id": branch.pk,
+                      "items": [{"product_id": product.pk, "quantity": 2, "prescription_id": prescription.pk}],
+                      "discount": {"mode": "NEGOTIATED", "amount": "20", "reason": "Acuerdo compartido"}}
+        registered_order = client.post("/api/orders", headers=headers, json=order_data)
+        assert registered_order.status_code == 201, registered_order.json
+        commercial_order = Order.objects.get(pk=registered_order.json["id"])
+        item = OrderItem.objects.get(order=commercial_order)
+        assert commercial_order.order_type == "CUSTOM" and commercial_order.status == "REGISTERED"
+        assert commercial_order.created_by_id == commercial_order.discount_applied_by_id == first.json["id"]
+        assert item.unit_price == Decimal("150") and item.unit_cost == Decimal("200")
+        assert registered_order.json["total"] == "280.00" and registered_order.json["minimum_deposit"] == "140.00"
+        assert InventoryMovement.objects.get(order_item=item, movement_type="RESERVE").quantity == 2
+        Product.objects.filter(pk=product.pk).update(sale_price=900)
+        order_data["items"][0].update(id=item.pk, quantity=1)
+        changed_order = client.put(f"/api/orders/{commercial_order.pk}", headers=headers, json=order_data)
+        assert changed_order.status_code == 200 and changed_order.json["total"] == "130.00", changed_order.json
+        item.refresh_from_db()
+        stock.refresh_from_db()
+        assert item.unit_price == Decimal("150") and item.quantity == 1
+        assert stock.available_quantity == 14 and stock.reserved_quantity == 1
+        assert InventoryMovement.objects.get(order_item=item, movement_type="RELEASE").quantity == 1
 
         def synchronize(index):
             try:

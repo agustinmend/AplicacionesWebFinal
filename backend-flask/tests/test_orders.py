@@ -346,3 +346,22 @@ def test_edit_quote_and_selector_with_update_only_permission(orders, headers, to
     assert client.post("/api/orders/quote", headers=editor, json={**edit_data(created), "order_id": created["id"]}).status_code == 200
     assert client.post("/api/orders/quote", headers=editor, json=body(ids)).status_code == 403
     assert client.get(f"/api/orders/customer-prescriptions?customer_id={ids['customer_id']}", headers=editor).status_code == 200
+
+
+def test_decimal_half_up_deposit_and_multiple_prescriptions(orders, headers):
+    client, connection, ids = orders
+    connection.execute(update(Product).where(Product.id == ids["products"][1]).values(sale_price=Decimal("0.01")))
+    data = [{"product_id": ids["products"][1], "quantity": 1, "prescription_id": ids["prescription"]}]
+    created = create(orders, headers, items=data)
+    assert created["minimum_deposit"] == "0.01"
+    assert client.post("/api/orders", headers=headers, json=body(ids, items=[*data, {"product_id": ids["products"][2], "quantity": 1}])).status_code == 422
+
+
+def test_quote_rechecks_stock_when_saved_and_preserves_customer_privacy(orders, headers):
+    client, connection, ids = orders
+    assert client.post("/api/orders/quote", headers=headers, json=body(ids)).status_code == 200
+    connection.execute(update(Inventory).where(Inventory.product_id == ids["products"][0], Inventory.branch_id == ids["branch_id"]).values(available_quantity=1))
+    assert client.post("/api/orders", headers=headers, json=body(ids)).status_code == 409
+    assert connection.execute(select(Order.id)).all() == []
+    limited = client.get(f"/api/orders/customer-prescriptions?customer_id={ids['other_customer']}", headers=headers)
+    assert limited.status_code == 200 and limited.json["items"] == []

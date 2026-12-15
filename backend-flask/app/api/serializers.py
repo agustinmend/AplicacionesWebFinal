@@ -132,7 +132,7 @@ def inventory_page_to_dict(items, total, page, limit):
 
 def movement_to_dict(movement, include_costs=False):
     result = {
-        "id": movement.id, "inventory_id": movement.inventory_id,
+        "id": movement.id, "inventory_id": movement.inventory_id, "order_item_id": movement.order_item_id,
         "product_id": movement.inventory.product_id, "product_name": movement.inventory.product.name,
         "branch_id": movement.inventory.branch_id, "branch_name": movement.inventory.branch.name,
         "movement_type": movement.movement_type, "from_reserved": movement.from_reserved,
