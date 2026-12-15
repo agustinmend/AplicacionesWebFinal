@@ -10,7 +10,7 @@ from app.models.customer import Customer
 from app.models.prescription import Prescription
 from app.models.user import User
 from app.services import prescriptions as prescription_service
-from app.services.errors import BusinessRuleError, NotFoundError, ValidationError
+from app.services.errors import BusinessRuleError, NotFoundError
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
 PERMISSIONS = ["read:prescriptions", "create:prescriptions"]

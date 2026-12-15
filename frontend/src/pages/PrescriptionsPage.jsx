@@ -90,7 +90,7 @@ export default function PrescriptionsPage() {
       <Pagination page={query.page} pagination={result.pagination} noun="graduaciones" onChange={page => setQuery(previous => ({ ...previous, page }))} />
     </>}
     {detail && <section aria-label="Detalle de prescripción">
-      <h2>Medidas de la prescripción</h2>
+      <h2>Medidas de la prescripción #{detail.id}</h2>
       {detail.status === 'loading' && <p role="status">Cargando medidas…</p>}
       {detail.status === 'error' && <p role="alert">{detail.error} <Button onClick={() => showDetail(detail.id)}>Reintentar detalle</Button></p>}
       {detail.status === 'success' && <><p>{detail.item.customer_name} · {detail.item.prescribed_at} · {detail.item.origin === 'INTERNAL' ? 'Interna' : 'Externa'}</p><p>Registrado por: {detail.item.registered_by_name} · Sucursal: {detail.item.branch_name}</p><p>Profesional externo: {detail.item.external_professional || 'Sin dato'}</p>
