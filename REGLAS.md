@@ -128,7 +128,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Pruebas previstas:** Abonado 500, costo 200 → máximo 300; costo 600 → máximo 0; antes de fabricar máximo 500; devolución acumulada superior al tope rechazada.
 - **Archivo, identificador y resultado de prueba automatizada:** test_cancellations_refunds.py, test_cancellations_refunds_concurrency.py, test_shared_token.py y pruebas React; 876 pruebas completas aprobadas en SPEC-009. Casos históricos, fórmula, rollback, privacidad y concurrencia PostgreSQL.
 - **Issue real / PR:** HU-54 #54 y HU-59 #59, SPEC-009 local sin push/PR. Depende de PR #86. [Trazabilidad](docs/traceability/HU-54-HU-59.md).
-- **Estado:** IMPLEMENTADA en cancelaciones y reembolsos presenciales; HU-59 CA-08 permanece parcial por reportes RN-16/RN-17. Sin reactivación, garantías ni devolución de entregados.
+- **Estado:** IMPLEMENTADA en cancelaciones y reembolsos presenciales; SPEC-010/011 completan HU-59 CA-08 mediante caja y resultados comerciales RN-16/RN-17. Sin reactivación, garantías ni devolución de entregados.
 
 ## RN-07 — Modificación de pedidos antes del procesamiento
 
@@ -158,7 +158,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Pruebas previstas:** Dos solicitudes simultáneas por última unidad: solo una prospera; cancelar libera una vez; entregar no descuenta dos veces.
 - **Archivo, identificador y resultado de prueba automatizada:** Pruebas anteriores más test_cancellations_refunds.py y test_cancellations_refunds_concurrency.py: liberaciones propias antes/después de fabricar, defectos/pérdidas excluidos, no devolución de consumos, rollback y cancelación concurrente. Evidencia SPEC-009.
 - **Issue real / PR:** HU-41 #41/HU-44 #44 en PR #85; HU-46 #46/HU-53 #53 en PR #86. HU-54 #54 en SPEC-009 local.
-- **Estado:** Reservas, edición, consumo, entrega y liberación por cancelación implementados. PARCIAL en el flujo general de pérdidas/defectos de unidades reservadas: se interpreta su historial sin añadir una operación para registrarlos; integración HU-69 posterior.
+- **Estado:** Reservas, edición, consumo, entrega y liberación por cancelación implementados. HU-69 consulta su historial en SPEC-011. PARCIAL en el flujo general de pérdidas/defectos de unidades reservadas: se interpreta su historial sin añadir una operación para registrarlos.
 
 ## RN-09 — Gestión de productos defectuosos y pérdidas
 
@@ -173,7 +173,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Pruebas previstas:** Defecto de 2 sobre 5 disponibles deja 3; pérdida registra costo; cantidad mayor que stock rechazada; entrada de unidades defectuosas no aumenta stock disponible.
 - **Pruebas ejecutadas:** test_inventory.py y test_inventory_rules.py de Flask/Django; test_inventory_concurrency.py verifica PostgreSQL real, test_shared_token.py verifica ambos ORM. Suite completa: 536 aprobadas; [evidencia](docs/verification/SPEC-005.md).
 - **Issue real / PR:** [HU-24 #24](https://github.com/agustinmend/AplicacionesWebFinal/issues/24), [HU-28 #28](https://github.com/agustinmend/AplicacionesWebFinal/issues/28); sin PR de SPEC-005.
-- **Estado:** Implementada para ENTRY/DEFECT/LOSS disponibles en SPEC-005. Pendientes unidades reservadas, HU-54/HU-69 y contrato de idempotencia HTTP. [Detalle](docs/rules/RN-09-RN-10.md).
+- **Estado:** Implementada para ENTRY/DEFECT/LOSS disponibles en SPEC-005; HU-54 interpreta los movimientos propios y HU-69 consulta cantidades/costos históricos en SPEC-011. Pendientes registro de ajustes sobre unidades reservadas y contrato de idempotencia HTTP. [Detalle](docs/rules/RN-09-RN-10.md).
 
 ## RN-10 — Stock mínimo y alertas de reposición
 
@@ -188,7 +188,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Pruebas previstas:** Mínimo 5: disponible 6 sin alerta, 5 y 4 con alerta; reposición a 6 elimina alerta.
 - **Pruebas ejecutadas:** test_rn10_threshold, test_rn10_minimum_changes_no_balances_or_movements_and_refreshes_threshold y pruebas React; casos bajo/igual/sobre, cambios y sucursales independientes aprobados.
 - **Issue real / PR:** [HU-30 #30](https://github.com/agustinmend/AplicacionesWebFinal/issues/30); sin PR de SPEC-005.
-- **Estado:** Regla central implementada en SPEC-005; consumo desde el reporte HU-69 pendiente. No hay compras ni notificaciones automáticas.
+- **Estado:** Regla central implementada en SPEC-005 y consultada desde HU-69 en SPEC-011. Umbral disponible <= mínimo por sucursal, incluidos productos sin fila de inventario. No hay compras ni notificaciones automáticas.
 
 ## RN-11 — Recepción y verificación de mercadería
 
@@ -231,14 +231,14 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Historias vigentes:** HU-05, HU-09, HU-41, HU-46, HU-53, HU-59, HU-68.
 - **Backend responsable:** Django.
 - **Regla:** La utilidad se obtiene de los ingresos efectivos atribuibles a las operaciones menos sus costos y devoluciones correspondientes, sin depender de los precios actuales ni duplicar conceptos.
-- **Validación en backend:** Agregar ingresos válidos, deducir reembolsos y costos históricos de productos y fabricación una sola vez; registrar el costo de laboratorio a nivel de pedido, sin duplicarlo en los costos unitarios. La ubicación exacta de ese costo es una propuesta del modelo pendiente de consolidar; separar anticipos de ventas completadas en los indicadores. Definir criterio temporal de reconocimiento antes de implementar.
-- **Ubicación de la validación (archivo, servicio y función):** Preparación SPEC-008/009: manufacturing_cost externo separado de unit_cost; REFUND positivo por pedido, método y fecha, neto PAYMENT−REFUND. Reporte y criterio económico global en Django todavía no implementados; HU-59 CA-08 parcial.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200 con ingresos, costos, reembolsos y utilidad; 422 si filtros inválidos; 403 sin autorización. Respuesta real: **FALTA IMPLEMENTAR**.
-- **Pruebas previstas:** Venta completada 1.000, costo 600, devolución 100 → utilidad 300; cambio de costo actual no altera cálculo; QR rechazado no es ingreso efectivo.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** PENDIENTE DE REPORTE ECONÓMICO: no se presenta RN-16 como completamente implementada por conservar el costo externo.
+- **Validación en backend:** PAYMENT−REFUND completos por pedido; entregados por delivered_at con detalles activos históricos y manufacturing_cost una sola vez. Cancelados por fecha de registro, claramente identificada, con EXIT propios desde reservas más fabricación externa. Anticipos activos separados, sin utilidad realizada. Descuentos ya incluidos no se restan de nuevo. DEFECT/LOSS y egresos se muestran separados sin inventar una utilidad contable exacta.
+- **Ubicación de la validación (archivo, servicio y función):** Django core/services/reports.py: net_revenue, commercial_result, margin, profits y _order_query. Repositorios de reportes usan agregaciones/subconsultas independientes para evitar multiplicar pagos/detalles.
+- **Endpoint (método y ruta):** GET /api/reports/profits y /profits/details, requiere read:profits. Inventario/finanzas tienen sus permisos y rutas de reporte propios.
+- **Respuesta comprobada:** 200 con componentes, resultados negativos y margen null si ingreso no positivo; 400 por filtros, 401/403 diferenciados y 404 por referencias inexistentes. No hay costos actuales en utilidades ni nuevas columnas.
+- **Pruebas previstas:** Venta completada 1.000, costo 600, devolución 100 → utilidad 300; cambios de catálogo no alteran históricos; pagos múltiples/detalles no multiplican importes; cancelados y anticipos separados.
+- **Archivo, identificador y resultado de prueba automatizada:** test_reports.py, Reports.test.jsx y test_reports_integration.py; verificaciones completas de SPEC-011: 1012 aprobadas. [Evidencia](docs/verification/SPEC-011.md).
+- **Issue real / PR:** HU-68 #68, HU-69 #69 y HU-70 #70, SPEC-011 local sin push/PR, desde PR #88. HU-59 CA-08 se integra en resultados comerciales/caja, sin cerrar issues.
+- **Estado:** IMPLEMENTADA como resultado comercial operativo con límites del modelo explícitos. No se presenta contabilidad exacta, fecha real de cancelación ni valoración histórica por lotes. [Regla](docs/rules/RN-16.md).
 
 ## RN-17 — Conciliación diaria de caja
 
@@ -252,8 +252,8 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Respuesta comprobada:** 200/201; permite diferencias positivas/negativas y esperado negativo; 400 por contrato/fecha/importe, 401/403 diferenciados, 404 inexistente y 409 duplicado. No actualiza cierres históricos ni bloquea Flask por una jornada cerrada.
 - **Pruebas previstas:** Inicial 200, ingresos 1.800, gastos 150, devoluciones 100 → esperado 1.750; contado 1.730 → diferencia −20 y cierre permitido; QR no altera efectivo; cierre duplicado rechazado.
 - **Archivo, identificador y resultado de prueba automatizada:** backend-django/tests/test_cash.py, tests/integration/test_cash_integration.py y frontend/src/pages/CashPage.test.jsx: fórmulas, medianoche de Bolivia, históricos, permisos, agregados, concurrencia y pagos posteriores. Suites finales: 953 aprobadas; React con un trabajador tras intermitencia anterior documentada. [Evidencia](docs/verification/SPEC-010.md).
-- **Issue real / PR:** HU-61 #61 (absorbe HU-60), SPEC-010 local sin push/PR, dependiente de PR #87. HU-70 no se marca como implementada. [Trazabilidad](docs/traceability/HU-61.md).
-- **Estado:** IMPLEMENTADA en gestión y cierre diario de caja. Efectivo inicial al cerrar, sin apertura/turnos; nuevos movimientos advierten diferencia respecto al histórico. Reportes administrativos posteriores permanecen fuera de alcance.
+- **Issue real / PR:** HU-61 #61 (absorbe HU-60), [PR #88](https://github.com/agustinmend/AplicacionesWebFinal/pull/88), dependiente de PR #87. HU-70 #70 implementada en SPEC-011 local, sin cerrar issues. [Trazabilidad](docs/traceability/HU-68-HU-69-HU-70.md).
+- **Estado:** IMPLEMENTADA en gestión y cierre diario de caja; SPEC-011 reutiliza fórmulas y agregados en el resumen financiero. Efectivo inicial al cerrar, sin apertura/turnos; nuevos movimientos advierten diferencia respecto al histórico sin modificarlo.
 
 ## Decisiones pendientes de confirmar
 
@@ -261,7 +261,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - RN-04/RN-05: SPEC-008 y HU-56 vigentes confirman QR comprobado externamente y registro exclusivo de dinero recibido. No existen pagos pendientes ni verificación bancaria en este modelo.
 - RN-06: SPEC-009 limita a cero el máximo si el costo supera el anticipo, sin cobro adicional. Los resultados económicos globales permanecen pendientes.
 - RN-12: campos y asociación a pedidos/fabricación integrados; sigue pendiente el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
-- RN-16: criterio temporal para ingresos, costos, cancelaciones y devoluciones; distinguir utilidad comercial de flujo de caja.
+- RN-16: SPEC-011 define entrega para ventas, registro para cancelados/activos y transacción para flujo financiero; conserva la limitación de no conocer la fecha de cancelación ni clasificar contablemente egresos.
 - RN-17: SPEC-010 registra el efectivo inicial durante el cierre, conserva la instantánea histórica y advierte nuevos movimientos sin bloquearlos ni reabrir.
 - Contratos de API, modelo de datos, propiedad detallada de tablas, implementación, pruebas y referencias exactas de entrevistas. La distribución de dominios está aprobada (opción D).
 
@@ -280,8 +280,8 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 | Reglas vigentes especificadas | 13 |
 | Reglas fuera de alcance | 4 |
 | Reglas implementadas en el ciclo presencial actual (RN-02/RN-03/RN-04/RN-05/RN-06/RN-07) | 6 |
-| Regla de control económico implementada en Django (RN-17) | 1 |
+| Reglas de control económico implementadas en Django (RN-16/RN-17) | 2 |
 | Reglas parciales integradas (RN-08/RN-12), más otros incrementos documentados | 2 |
-| Pruebas automatizadas aprobadas en verificaciones finales de SPEC-010 | 953 |
+| Pruebas automatizadas aprobadas en verificaciones finales de SPEC-011 | 1012 |
 
 Actualizar este archivo junto con cada PR funcional y completar la matriz entrevista → HU → regla/rol → issue → endpoint → prueba. No marcar una regla como implementada hasta verificar su comportamiento y su prueba.
