@@ -11,12 +11,14 @@ inventario de [SPEC-005, HU-24/28/30](docs/specs/SPEC-005-inventory-management.m
 graduaciones de [SPEC-006, HU-32/33/37](docs/specs/SPEC-006-prescription-management.md)
 y pedidos/descuentos de [SPEC-007, HU-17/41/42/44](docs/specs/SPEC-007-orders-and-discounts.md),
 con pagos, fabricación y entrega de [SPEC-008, HU-56/46/53](docs/specs/SPEC-008-payments-manufacturing-delivery.md)
-y cancelaciones/reembolsos de [SPEC-009, HU-54/59](docs/specs/SPEC-009-cancellations-refunds.md).
+y cancelaciones/reembolsos de [SPEC-009, HU-54/59](docs/specs/SPEC-009-cancellations-refunds.md),
+además de caja en Django de [SPEC-010, HU-61](docs/specs/SPEC-010-cash-management.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
 `commercial_policies`, `promotions`, `branches`, `inventory`,
-`inventory_movements`, `prescriptions`, `orders`, `order_items` y `payments`. La gestión de clientes permite registrar,
+`inventory_movements`, `prescriptions`, `orders`, `order_items`, `payments`,
+`cash_expenses` y `cash_closings`. La gestión de clientes permite registrar,
 consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
 La configuración externa de roles/permisos y las comprobaciones con cuentas
 reales de Auth0 siguen siendo manuales.
@@ -27,7 +29,7 @@ reales de Auth0 siguen siendo manuales.
 |---|---|---|
 | Frontend | React 19.3.1, Vite 7.3.8, React Router 7.18.7, JavaScript | Presentación y clientes HTTP independientes |
 | Flask | Python 3.12.12, Flask 3.1.3, SQLAlchemy 2.0.48 | Dominio operativo: clientes, productos, inventario, pedidos y pagos |
-| Django | Python 3.12.12, Django 5.2.20 LTS, DRF 3.16.1 | Dominio administrativo y económico; todas las migraciones |
+| Django | Python 3.12.12, Django 5.2.20 LTS, DRF 3.16.1 | Caja: egresos, movimientos y cierres; todas las migraciones; reportes de utilidad posteriores |
 | PostgreSQL | 16.11 | Base compartida, esquema `content`, volumen persistente |
 | Pruebas | Pytest 9.0.2, pytest-django 4.12.0, Vitest 5.1.2 | Comprobaciones iniciales e integración |
 
@@ -963,10 +965,11 @@ se describen en el incremento siguiente.
 
 ## Cancelaciones y reembolsos — HU-54 y HU-59
 
-Rama local `feature/cancellations-refunds`, desde 65a198d, último commit revisado de
+Rama `feature/cancellations-refunds`, desde 65a198d, último commit revisado de
 SPEC-008. Depende del PR #86 abierto y sus predecesores: #79 → #80 → #81 → #82 →
-#83 → #84 → #85 → #86 → SPEC-009. El futuro PR tendrá main como destino. SPEC-009
-no tiene push ni PR; los cambios quedan en commits pequeños para revisión.
+#83 → #84 → #85 → #86 → #87. Publicada por autorización posterior mediante el
+[PR #87](https://github.com/agustinmend/AplicacionesWebFinal/pull/87), en borrador
+hacia main, sin aprobación, merge ni cierre de issues; conserva sus 11 commits.
 
 Sin tablas, campos ni migraciones nuevas: se reutilizan CANCELLED, REFUND y el
 historial de inventario. Django conserva 0001..0011 aplicadas; SQLAlchemy mapea
@@ -1026,3 +1029,79 @@ móvil/teclado.
 - [Estados](docs/states/orders.md).
 - [Criterios por HU y SPEC](docs/traceability/HU-54-HU-59.md).
 - [Archivos, commits, comandos y resultados reales](docs/verification/SPEC-009.md).
+
+## Gestión y cierre de caja — HU-61
+
+SPEC-010 se implementa exclusivamente en **Django REST Framework y Django ORM**.
+Flask mantiene pedidos/pagos/reembolsos y no tiene rutas ni modelos de caja.
+Django consulta las mismas filas PostgreSQL, sin HTTP entre backends ni duplicación.
+
+Rama local `feature/cash-management`, desde f2213d8 de SPEC-009, todavía sin integrar.
+Orden de integración: #79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 → #87 →
+SPEC-010. Todos los PR hacia main. No se hizo push ni PR de SPEC-010.
+
+La migración **0012_create_cash_expenses_and_closings** crea solo cash_expenses
+(seis campos) y cash_closings (13 campos), dentro de content. Incluye UNIQUE por
+sucursal/fecha, restricciones monetarias e índices de fecha/sucursal; Payment
+añade un índice de fecha sin nuevos campos. No cambian dependencias ni variables.
+
+En [Caja](http://localhost:5173/caja), selecciona sucursal y jornada. El resumen
+usa America/La_Paz y la fecha de cada transacción, incluso para pedidos anteriores
+o cancelados. Se distinguen pagos, reembolsos y egresos; los costos de productos
+y fabricación no se registran automáticamente como salidas de efectivo.
+
+```text
+Efectivo esperado = inicial + ingresos CASH − egresos − reembolsos CASH
+Diferencia = contado − esperado
+Neto QR = ingresos QR − reembolsos QR
+```
+
+El efectivo inicial se indica al cerrar, sin apertura formal ni turnos. Un faltante,
+sobrante o esperado negativo se conserva y muestra. Se pueden cerrar jornadas con
+diferencias y observaciones, sin ajustes, sanciones ni bloqueos comerciales automáticos.
+
+El cierre recalcula los cinco agregados en **una sola sentencia SQL del ORM**,
+para compartir la instantánea PostgreSQL y evitar multiplicar hechos económicos.
+transaction.atomic registra el cierre y la restricción única resuelve concurrencia.
+Los importes guardados permanecen históricos: si aparecen movimientos posteriores,
+el resumen/detalle muestra la diferencia sin reescribir ni reabrir el cierre.
+
+El historial combina payments y cash_expenses mediante UNION ALL, con búsqueda,
+filtros, ordenamiento y paginación de servidor. Los cierres tienen filtros por
+sucursal, período y diferencia. El detalle muestra responsable, observaciones,
+efectivo y QR históricos. React usa exclusivamente djangoApi para esta página.
+
+| Operación | Permiso existente |
+|---|---|
+| Consultar caja, resumen e historial | read:cash |
+| Registrar egreso | create:cash-expenses |
+| Registrar cierre | create:cash-closings |
+
+Mantener las asignaciones manuales Auth0 y renovar el token tras cambios. No se
+modificó el tenant ni se concedieron permisos locales por rol. Los responsables
+y timestamps vienen del backend, sin información clínica ni costos privados.
+
+Resultados finales ejecutados: **587 Flask + 170 Django + 177 React + 19 integración
+= 953 pruebas aprobadas**. React se verificó con `npm test -- --maxWorkers=1` tras
+un fallo intermitente previo de PrescriptionsPage.test.jsx: su comprobación de recarga
+asíncrona no espera el efecto. Ese archivo/módulo no se modificó y queda señalado
+para revisión posterior. Las 18 pruebas nuevas de caja pasaron también en paralelo.
+Build correcto; persiste el aviso anterior de bundle mayor a 500 kB. Cuatro servicios
+healthy, migraciones 0001..0012 aplicadas y ambas API con PostgreSQL conectado.
+
+HU-61 cubre sus 15 criterios funcionales. Pendientes manuales: cuentas Auth0 reales,
+revisión completa móvil/teclado y benchmark de 100.000 filas por conjunto. Los egresos
+no tienen una clave durable de idempotencia aprobada: ante respuesta desconocida
+se consulta el estado, conserva el formulario hasta revisión y no se reenvía POST.
+El cierre duplicado sí está protegido por la base de datos.
+
+No se implementaron utilidades, dashboard administrativo completo, bancos, apertura,
+turnos, reapertura o edición/eliminación de cierres/egresos. HU-59 CA-08 incorpora
+ahora la lectura económica de reembolsos en caja; los reportes de RN-16 siguen pendientes.
+
+- [Contrato API Django](docs/api/cash-management.md).
+- [Modelo y migración](docs/models/cash-management.md).
+- [Regla RN-17](docs/rules/RN-17.md).
+- [Arquitectura y responsabilidades](docs/architecture/cash-management.md).
+- [Criterios y trazabilidad de HU-61](docs/traceability/HU-61.md).
+- [Archivos, commits, comandos y evidencia](docs/verification/SPEC-010.md).
