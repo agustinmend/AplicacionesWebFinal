@@ -24,7 +24,7 @@ def test_initial_migrations_applied_in_content():
         "django_migrations", "django_content_type", "django_admin_log", "django_session",
         "auth_user", "auth_group", "auth_permission", "auth_group_permissions",
         "auth_user_groups", "auth_user_user_permissions", "users", "customers",
-        "products", "product_categories", "commercial_policies",
+        "products", "product_categories", "commercial_policies", "promotions",
     }
 
 
@@ -33,7 +33,7 @@ def test_only_approved_domain_models():
 
     assert {model._meta.db_table for model in apps.get_app_config("core").get_models()} == {
         'content"."users', 'content"."customers', 'content"."products',
-        'content"."product_categories', 'content"."commercial_policies',
+        'content"."product_categories', 'content"."commercial_policies', 'content"."promotions',
     }
 
 

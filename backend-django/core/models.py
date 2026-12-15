@@ -119,3 +119,39 @@ class CommercialPolicy(models.Model):
 
     def __str__(self):
         return "Políticas comerciales"
+
+
+class Promotion(models.Model):
+    class DiscountType(models.TextChoices):
+        PERCENTAGE = "PERCENTAGE", "Porcentaje"
+        FIXED = "FIXED", "Importe fijo"
+
+    id = models.BigAutoField(primary_key=True)
+    name = models.CharField(max_length=150)
+    discount_type = models.CharField(max_length=20, choices=DiscountType.choices)
+    discount_value = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="promotions")
+
+    class Meta:
+        db_table = 'content"."promotions'
+        verbose_name = "Promoción"
+        verbose_name_plural = "Promociones"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(discount_type__in=["PERCENTAGE", "FIXED"]), name="promotion_discount_type_valid"),
+            models.CheckConstraint(condition=models.Q(discount_value__gt=0), name="promotion_discount_positive"),
+            models.CheckConstraint(condition=~models.Q(discount_type="PERCENTAGE") | models.Q(discount_value__lte=100), name="promotion_percentage_maximum"),
+            models.CheckConstraint(condition=models.Q(ends_at__gt=models.F("starts_at")), name="promotion_dates_ordered"),
+        ]
+        indexes = [
+            models.Index(fields=["name", "id"], name="promotions_name_order"),
+            models.Index(fields=["starts_at", "id"], name="promotions_start_order"),
+            models.Index(fields=["ends_at", "id"], name="promotions_end_order"),
+            models.Index(fields=["is_active", "starts_at", "ends_at"], name="promotions_validity"),
+            GinIndex(fields=["name"], opclasses=["gin_trgm_ops"], name="promotions_name_search"),
+        ]
+
+    def __str__(self):
+        return self.name
