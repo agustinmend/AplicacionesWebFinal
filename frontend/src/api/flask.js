@@ -18,4 +18,10 @@ export const flaskApi = {
   createPromotion: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/promotions', { token, signal, method: 'POST', body }),
   updatePromotion: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/promotions/${id}`, { token, signal, method: 'PUT', body }),
   updatePromotionStatus: (id, isActive, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/promotions/${id}/status`, { token, signal, method: 'PATCH', body: { is_active: isActive } }),
+  getBranches: (token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/branches', { token, signal }),
+  getInventory: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/inventory?${new URLSearchParams(query)}`, { token, signal }),
+  getInventoryMovements: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/inventory/movements?${new URLSearchParams(query)}`, { token, signal }),
+  createInventoryEntry: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/inventory/entries', { token, signal, method: 'POST', body }),
+  createInventoryAdjustment: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/inventory/adjustments', { token, signal, method: 'POST', body }),
+  updateMinimumStock: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/inventory/minimum-stock', { token, signal, method: 'PUT', body }),
 }
