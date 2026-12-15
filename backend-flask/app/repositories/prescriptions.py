@@ -37,3 +37,8 @@ def create_prescription(values, user_id):
     db.session.add(prescription)
     db.session.commit()
     return prescription
+
+
+def list_customer_references(customer_id, offset, limit):
+    query = db.session.query(Prescription.id, Prescription.prescribed_at, Prescription.origin).filter(Prescription.customer_id == customer_id)
+    return query.order_by(Prescription.prescribed_at.desc(), Prescription.id.desc()).offset(offset).limit(limit).all(), query.count()
