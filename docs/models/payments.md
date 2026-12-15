@@ -17,8 +17,8 @@ el servicio valida además que el importe sea finito y no haya sobrepago. El ín
 (order_id,created_at,id), junto al índice de FK, soporta historial paginado y
 agregaciones por pedido. No se generaron 100.000 transacciones definitivas.
 
-Se permiten tipos REFUND en el esquema y cálculos netos para el siguiente
-incremento, pero la API actual solo inserta PAYMENT. Los pagos son inmutables desde
+SPEC-009 reutiliza REFUND para devoluciones autorizadas de pedidos cancelados,
+sin cambios de esquema ni migraciones nuevas. Los pagos son inmutables desde
 esta API. No hay agrupadores de pagos mixtos: cada componente es una fila y el
 conjunto se registra en una sola transacción.
 
@@ -32,3 +32,9 @@ La salida histórica por detalle queda en inventory_movements, con EXIT,
 from_reserved=true, order_item_id, cantidad, costo histórico y actor local. El costo
 externo de fabricación no se agrega a unit_cost: permanece como total separado
 en orders para el futuro cálculo RN-16.
+
+La cancelación reutiliza CANCELLED y genera RELEASE por reservas utilizables;
+REFUND conserva importe positivo, CASH/QR y fecha del servidor. Los máximos,
+costos de materiales e importes netos se calculan desde PAYMENT/REFUND y EXIT
+históricos, sin snapshots ni columnas adicionales. No se añaden motivos, fechas
+de fabricación/cancelación, responsables de reembolso o historial de estados.

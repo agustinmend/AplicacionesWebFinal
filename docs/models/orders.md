@@ -53,3 +53,8 @@ No se agregaron subtotal, total, saldo, ganancia, anticipo calculado ni
 manufacturing_started_at. Los importes se calculan con Decimal; el porcentaje,
 precios, costos y descuento aplicado son históricos. No se crearon payments,
 quotations, tablas de estados o snapshots adicionales.
+
+SPEC-008 añadió payments mediante 0011. SPEC-009 no modifica este modelo: reutiliza
+CANCELLED, REFUND, las referencias order_item_id y los tipos de movimientos existentes.
+No crea migraciones, tablas ni campos. maximum_refundable y los saldos se calculan;
+un CANCELLED conserva el total histórico, pero su saldo exigible es cero.
