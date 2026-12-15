@@ -55,9 +55,12 @@ se completa con lo que falta, sin repetir los EXIT previos. Las reservas de otro
 pedidos permanecen intactas. Si el catálogo cambia tracks_stock y deja de coincidir
 con el historial, se rechaza la operación en vez de consumir inconsistencias.
 
-RN-08 sigue parcial: cancelaciones, liberaciones por cancelación y pérdidas de
-unidades reservadas se implementarán después. No se presentan esos casos como
-verificados ni se generan salidas disponibles ajenas al pedido.
+SPEC-009 integra cancelaciones y liberaciones utilizables: el saldo también excluye
+DEFECT/LOSS desde reservas si existen en el historial. La lectura común valida
+reservado+consumido+inutilizable; fabricación/entrega rechazan unidades reservadas
+inutilizables. No se añadió un endpoint para registrar esos ajustes reservados.
+Ver [reglas de cancelación](cancellations-refunds.md); RN-08 permanece parcial en
+el flujo general de esos ajustes y su integración económica posterior.
 
 ## RN-05 y fabricación
 
