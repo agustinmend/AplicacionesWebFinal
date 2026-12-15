@@ -4,10 +4,10 @@ from .errors import BusinessRuleError, ConflictError
 from .validation import CENT
 
 TRANSITIONS = {
-    "REGISTERED": ("CONFIRMED", "DELIVERED"),
-    "CONFIRMED": ("REGISTERED", "IN_MANUFACTURING", "DELIVERED"),
-    "IN_MANUFACTURING": ("READY",),
-    "READY": ("DELIVERED",),
+    "REGISTERED": ("CONFIRMED", "DELIVERED", "CANCELLED"),
+    "CONFIRMED": ("REGISTERED", "IN_MANUFACTURING", "DELIVERED", "CANCELLED"),
+    "IN_MANUFACTURING": ("READY", "CANCELLED"),
+    "READY": ("DELIVERED", "CANCELLED"),
 }
 
 
@@ -22,8 +22,9 @@ def financial_amounts(order, paid=Decimal("0.00"), refunded=Decimal("0.00")):
     subtotal, total, deposit = amounts(order)
     net_paid = paid - refunded
     percentage = (net_paid * Decimal("100") / total).quantize(CENT, rounding=ROUND_HALF_UP) if total else Decimal("100.00")
+    pending = Decimal("0.00") if order.status == "CANCELLED" else max(Decimal("0.00"), total - net_paid)
     return {"subtotal": subtotal, "total": total, "minimum_deposit": deposit, "paid_amount": paid, "refunded_amount": refunded,
-            "net_paid_amount": net_paid, "pending_amount": max(Decimal("0.00"), total - net_paid), "paid_percentage": percentage}
+            "net_paid_amount": net_paid, "pending_amount": pending, "paid_percentage": percentage}
 
 
 def transition(order, status):

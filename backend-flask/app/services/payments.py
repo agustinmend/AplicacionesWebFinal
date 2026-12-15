@@ -20,15 +20,7 @@ def list_payments(order_id, page="1", limit="20"):
 def register_payments(order_id, data):
     if not isinstance(data, dict) or set(data) != {"payments"} or not isinstance(data["payments"], list) or not data["payments"]:
         raise ValidationError("Envía una lista no vacía de componentes de pago.", {"payments": "Introduce efectivo, QR o ambos."})
-    components = []
-    for component in data["payments"]:
-        if not isinstance(component, dict) or set(component) != {"payment_method", "amount"}:
-            raise ValidationError("Cada componente admite únicamente método e importe.")
-        method = component["payment_method"]
-        if method not in ("CASH", "QR"):
-            raise ValidationError("Método de pago inválido.", {"payment_method": "Usa CASH o QR."})
-        amount = parse_decimal(component["amount"], "amount", minimum=CENT, maximum=MONEY_MAX)
-        components.append((method, amount))
+    components = [validate_component(component) for component in data["payments"]]
     amount = sum((value for _, value in components), Decimal("0.00"))
     with db.session.begin():
         order = orders.get_order(order_id, lock=True)
@@ -43,3 +35,13 @@ def register_payments(order_id, data):
         order_rules.update_confirmation(order, order.finances)
         db.session.flush()
     return order, created
+
+
+def validate_component(component):
+    if not isinstance(component, dict) or set(component) != {"payment_method", "amount"}:
+        raise ValidationError("Cada componente admite únicamente método e importe.")
+    method = component["payment_method"]
+    if method not in ("CASH", "QR"):
+        raise ValidationError("Método de pago inválido.", {"payment_method": "Usa CASH o QR."})
+    amount = parse_decimal(component["amount"], "amount", minimum=CENT, maximum=MONEY_MAX)
+    return method, amount

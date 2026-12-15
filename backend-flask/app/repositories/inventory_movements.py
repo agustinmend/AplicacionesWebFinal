@@ -40,6 +40,19 @@ def get_order_reservations(order_id):
     return [(item_id, product_id, branch_id, reserved) for item_id, product_id, branch_id, reserved, _ in get_order_stock_balances(order_id)]
 
 
+def list_order_exits(order_id):
+    return InventoryMovement.query.join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
+        OrderItem.order_id == order_id, InventoryMovement.movement_type == "EXIT",
+    ).all()
+
+
+def has_reserved_adjustments(order_id):
+    return db.session.query(InventoryMovement.id).join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
+        OrderItem.order_id == order_id, InventoryMovement.from_reserved.is_(True),
+        InventoryMovement.movement_type.in_(("DEFECT", "LOSS")),
+    ).first() is not None
+
+
 def get_order_stock_balances(order_id):
     reserved = func.sum(case(
         (InventoryMovement.movement_type == "RESERVE", InventoryMovement.quantity),

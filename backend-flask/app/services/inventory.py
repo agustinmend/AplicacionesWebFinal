@@ -221,6 +221,20 @@ def consume_order_stock(consumptions, states, user_id):
         movement_repository.add_movement(state["stock"], "EXIT", quantity, state["item"].unit_cost, None, user_id, datetime.now(timezone.utc), order_item_id=item_id, from_reserved=True)
 
 
+def release_order_stock(states, user_id):
+    for item_id, state in states.items():
+        quantity = state["reserved"]
+        if not quantity:
+            continue
+        stock = state["stock"]
+        inventory_rules.quantity(stock.available_quantity + quantity, "available_quantity")
+        stock.available_quantity += quantity
+        stock.reserved_quantity -= quantity
+        state["reserved"] = 0
+        movement_repository.add_movement(stock, "RELEASE", quantity, state["item"].unit_cost, None, user_id,
+                                         datetime.now(timezone.utc), order_item_id=item_id, from_reserved=True)
+
+
 def _validate_references(product_id, branch_id, user_id=None):
     product = product_repository.get_product_for_inventory(product_id)
     if product is None:

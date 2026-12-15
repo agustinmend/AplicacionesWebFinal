@@ -3,8 +3,8 @@ from flask import Blueprint, current_app, g, jsonify, request
 from common.auth.profile import get_user_profile
 from ..auth import requires_auth
 from ..services import identity, orders
-from ..services import deliveries, manufacturing
-from .serializers import customer_prescription_page_to_dict, order_page_to_dict, order_to_dict
+from ..services import cancellations, deliveries, manufacturing
+from .serializers import cancellation_preview_to_dict, customer_prescription_page_to_dict, order_page_to_dict, order_to_dict, refund_summary_to_dict
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/api/orders")
 
@@ -88,6 +88,22 @@ def deliver_order(order_id, payload):
 @requires_auth("create:orders")
 def _creating_permission(payload):
     return True
+
+
+@orders_bp.get("/<int:order_id>/cancellation-preview")
+@requires_auth("cancel:orders")
+def cancellation_preview(order_id, payload):
+    order, summary, states = cancellations.cancellation_preview(order_id)
+    return jsonify(cancellation_preview_to_dict(order, summary, states, include_costs="read:costs" in payload["permissions"]))
+
+
+@orders_bp.post("/<int:order_id>/cancel")
+@requires_auth("cancel:orders")
+def cancel_order(order_id, payload):
+    data = request.get_json(silent=True) if request.data else {}
+    order, summary = cancellations.cancel_order(order_id, data, _user_id(payload))
+    include_costs = "read:costs" in payload["permissions"]
+    return jsonify({"order": order_to_dict(order, include_costs), "refund_summary": refund_summary_to_dict(order, summary, include_costs)})
 
 
 @requires_auth("update:orders")
