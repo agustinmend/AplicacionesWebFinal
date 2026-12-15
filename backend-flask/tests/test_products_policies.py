@@ -11,6 +11,8 @@ from app.models.commercial_policy import CommercialPolicy
 from app.models.product import Product
 from app.models.product_category import ProductCategory
 from app.models.user import User
+from app.models.inventory import Inventory
+from app.models.inventory_movement import InventoryMovement
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
 PERMISSIONS = ["read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies"]
@@ -23,6 +25,8 @@ def catalog(app, auth_jwks):
     with app.app_context():
         connection = db.engine.connect()
     transaction = connection.begin()
+    connection.execute(delete(InventoryMovement))
+    connection.execute(delete(Inventory))
     connection.execute(delete(Product))
     connection.execute(update(CommercialPolicy).values(**POLICY, updated_by_id=None))
     category_id = connection.execute(select(ProductCategory.id).order_by(ProductCategory.id)).scalars().first()

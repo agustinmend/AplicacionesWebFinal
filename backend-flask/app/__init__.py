@@ -9,6 +9,7 @@ from app.api.products import products_bp
 from app.api.product_categories import categories_bp
 from app.api.commercial_policies import policies_bp
 from app.api.promotions import promotions_bp
+from app.api.inventory import inventory_bp
 from app.config import Config
 from app.extensions import db
 
@@ -28,5 +29,6 @@ def create_app(test_config=None):
     app.register_blueprint(categories_bp)
     app.register_blueprint(policies_bp)
     app.register_blueprint(promotions_bp)
+    app.register_blueprint(inventory_bp)
     register_error_handlers(app)
     return app
