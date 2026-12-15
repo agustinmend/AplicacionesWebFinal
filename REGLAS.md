@@ -54,39 +54,38 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 - **Backend responsable:** Flask.
 - **Regla:** Solo se aplica una promoción vigente y activa o un descuento negociado por operación; no se acumulan. Los descuentos históricos se conservan.
 - **Validación en backend:** Validar fechas de inicio/fin, estado activo, valor de descuento y ausencia de otro descuento; recalcular total sin permitir valores negativos.
-- **Ubicación implementada:** backend-flask/app/services/promotions.py valida la gestión; promotion_rules.py centraliza is_current, calculate_discount y calculate_promotion_discount, con estrategias puras. Ausencia de otro descuento e históricos por pedido pendientes.
-- **Endpoints implementados:** GET/POST /api/promotions, GET/PUT /api/promotions/{id}, PATCH /api/promotions/{id}/status. No hay endpoint de aplicación a pedidos.
-- **Respuesta comprobada:** 200/201 para gestión, 400 para datos inválidos, 401/403 para autenticación/permisos; is_current calculado en respuestas. El servicio de descuento rechaza promociones no vigentes con BusinessRuleError; futuro total/422 por acumulación pendiente.
+- **Ubicación implementada:** promotions.py/promotion_rules.py conservan gestión, vigencia y Strategy; order_discounts.calculate_discount valida modalidad única y reutiliza el cálculo. orders.py conserva descuento y actor por pedido y revalida al editar.
+- **Endpoints implementados:** Gestión existente y POST/PUT /api/orders, POST /api/orders/quote. Las lecturas no recalculan descuentos históricos con promociones posteriores.
+- **Respuesta comprobada:** 200/201; 400 por modalidades combinadas, 422 por promoción no vigente y 401/403 por autenticación/permisos. Total no negativo e históricos probados.
 - **Pruebas previstas:** Promoción vigente aceptada; futura, vencida o inactiva rechazada; segundo descuento rechazado; histórico intacto.
-- **Pruebas ejecutadas:** test_promotion_rules.py verifica límites temporales y cálculo; test_promotions.py verifica gestión y alcance comercial en Flask, modelo en Django y flujos React; test_shared_token.py verifica la tabla compartida. Suites completas: 436 aprobadas; [evidencia](docs/verification/SPEC-004.md).
-- **Issue real / PR:** [HU-11 #11](https://github.com/agustinmend/AplicacionesWebFinal/issues/11), abierto; [PR #82](https://github.com/agustinmend/AplicacionesWebFinal/pull/82) en borrador. HU-17/HU-41 pendientes de integración.
-- **Estado:** **PARCIAL**: gestión, vigencia y cálculo implementados; aplicación, no acumulación e históricos de pedidos pendientes. [Detalle](docs/rules/RN-02.md).
+- **Pruebas ejecutadas:** Las pruebas anteriores de SPEC-004 se complementan con test_orders.py, OrdersPage.test.jsx y test_shared_token.py. Suites completas SPEC-007: 477 Flask, 108 Django, 111 React y 7 integración; evidencia en docs/verification/SPEC-007.md.
+- **Issue real / PR:** HU-11 #11, PR #82; HU-17 #17/HU-41 #41 integradas en SPEC-007 local, sin push ni PR.
+- **Estado:** IMPLEMENTADA EN EL ALCANCE COMERCIAL ACTUAL: gestión, aplicación, vigencia, no acumulación e históricos probados. Ver docs/rules/orders-and-discounts.md.
 
 ## RN-03 — Límites y autorización de descuentos de recepción
 
 **Preparación en SPEC-003:** receptionist_sale_limit y receptionist_max_discount
 se consultan mediante commercial_policies.get_policy(). Configuración y rangos
-probados; aplicación del límite exclusivo y descuentos por pedido pendiente.
-Esta regla no se considera completada.
+probados. SPEC-007 incorpora aplicación del límite exclusivo y descuentos por pedido.
 
 - **Fuente:** ENT-02, descuentos autorizados; ENT-01, restricciones del personal; HU originales 18–20 (ENT-02 07:17–08:03; ENT-01 24:04–24:36). Referencia exacta a evidencia original: pendiente de verificar.
 - **Historias vigentes:** HU-10, HU-17.
 - **Backend responsable:** Flask.
 - **Regla:** Recepción puede descontar hasta Bs 20 en operaciones inferiores a Bs 1.000, según la política inicial. Fuera de esos límites interviene el administrador desde su propia cuenta. No se acumulan descuentos.
-- **Validación en backend:** Leer límites configurados; validar rol, importe previo al descuento y descuento solicitado. Para importes iguales o superiores al umbral, requerir administrador como criterio conservador pendiente de confirmar. Registrar responsable.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200 con descuento y total; 403 si recepción excede su autorización; 422 si descuento inválido o acumulado. Respuesta real: **FALTA IMPLEMENTAR**.
-- **Pruebas previstas:** Venta 999 con descuento 20 aceptada; 20,01 rechazado para recepción; venta 1.000 requiere administrador según criterio provisional; administrador puede superar límite.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Validación en backend:** Leer límites configurados y autorización mediante permisos Auth0. SPEC-007 exige subtotal estrictamente inferior al umbral para apply:discounts; fuera del alcance estándar requiere apply:special-discounts. Actor autenticado, sin asignaciones locales por rol.
+- **Ubicación de la validación (archivo, servicio y función):** order_discounts.calculate_discount y helpers decorados en api/orders.py. Parámetros desde commercial_policies.get_policy.
+- **Endpoint (método y ruta):** POST/PUT /api/orders y POST /api/orders/quote, con permiso comercial y permiso adicional de descuento.
+- **Respuesta de API prevista:** 200/201 comprobados; 403 por exceso de alcance estándar; 400/422 por contrato o importe inválido.
+- **Pruebas previstas:** 800/20 y 999.99/20 aceptados; 800/21 y 1000/20 rechazados para alcance estándar; especial autorizado y políticas modificadas comprobados.
+- **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_orders.py, test_rn03_configured_limits y test_special_discounts_and_changed_policies; resultados reales en docs/verification/SPEC-007.md.
+- **Issue real / PR:** HU-10 #10 y HU-17 #17; SPEC-007 local, sin PR.
+- **Estado:** IMPLEMENTADA EN EL ALCANCE COMERCIAL ACTUAL, sin flujo independiente de aprobación. Ver docs/rules/orders-and-discounts.md.
 
 ## RN-04 — Anticipo mínimo y condiciones de pago
 
 **Preparación en SPEC-003:** minimum_deposit_percentage se consulta mediante
 commercial_policies.get_policy(). Configuración y rango probados; validación de
-pagos, confirmación y conservación de la política por pedido pendientes.
+pagos y confirmación pendientes. SPEC-007 conserva el porcentaje por pedido y calcula el mínimo con Decimal.
 Esta regla no se considera completada.
 
 - **Fuente:** ENT-01, anticipo y prohibición de crédito; ENT-02, efectivo, QR y saldos; HU originales 45, 56, 57, 63. Referencia exacta a evidencia original: pendiente de verificar.
@@ -94,13 +93,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** El anticipo inicial es 50% del total final antes de fabricar. Se admite efectivo, QR o combinación. No hay créditos ni planes de cuotas. El pedido se confirma automáticamente al alcanzar el anticipo. La política aplicada se conserva por pedido.
 - **Validación en backend:** Calcular pagos válidos sin duplicación ni sobrepago; comparar con total × porcentaje/100; revalidar antes de fabricar y tras modificaciones. Registrar comprobante QR y estado de verificación. Excluir rechazados.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
+- **Ubicación de la validación (archivo, servicio y función):** orders._prepare conserva porcentaje histórico y orders.amounts calcula mínimo. Cómputo de pagos y suficiencia pendientes.
+- **Endpoint (método y ruta):** POST/PUT /api/orders, POST /api/orders/quote y lecturas comerciales; sin endpoints de pagos.
 - **Respuesta de API prevista:** 201 con pago, saldo y estado; 422 para importe inválido o fabricación sin anticipo; 409 para pago duplicado o transición incompatible. Respuesta real: **FALTA IMPLEMENTAR**.
 - **Pruebas previstas:** Total 1.000: pago 499 no confirma; 500 confirma; efectivo 300 + QR válido 200 confirma; sobrepago rechazado; cambio de total revalida anticipo.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** test_orders.py comprueba porcentaje histórico, mínimo y ROUND_HALF_UP. Los casos de pagos permanecen pendientes; evidencia SPEC-007.
+- **Issue real / PR:** HU-44 #44 en SPEC-007 local; HU-56 y demás flujos posteriores pendientes.
+- **Estado:** PARCIAL, sin payments ni confirmaciones simuladas.
 
 ## RN-05 — Entrega únicamente con pago completo
 
@@ -139,13 +138,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** Se permiten cambios ordinarios antes de comenzar la fabricación, sin utilizar un plazo fijo en horas. Una vez iniciado el procesamiento no se modifican ordinariamente productos ni especificaciones.
 - **Validación en backend:** Verificar estado e historial de inicio; revalidar prescripción, stock, descuentos y anticipo; ajustar reservas y total en una transacción. Si anticipo queda insuficiente antes de fabricar, regresar a REGISTRADO.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200 con pedido actualizado; 409 si fabricación iniciada o estado terminal; 422 si datos inválidos. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación de la validación (archivo, servicio y función):** orders.ensure_editable y update_order, inventory.adjust_order_reservations y validaciones compartidas de descuentos/prescripciones.
+- **Endpoint (método y ruta):** PUT /api/orders/{id}; cotización de edición con order_id.
+- **Respuesta de API prevista:** 200 comprobado en REGISTERED/CONFIRMED; 409 por estado no editable o stock; 400/422 por contrato/reglas y rollback completo.
 - **Pruebas previstas:** Modificar antes de fabricar aceptado; después rechazado; stock insuficiente revierte cambios; incremento del total revalida anticipo.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** test_orders.py verifica estados, históricos, revalidación y rollback; test_orders_concurrency.py, edición simultánea sin reservas duplicadas. Evidencia SPEC-007.
+- **Issue real / PR:** HU-44 #44, SPEC-007 local; fabricación/pagos posteriores pendientes.
+- **Estado:** PARCIAL: edición atómica implementada; retorno por anticipo insuficiente e integración con fabricación pendientes.
 
 ## RN-08 — Exclusividad de reservas e historial de inventario
 
@@ -154,13 +153,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** Las unidades reservadas para un pedido no están disponibles para otros clientes. Se conserva historial de reserva, liberación y salida; las unidades reutilizables vuelven al stock al cancelar.
 - **Validación en backend:** Verificar disponibilidad por producto y sucursal dentro de una transacción con bloqueo de filas o actualización condicional. Evitar cantidades negativas, doble reserva, doble liberación y doble salida.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200/201 con reserva o movimiento; 409 si stock insuficiente o movimiento duplicado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación de la validación (archivo, servicio y función):** inventory.adjust_order_reservations coordinado por orders.create_order/update_order, bloqueos estables y delta del historial RESERVE/RELEASE por detalle.
+- **Endpoint (método y ruta):** POST/PUT /api/orders; sin endpoint de reserva independiente ni salidas comerciales.
+- **Respuesta de API prevista:** 200/201 comprobados; 409 por stock insuficiente. Repetir PUT idéntico no agrega movimientos; un error revierte toda la operación.
 - **Pruebas previstas:** Dos solicitudes simultáneas por última unidad: solo una prospera; cancelar libera una vez; entregar no descuenta dos veces.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** test_orders.py y test_orders_concurrency.py: reservas, delta, retiro, sucursal, rollback y concurrencia aprobados. Cancelación/entrega pendientes; evidencia SPEC-007.
+- **Issue real / PR:** HU-41 #41/HU-44 #44 en SPEC-007 local; HU-53/HU-54/HU-69 posteriores.
+- **Estado:** PARCIAL: reservas/liberaciones por edición implementadas; salidas, cancelaciones y pérdidas reservadas pendientes.
 
 ## RN-09 — Gestión de productos defectuosos y pérdidas
 
@@ -203,14 +202,14 @@ Esta regla no se considera completada.
 - **Historias vigentes:** HU-32, HU-33, HU-37, HU-41, HU-44, HU-46, HU-76, HU-78.
 - **Backend responsable:** Flask.
 - **Regla:** Los pedidos de lentes graduados requieren una prescripción interna o externa válida del mismo paciente. Productos sin graduación no la requieren. Las especificaciones utilizadas en fabricación no cambian retroactivamente.
-- **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Los 17 campos del registro están aprobados en SPEC-006; los pedidos y fabricación siguen pendientes. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
-- **Ubicación de la validación (archivo, servicio y función):** backend-flask/app/services/prescriptions.py, create_prescription y get_prescription_for_customer. El segundo servicio prepara existencia/pertenencia para futuros pedidos; no aplica vencimiento automático.
-- **Endpoint (método y ruta):** POST /api/prescriptions; GET /api/prescriptions y GET /api/prescriptions/{id} para historial y detalle. Sin endpoints de pedidos todavía.
+- **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Los 17 campos están aprobados en SPEC-006 y su asociación a pedidos se implementa en SPEC-007; fabricación sigue pendiente. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
+- **Ubicación de la validación (archivo, servicio y función):** prescriptions.create_prescription/get_prescription_for_customer; orders._prepare reutiliza pertenencia y necesidad por cada detalle activo al registrar y editar, sin vencimiento automático.
+- **Endpoint (método y ruta):** Rutas clínicas existentes; POST/PUT /api/orders y POST /api/orders/quote validan prescripciones. GET /api/orders/customer-prescriptions proyecta solo referencias con permisos comerciales.
 - **Respuesta de API prevista:** 201 al registrar receta/pedido válido; 422 si falta receta o no corresponde al paciente; 403 si operación clínica no autorizada. Respuestas reales del incremento: 201 al registrar, 400 por campos inválidos, 401/403 por autenticación/permisos y 404 por referencias inexistentes; la pertenencia ajena lanza BusinessRuleError (422) desde el servicio preparado.
 - **Pruebas previstas:** Graduado sin receta rechazado; receta de otro paciente rechazada; receta interna/externa válida aceptada; accesorio sin receta aceptado; corrección no altera fabricación iniciada.
 - **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_prescriptions.py, test_rn12_customer_membership_no_expiry_and_missing_prescription y casos de registro, historial y permisos; backend-django/tests/test_prescriptions.py y tests/integration/test_shared_token.py. Suites completas aprobadas en SPEC-006: 420 Flask, 97 Django, 96 React y 4 integración; evidencia en docs/verification/SPEC-006.md.
-- **Issue real / PR:** HU-32 #32, HU-33 #33 y HU-37 #37, consultadas mediante GitHub CLI; rama local feature/prescription-management sin PR, dependiente del PR #83 de inventario hacia main.
-- **Estado:** **PARCIAL**: registro interno/externo y verificación reutilizable de pertenencia probados. Falta exigir y asociar prescripciones en pedidos/fabricación (HU-41 y posteriores) y comprobar su conservación en esos flujos. Ver docs/rules/RN-12.md.
+- **Issue real / PR:** HU-32 #32/HU-33 #33/HU-37 #37 en PR #84 hacia main; HU-41 #41/HU-44 #44 en SPEC-007 local, sin PR.
+- **Estado:** PARCIAL: registro, pertenencia y asociación histórica a pedidos probados en test_orders.py/test_shared_token.py. Fabricación y flujos posteriores pendientes. Ver docs/rules/orders-and-discounts.md.
 
 ## RN-13 — Reprocesamiento por error de laboratorio sin costo adicional
 
@@ -260,10 +259,9 @@ Esta regla no se considera completada.
 ## Decisiones pendientes de confirmar
 
 - ENT-03: confirmar con propietarios el flujo de revisión de solicitudes web y reutilización de graduaciones; verificar evidencia y consentimiento.
-- RN-03: límite de recepción para ventas iguales o superiores a Bs 1.000; hasta confirmación, propuesta conservadora de intervención administrativa.
 - RN-04/RN-05: si los QR pendientes cuentan provisionalmente para anticipo y si pueden habilitar entrega. Propuesta: contar provisionalmente para confirmar, exigir verificación para entregar. Si un QR se rechaza después de fabricar, registrar alerta sin revertir automáticamente la fabricación; confirmar tratamiento con propietario.
 - RN-06: tratamiento comercial si los costos comprometidos superan el anticipo; no se presume cobro adicional.
-- RN-12: los 17 campos del registro están aprobados en SPEC-006; falta integrar pedidos/fabricación y validar el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
+- RN-12: los 17 campos están aprobados en SPEC-006 e integrados con pedidos en SPEC-007; falta fabricación y validar el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
 - RN-16: criterio temporal para ingresos, costos, cancelaciones y devoluciones; distinguir utilidad comercial de flujo de caja.
 - RN-17: procedimiento de registro de efectivo inicial y coordinación de movimientos posteriores al cierre.
 - Contratos de API, modelo de datos, propiedad detallada de tablas, implementación, pruebas y referencias exactas de entrevistas. La distribución de dominios está aprobada (opción D).
@@ -282,7 +280,8 @@ Esta regla no se considera completada.
 |---|---:|
 | Reglas vigentes especificadas | 13 |
 | Reglas fuera de alcance | 4 |
-| Implementación comprobada | 0 |
-| Pruebas automatizadas comprobadas | 0 |
+| Reglas completas en el alcance comercial actual de SPEC-007 (RN-02/RN-03) | 2 |
+| Reglas parciales verificadas en SPEC-007 (RN-04/RN-07/RN-08/RN-12) | 4 |
+| Pruebas automatizadas aprobadas en suites completas de SPEC-007 | 703 |
 
 Actualizar este archivo junto con cada PR funcional y completar la matriz entrevista → HU → regla/rol → issue → endpoint → prueba. No marcar una regla como implementada hasta verificar su comportamiento y su prueba.

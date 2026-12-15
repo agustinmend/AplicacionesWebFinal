@@ -8,12 +8,13 @@ y productos, precios y políticas de
 [SPEC-003, HU-05/09/10](docs/specs/SPEC-003-products-pricing-policies.md), además de
 promociones de [SPEC-004, HU-11](docs/specs/SPEC-004-promotion-management.md) e
 inventario de [SPEC-005, HU-24/28/30](docs/specs/SPEC-005-inventory-management.md) y
-graduaciones de [SPEC-006, HU-32/33/37](docs/specs/SPEC-006-prescription-management.md).
+graduaciones de [SPEC-006, HU-32/33/37](docs/specs/SPEC-006-prescription-management.md)
+y pedidos/descuentos de [SPEC-007, HU-17/41/42/44](docs/specs/SPEC-007-orders-and-discounts.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
-`commercial_policies`, `promotions`, `branches`, `inventory` e
-`inventory_movements` y `prescriptions`. La gestión de clientes permite registrar,
+`commercial_policies`, `promotions`, `branches`, `inventory`,
+`inventory_movements`, `prescriptions`, `orders` y `order_items`. La gestión de clientes permite registrar,
 consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
 La configuración externa de roles/permisos y las comprobaciones con cuentas
 reales de Auth0 siguen siendo manuales.
@@ -789,7 +790,8 @@ order_items ni se implementó HU-69, proveedores, transferencias o CRUD de sucur
 ## Graduaciones — HU-32, HU-33 y HU-37
 
 Rama local `feature/prescription-management`, desde 84783ad de SPEC-005, porque
-el PR #83 sigue sin integrar. Esta rama no tiene push ni PR. Orden de integración:
+el PR #83 sigue sin integrar. Se publicó su [PR #84 hacia main](https://github.com/agustinmend/AplicacionesWebFinal/pull/84),
+en borrador, sin aprobación ni merge. Orden de integración:
 SPEC-001 (#79), SPEC-002 (#80), SPEC-003 (#81), SPEC-004 (#82), SPEC-005 (#83) y
 después SPEC-006; todos con destino main.
 
@@ -825,3 +827,63 @@ manual completa móvil/teclado y benchmark de 100.000 prescripciones están pend
 - [Preparación de RN-12](docs/rules/RN-12.md).
 - [Matriz HU-32/HU-33/HU-37](docs/traceability/HU-32-HU-33-HU-37.md).
 - [Archivos, comandos y resultados reales](docs/verification/SPEC-006.md).
+
+## Pedidos y descuentos — HU-17, HU-41, HU-42 y HU-44
+
+Rama local `feature/orders-and-discounts`, desde 5c21408 de SPEC-006, todavía sin
+integrar. No se hizo push ni PR de esta rama. Orden: SPEC-001 #79 → SPEC-002 #80 →
+SPEC-003 #81 → SPEC-004 #82 → SPEC-005 #83 → SPEC-006 #84 → SPEC-007; todos a main.
+
+La página [Pedidos](http://localhost:5173/pedidos) reúne listado, detalle, creación,
+edición y cotización con el mismo formulario. Se reutilizan clientes, catálogo,
+disponibilidad por sucursal y promociones vigentes mediante consultas paginadas.
+La referencia de prescripción comercial expone solo id, fecha y origen, sin
+mediciones clínicas. El backend vuelve a validar pertenencia y stock al guardar.
+
+Django aplica 0010_create_orders_and_items: orders (16 campos), order_items
+(7 campos) y order_item_id nullable en inventory_movements. Flask reutiliza las
+tablas. No hay payments ni transiciones de pago, fabricación, entrega o cancelación.
+
+Precios/costos por detalle, descuento y porcentaje de anticipo son históricos.
+DIRECT/CUSTOM, estado REGISTERED, origen IN_STORE, usuario, subtotal, total y
+anticipo se determinan desde el backend. NONE, PROMOTION y NEGOTIATED no se
+combinan. La promoción usa el cálculo existente; los límites de negociación
+proceden de las políticas comerciales. No se cambiaron credenciales ni dependencias.
+
+| Operación | Permisos |
+|---|---|
+| Listado y detalle | read:orders |
+| Registro / edición | create:orders / update:orders |
+| Cotizar creación / edición con order_id | create:orders / update:orders |
+| Selector limitado de prescripciones | create:orders o update:orders |
+| Aplicar promociones o negociar dentro de límites | apply:discounts adicional |
+| Negociar fuera de límites | apply:special-discounts adicional |
+| Ver costos internos | read:costs |
+
+Mantener manualmente en Auth0 los permisos de catálogos read:customers,
+read:products, read:inventory y, para seleccionar promociones, read:promotions.
+Renovar el token tras cambiar asignaciones. Los permisos comerciales no abren
+las rutas clínicas protegidas por read:prescriptions. No se modificó Auth0.
+
+Pedido, detalles, descuentos, reservas y movimientos se guardan en una transacción.
+Se bloquean pedido, productos e inventarios en orden estable. La edición ajusta
+solo diferencias, libera lo retirado y conserva detalles en cero. Un fallo revierte
+todos los cambios y una edición repetida no duplica movimientos.
+
+Resultados reales: **477 Flask + 108 Django + 111 React + 7 integración = 703
+pruebas aprobadas**. Cuatro servicios healthy; migraciones coherentes y build
+correcto, con el aviso previo de bundle mayor a 500 kB. Las pruebas verifican
+concurrencia PostgreSQL, rollback tras flush, históricos, límites, privacidad,
+cotización y compatibilidad del selector de productos con inventario.
+
+HU-17 y HU-41 tienen cubiertos sus criterios de este incremento. HU-42 y HU-44
+siguen parciales por pagos/saldo, suficiencia real de anticipo y otros flujos
+posteriores. RN-04, RN-07, RN-08 y RN-12 permanecen parciales. Cuentas Auth0 reales,
+revisión manual móvil/teclado y benchmark con 100.000 registros siguen pendientes.
+
+- [Contrato API](docs/api/orders.md).
+- [Tablas y migración](docs/models/orders.md).
+- [Reglas y transacciones](docs/rules/orders-and-discounts.md).
+- [Estados y transiciones pendientes](docs/states/orders.md).
+- [Criterios por HU](docs/traceability/HU-17-HU-41-HU-42-HU-44.md).
+- [Archivos, commits, comandos y evidencia](docs/verification/SPEC-007.md).
