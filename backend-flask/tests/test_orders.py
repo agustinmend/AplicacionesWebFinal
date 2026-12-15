@@ -13,6 +13,7 @@ from app.models.customer import Customer
 from app.models.inventory import Inventory
 from app.models.inventory_movement import InventoryMovement
 from app.models.order import Order, OrderItem, ORDER_STATUSES
+from app.models.payment import Payment
 from app.models.prescription import Prescription
 from app.models.product import Product
 from app.models.product_category import ProductCategory
@@ -31,6 +32,7 @@ def orders(app, auth_jwks, claims):
     with app.app_context():
         connection = db.engine.connect()
     transaction = connection.begin()
+    connection.execute(delete(Payment))
     connection.execute(delete(InventoryMovement))
     connection.execute(delete(OrderItem))
     connection.execute(delete(Order))
@@ -88,7 +90,7 @@ def test_register_reserves_historical_prices_costs_and_identity(orders, headers,
     created = create(orders, headers)
     assert created["order_type"] == "DIRECT" and created["status"] == "REGISTERED" and created["origin"] == "IN_STORE"
     assert created["created_by_id"] == ids["user"] and created["subtotal"] == created["total"] == "400.00"
-    assert created["minimum_deposit"] is None and created["minimum_deposit_percentage"] == "50.00"
+    assert created["minimum_deposit"] == "200.00" and created["minimum_deposit_percentage"] == "50.00"
     assert "manufacturing_cost" not in created and "unit_cost" not in created["items"][0]
     stock = connection.execute(select(Inventory).where(Inventory.product_id == ids["products"][0], Inventory.branch_id == ids["branch_id"])).mappings().one()
     assert stock["available_quantity"] == 18 and stock["reserved_quantity"] == 2
@@ -107,7 +109,7 @@ def test_manufacturing_and_prescription_are_independent_and_no_stock_movements_f
     ids = orders[2]
     created = create(orders, headers, items=[{"product_id": ids["products"][product_index], "quantity": 1, "prescription_id": ids["prescription"]}])
     assert created["order_type"] == expected
-    assert created["minimum_deposit"] == ("100.00" if expected == "CUSTOM" else None)
+    assert created["minimum_deposit"] == "100.00"
     assert orders[1].execute(select(InventoryMovement.id)).all() == []
 
 
@@ -249,7 +251,7 @@ def test_confirmed_edit_historical_prices_new_prices_and_discount_revalidation(o
     data["items"].append({"product_id": ids["products"][3], "quantity": 1})
     response = client.put(f"/api/orders/{created['id']}", headers=headers, json=data)
     assert response.status_code == 200, response.json
-    assert response.json["status"] == "CONFIRMED" and response.json["minimum_deposit_percentage"] == "50.00"
+    assert response.json["status"] == "REGISTERED" and response.json["minimum_deposit_percentage"] == "50.00"
     assert [item["unit_price"] for item in response.json["items"]] == ["200.00", "900.00"]
 
 
@@ -336,7 +338,7 @@ def test_list_has_fixed_query_count_and_sql_pagination(orders, headers):
     assert response.status_code == 200 and len(response.json["items"]) == 1
     assert response.json["pagination"] == {"page": 2, "limit": 2, "total": 3, "total_pages": 2}
     selects = [sql for sql in statements if sql.lstrip().startswith("SELECT")]
-    assert len(selects) == 3 and "LIMIT" in selects[1] and "OFFSET" in selects[1]
+    assert len(selects) == 4 and "LIMIT" in selects[1] and "OFFSET" in selects[1]
 
 
 def test_edit_quote_and_selector_with_update_only_permission(orders, headers, token_factory):

@@ -189,8 +189,10 @@ def order_summary_to_dict(order, include_costs=False):
         "created_at": order.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
         "delivered_at": order.delivered_at.isoformat() if order.delivered_at else None,
         "subtotal": format(subtotal, ".2f"), "total": format(total, ".2f"),
-        "minimum_deposit": format(minimum_deposit, ".2f") if order.order_type == "CUSTOM" else None,
+        "minimum_deposit": format(minimum_deposit, ".2f"),
     }
+    for field in ("paid_amount", "refunded_amount", "net_paid_amount", "pending_amount", "paid_percentage"):
+        result[field] = format(order.finances[field], ".2f")
     if include_costs:
         result["manufacturing_cost"] = format(order.manufacturing_cost, ".2f")
     return result
@@ -218,4 +220,15 @@ def order_page_to_dict(items, total, page, limit, include_costs=False):
 
 def customer_prescription_page_to_dict(items, total, page, limit):
     return {"items": [{"id": item.id, "prescribed_at": item.prescribed_at.isoformat(), "origin": item.origin} for item in items],
+            "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
+
+
+def payment_to_dict(payment):
+    return {"id": payment.id, "order_id": payment.order_id, "transaction_type": payment.transaction_type,
+            "payment_method": payment.payment_method, "amount": format(payment.amount, ".2f"),
+            "created_at": payment.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")}
+
+
+def payment_page_to_dict(order, items, total, page, limit, include_costs=False):
+    return {"order": order_summary_to_dict(order, include_costs), "items": [payment_to_dict(item) for item in items],
             "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
