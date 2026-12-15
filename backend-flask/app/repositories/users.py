@@ -4,6 +4,10 @@ from app.extensions import db
 from app.models.user import User
 
 
+def get_user(user_id):
+    return db.session.get(User, user_id)
+
+
 def find_user_id(auth0_sub):
     return db.session.query(User.id).filter_by(auth0_sub=auth0_sub).scalar()
 
