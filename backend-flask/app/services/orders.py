@@ -5,6 +5,7 @@ from ..extensions import db
 from ..models.order import Order, OrderItem, ORDER_ORIGINS, ORDER_STATUSES, ORDER_TYPES
 from ..repositories import branches as branch_repository
 from ..repositories import orders as order_repository
+from ..repositories import inventory_movements as movement_repository
 from ..repositories import payments as payment_repository
 from ..repositories import prescriptions as prescription_repository
 from ..repositories import products as product_repository
@@ -41,6 +42,8 @@ def get_order(order_id, lock=False):
     order = order_repository.get_order(order_id, lock=lock)
     if order is None:
         raise NotFoundError("Pedido no encontrado.")
+    if not lock:
+        load_order_stock_balances(order)
     return load_order_finances(order)
 
 
@@ -52,6 +55,14 @@ def ensure_editable(order):
 def load_order_finances(order):
     totals = payment_repository.get_totals([order.id]).get(order.id, (Decimal("0.00"), Decimal("0.00")))
     order.finances = financial_amounts(order, *totals)
+    return order
+
+
+def load_order_stock_balances(order):
+    order.stock_balances = {item.id: {"reserved_quantity": 0, "consumed_quantity": 0} for item in order.items}
+    for item_id, _, _, reserved, consumed in movement_repository.get_order_stock_balances(order.id):
+        order.stock_balances[item_id]["reserved_quantity"] += reserved
+        order.stock_balances[item_id]["consumed_quantity"] += consumed
     return order
 
 
@@ -71,6 +82,7 @@ def create_order(data, user_id, authority):
         db.session.flush()
         inventory.adjust_order_reservations(order, products, user_id)
         db.session.flush()
+        load_order_stock_balances(order)
     return order
 
 
@@ -94,6 +106,7 @@ def update_order(order_id, data, user_id, authority):
         db.session.flush()
         order.finances = draft.finances
         update_confirmation(order, order.finances)
+        load_order_stock_balances(order)
     return order
 
 

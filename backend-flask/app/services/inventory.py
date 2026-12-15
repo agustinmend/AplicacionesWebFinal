@@ -168,6 +168,59 @@ def check_order_availability(order, products):
             raise ConflictError("La cantidad supera las existencias disponibles.")
 
 
+def lock_order_stock(order):
+    products = {product_id: product_repository.get_product_for_inventory(product_id) for product_id in sorted({item.product_id for item in order.items})}
+    balances = movement_repository.get_order_stock_balances(order.id)
+    active = {item.id: item for item in order.items if item.quantity > 0}
+    keys = {(item.product_id, order.branch_id) for item in active.values() if products[item.product_id].tracks_stock}
+    keys.update((product_id, branch_id) for _, product_id, branch_id, reserved, consumed in balances if reserved or consumed)
+    stocks = {key: inventory_repository.lock_inventory(*key) for key in sorted(keys)}
+    result = {item.id: {"item": item, "stock": stocks.get((item.product_id, order.branch_id)), "reserved": 0, "consumed": 0} for item in active.values()}
+    for item_id, product_id, branch_id, reserved, consumed in balances:
+        if not reserved and not consumed:
+            continue
+        if item_id not in active or active[item_id].product_id != product_id or branch_id != order.branch_id or reserved < 0 or consumed < 0:
+            raise ConflictError("Los movimientos no corresponden a las reservas del pedido.")
+        result[item_id]["reserved"] += reserved
+        result[item_id]["consumed"] += consumed
+    required = {}
+    for item_id, state in result.items():
+        item = state["item"]
+        if products[item.product_id].tracks_stock:
+            if state["reserved"] + state["consumed"] != item.quantity or state["stock"] is None:
+                raise ConflictError("Las reservas propias del detalle no coinciden con su cantidad.")
+            key = (item.product_id, order.branch_id)
+            required[key] = required.get(key, 0) + state["reserved"]
+        elif state["reserved"] or state["consumed"]:
+            raise ConflictError("El control de stock cambió y no coincide con los movimientos históricos.")
+    for key, reserved in required.items():
+        if stocks[key].reserved_quantity < reserved:
+            raise ConflictError("El inventario no conserva todas las reservas del pedido.")
+    return result
+
+
+def consume_order_stock(consumptions, states, user_id):
+    if not isinstance(consumptions, list):
+        raise ValidationError("Indica explícitamente los materiales consumidos.", {"consumptions": "Envía una lista de detalles y cantidades; puede estar vacía."})
+    selected = {}
+    for row in consumptions:
+        if not isinstance(row, dict) or set(row) != {"order_item_id", "quantity"}:
+            raise ValidationError("Cada consumo requiere únicamente order_item_id y quantity.")
+        item_id = parse_id(row["order_item_id"], "order_item_id")
+        if item_id in selected or item_id not in states:
+            raise BusinessRuleError("El detalle está repetido o no pertenece al pedido activo.")
+        quantity = inventory_rules.quantity(row["quantity"], "quantity", minimum=1)
+        if states[item_id]["stock"] is None or quantity > states[item_id]["reserved"]:
+            raise ConflictError("El consumo supera las unidades reservadas para ese detalle.")
+        selected[item_id] = quantity
+    for item_id, quantity in selected.items():
+        state = states[item_id]
+        state["stock"].reserved_quantity -= quantity
+        state["reserved"] -= quantity
+        state["consumed"] += quantity
+        movement_repository.add_movement(state["stock"], "EXIT", quantity, state["item"].unit_cost, None, user_id, datetime.now(timezone.utc), order_item_id=item_id, from_reserved=True)
+
+
 def _validate_references(product_id, branch_id, user_id=None):
     product = product_repository.get_product_for_inventory(product_id)
     if product is None:

@@ -187,7 +187,7 @@ def order_summary_to_dict(order, include_costs=False):
         "minimum_deposit_percentage": format(order.minimum_deposit_percentage, ".2f"),
         "estimated_delivery_date": order.estimated_delivery_date.isoformat() if order.estimated_delivery_date else None,
         "created_at": order.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "delivered_at": order.delivered_at.isoformat() if order.delivered_at else None,
+        "delivered_at": order.delivered_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z") if order.delivered_at else None,
         "subtotal": format(subtotal, ".2f"), "total": format(total, ".2f"),
         "minimum_deposit": format(minimum_deposit, ".2f"),
     }
@@ -205,10 +205,12 @@ def order_to_dict(order, include_costs=False):
     for item in order.items:
         row = {"id": item.id, "product_id": item.product_id, "product_name": item.product.name, "quantity": item.quantity,
                "prescription_id": item.prescription_id, "unit_price": format(item.unit_price, ".2f"),
-               "requires_prescription": item.product.requires_prescription,
+               "requires_prescription": item.product.requires_prescription, "tracks_stock": item.product.tracks_stock,
                "line_total": format(item.quantity * item.unit_price, ".2f")}
         if include_costs:
             row["unit_cost"] = format(item.unit_cost, ".2f")
+        if hasattr(order, "stock_balances"):
+            row.update(order.stock_balances[item.id])
         result["items"].append(row)
     return result
 
