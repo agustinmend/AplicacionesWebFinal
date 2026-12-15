@@ -4,10 +4,10 @@ import { useSession } from '../auth/SessionProvider'
 import Button from './Button'
 import Pagination from './Pagination'
 
-export default function ProductPicker({ value, onChange, initialProduct, disabled = false }) {
+export default function ProductPicker({ value, onChange, initialProduct, disabled = false, onlyTracked = true, branchId = '' }) {
   const { getAccessToken } = useSession()
   const [search, setSearch] = useState('')
-  const [query, setQuery] = useState({ search: '', page: 1, limit: 20, tracks_stock: 'true' })
+  const [query, setQuery] = useState({ search: '', page: 1, limit: 20, tracks_stock: onlyTracked ? 'true' : '', is_active: 'true' })
   const [selected, setSelected] = useState(initialProduct || null)
   const [result, setResult] = useState({ status: 'loading', items: [], pagination: null, error: '' })
   const [attempt, setAttempt] = useState(0)
@@ -24,7 +24,7 @@ export default function ProductPicker({ value, onChange, initialProduct, disable
       try {
         const token = await getAccessToken()
         if (controller.signal.aborted) return
-        const data = await flaskApi.getProducts(query, token, controller.signal)
+        const data = await flaskApi.getProducts({ ...query, ...(branchId ? { branch_id: branchId } : {}) }, token, controller.signal)
         if (!controller.signal.aborted) setResult({ ...data, status: 'success', error: '' })
       } catch (error) {
         if (!controller.signal.aborted) setResult(previous => ({ ...previous, status: 'error', error: error.message }))
@@ -32,7 +32,7 @@ export default function ProductPicker({ value, onChange, initialProduct, disable
     }
     load()
     return () => controller.abort()
-  }, [query, search, attempt, getAccessToken])
+  }, [query, search, attempt, getAccessToken, branchId])
 
   const options = selected && !result.items.some(product => product.id === selected.id) ? [selected, ...result.items] : result.items
   return <section aria-label="Selección de producto">
@@ -43,8 +43,8 @@ export default function ProductPicker({ value, onChange, initialProduct, disable
       <select className="management-form__input" disabled={disabled} value={value} onChange={event => {
         const id = event.target.value
         setSelected(options.find(product => String(product.id) === id) || null)
-        onChange(id)
-      }}><option value="">Selecciona un producto</option>{options.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}</select>
+        onChange(id, options.find(product => String(product.id) === id) || null)
+      }}><option value="">Selecciona un producto</option>{options.map(product => <option key={product.id} value={product.id}>{product.name}{branchId && product.availability ? ` · Disponible: ${product.availability.available_quantity ?? 'No aplica'}` : ''}</option>)}</select>
     </label>
     {result.status === 'loading' && <p role="status">Buscando productos…</p>}
     {result.status === 'error' && <div className="management-form__error" role="alert">{result.error} <Button disabled={disabled} onClick={() => setAttempt(previous => previous + 1)}>Reintentar productos</Button></div>}
