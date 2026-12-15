@@ -7,12 +7,13 @@ la gestión de clientes de [SPEC-002, HU-01](docs/specs/SPEC-002-customer-manage
 y productos, precios y políticas de
 [SPEC-003, HU-05/09/10](docs/specs/SPEC-003-products-pricing-policies.md), además de
 promociones de [SPEC-004, HU-11](docs/specs/SPEC-004-promotion-management.md) e
-inventario de [SPEC-005, HU-24/28/30](docs/specs/SPEC-005-inventory-management.md).
+inventario de [SPEC-005, HU-24/28/30](docs/specs/SPEC-005-inventory-management.md) y
+graduaciones de [SPEC-006, HU-32/33/37](docs/specs/SPEC-006-prescription-management.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
 `commercial_policies`, `promotions`, `branches`, `inventory` e
-`inventory_movements`. La gestión de clientes permite registrar,
+`inventory_movements` y `prescriptions`. La gestión de clientes permite registrar,
 consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
 La configuración externa de roles/permisos y las comprobaciones con cuentas
 reales de Auth0 siguen siendo manuales.
@@ -728,7 +729,8 @@ pendientes; no se presentan como verificados.
 
 Rama local `feature/inventory-management`, basada en el commit validado 38badd8
 de SPEC-004 porque el PR #82 aún no está integrado. La dependencia está registrada
-en el informe. Esta rama no tiene push ni PR; main permanece sin cambios.
+en el informe. Se publicó su [PR #83 hacia main](https://github.com/agustinmend/AplicacionesWebFinal/pull/83),
+en borrador, sin aprobación ni merge automático. main permanece sin cambios.
 
 Django aplica 0007_create_inventory y 0008_demo_branch. Se crean solo branches,
 inventory e inventory_movements dentro de content. La sucursal inicial se llama
@@ -783,3 +785,43 @@ order_items ni se implementó HU-69, proveedores, transferencias o CRUD de sucur
 - [RN-09, RN-10 y transacciones](docs/rules/RN-09-RN-10.md).
 - [Criterios por HU y SPEC](docs/traceability/HU-24-HU-28-HU-30.md).
 - [Archivos, comandos, pruebas y pendientes](docs/verification/SPEC-005.md).
+
+## Graduaciones — HU-32, HU-33 y HU-37
+
+Rama local `feature/prescription-management`, desde 84783ad de SPEC-005, porque
+el PR #83 sigue sin integrar. Esta rama no tiene push ni PR. Orden de integración:
+SPEC-001 (#79), SPEC-002 (#80), SPEC-003 (#81), SPEC-004 (#82), SPEC-005 (#83) y
+después SPEC-006; todos con destino main.
+
+La página [Graduaciones](http://localhost:5173/graduaciones) permite consultar
+historial y detalle y registrar medidas internas o externas con un solo formulario.
+Django crea únicamente content.prescriptions con los 17 campos aprobados mediante
+0009_create_prescriptions. Flask reutiliza la tabla y conserva cada registro
+anterior. Los decimales se validan sin redondeo silencioso; vacío es NULL y cero
+se conserva. Las fechas son DATE sin conversión de zona horaria.
+
+GET /api/prescriptions y GET /api/prescriptions/{id} requieren read:prescriptions;
+POST requiere create:prescriptions. El responsable se obtiene del Access Token
+validado. Los roles no reemplazan a los permisos del decorador. ADMIN y recepción
+sin permisos clínicos no acceden al historial general.
+
+En Auth0 asignar manualmente a los usuarios clínicos los permisos anteriores y
+los existentes read:customers/read:inventory para reutilizar los selectores de
+clientes y sucursales. Renovar el token después de cambiar asignaciones. No se
+modificó el dashboard, el .env, las dependencias ni las credenciales.
+
+Verificación real: **420 Flask + 97 Django + 96 React + 4 integración = 617 pruebas
+aprobadas**. Compose tiene cuatro servicios healthy; migración 0009 aplicada y
+coherente con los modelos; build correcto con aviso de bundle mayor a 500 kB.
+
+RN-12 queda preparada con get_prescription_for_customer: consulta existencia y
+rechaza un cliente distinto, sin caducidad automática. HU-33 y HU-37 permanecen
+parciales hasta integrar pedidos y las medidas usadas en fabricación. El portal
+del cliente no está implementado. La validación con cuentas Auth0 reales, revisión
+manual completa móvil/teclado y benchmark de 100.000 prescripciones están pendientes.
+
+- [Contrato API](docs/api/prescriptions.md).
+- [Modelo de 17 campos e índices](docs/models/prescriptions.md).
+- [Preparación de RN-12](docs/rules/RN-12.md).
+- [Matriz HU-32/HU-33/HU-37](docs/traceability/HU-32-HU-33-HU-37.md).
+- [Archivos, comandos y resultados reales](docs/verification/SPEC-006.md).
