@@ -2,6 +2,7 @@ from datetime import timezone
 
 from ..services.promotion_rules import is_current
 from ..services.inventory_rules import is_low_stock
+from ..services.prescriptions import MEASUREMENT_FIELDS
 
 
 def customer_to_dict(customer):
@@ -150,4 +151,24 @@ def inventory_operation_to_dict(inventory, movements, include_costs=False):
 
 def movement_page_to_dict(items, total, page, limit, include_costs=False):
     return {"items": [movement_to_dict(item, include_costs) for item in items],
+            "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
+
+
+def prescription_to_dict(prescription):
+    result = {
+        "id": prescription.id, "customer_id": prescription.customer_id,
+        "customer_name": prescription.customer.full_name, "customer_phone": prescription.customer.phone,
+        "registered_by_id": prescription.registered_by_id, "registered_by_name": prescription.registered_by.full_name,
+        "branch_id": prescription.branch_id, "branch_name": prescription.branch.name,
+        "origin": prescription.origin, "external_professional": prescription.external_professional,
+        "prescribed_at": prescription.prescribed_at.isoformat(),
+    }
+    for field in MEASUREMENT_FIELDS:
+        value = getattr(prescription, field)
+        result[field] = value if value is None or field.endswith("_axis") else format(value, ".2f")
+    return result
+
+
+def prescription_page_to_dict(items, total, page, limit):
+    return {"items": [prescription_to_dict(item) for item in items],
             "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
