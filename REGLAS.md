@@ -1,12 +1,12 @@
 # REGLAS.md — Reglas de negocio de la óptica
 
 **Fecha de revisión:** 14/12/2026
-**Estado:** especificación funcional con trazabilidad incremental; RN-01 implementada para productos en SPEC-003, integraciones posteriores pendientes.
+**Estado:** trazabilidad incremental; RN-01 implementada para productos y RN-02 para gestión/vigencia/cálculo de promociones, con integraciones posteriores pendientes.
 **Alcance:** 13 reglas de negocio vigentes y 31 HU previstas tras el recorte de alcance. ENT-03 (cliente) realizada; conservar evidencia y consentimiento. Las reglas descartadas mantienen su identificador histórico.
 
 ## Convenciones y trazabilidad
 
-Cada regla contiene identificador, descripción, fuente, HU relacionadas, validación, respuesta de API y pruebas. Lo todavía no implementado o comprobado se marca **FALTA IMPLEMENTAR**. RN-01 incluye evidencia ejecutada para productos; el resto conserva sus propuestas hasta su implementación.
+Cada regla contiene identificador, descripción, fuente, HU relacionadas, validación, respuesta de API y pruebas. Lo todavía no implementado o comprobado se marca **FALTA IMPLEMENTAR**. RN-01 y RN-02 incluyen evidencia parcial ejecutada; el resto conserva sus propuestas hasta su implementación.
 
 Las fuentes ENT-01 (propietario) y ENT-02 (recepcionista) se recuperan de las referencias consignadas en el listado de HU y las aclaraciones de requisitos. Los intervalos reproducidos proceden de ese listado y están pendientes de cotejo con las grabaciones originales. Cuando no existe intervalo disponible se indica el tema, sin inventar minutos. Las decisiones de configuración y los detalles técnicos no se presentan como citas literales de entrevistados.
 
@@ -44,7 +44,7 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 - **Respuesta de API comprobada para productos:** 200 con cost, suggested_price, sale_price, estimated_profit y below_cost; 422 para valores inválidos; 403 sin permisos. El cálculo no persiste cambios. POST/PUT products guarda el precio definitivo y admite pérdidas.
 - **Pruebas previstas:** Costo 100, margen 20% → 120; ganancia fija 30 → 130; manual 90 → advertencia y aceptación; actualización no modifica pedidos históricos.
 - **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_pricing.py, test_rn01_strategy_selection_profit_and_loss y test_consistent_decimal_half_up_rounding; test_products_policies.py verifica permisos, ausencia de escrituras y políticas. React prueba modalidades y pérdida consciente. Suite completa: 320 aprobadas; [evidencia](docs/verification/SPEC-003.md).
-- **Issue real / PR:** [HU-09 #9](https://github.com/agustinmend/AplicacionesWebFinal/issues/9), [HU-10 #10](https://github.com/agustinmend/AplicacionesWebFinal/issues/10); sin PR de SPEC-003. HU-41 pendiente.
+- **Issue real / PR:** [HU-09 #9](https://github.com/agustinmend/AplicacionesWebFinal/issues/9), [HU-10 #10](https://github.com/agustinmend/AplicacionesWebFinal/issues/10); [PR #81](https://github.com/agustinmend/AplicacionesWebFinal/pull/81) en borrador. HU-41 pendiente.
 - **Estado:** **PARCIAL**: cálculo de productos implementado; costos compuestos y conservación histórica por pedido pendientes. [Detalle técnico](docs/rules/RN-01.md).
 
 ## RN-02 — Vigencia y no acumulación de promociones y descuentos
@@ -54,13 +54,13 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 - **Backend responsable:** Flask.
 - **Regla:** Solo se aplica una promoción vigente y activa o un descuento negociado por operación; no se acumulan. Los descuentos históricos se conservan.
 - **Validación en backend:** Validar fechas de inicio/fin, estado activo, valor de descuento y ausencia de otro descuento; recalcular total sin permitir valores negativos.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200/201 con total actualizado; 422 si promoción fuera de vigencia, inactiva o descuento acumulado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación implementada:** backend-flask/app/services/promotions.py valida la gestión; promotion_rules.py centraliza is_current, calculate_discount y calculate_promotion_discount, con estrategias puras. Ausencia de otro descuento e históricos por pedido pendientes.
+- **Endpoints implementados:** GET/POST /api/promotions, GET/PUT /api/promotions/{id}, PATCH /api/promotions/{id}/status. No hay endpoint de aplicación a pedidos.
+- **Respuesta comprobada:** 200/201 para gestión, 400 para datos inválidos, 401/403 para autenticación/permisos; is_current calculado en respuestas. El servicio de descuento rechaza promociones no vigentes con BusinessRuleError; futuro total/422 por acumulación pendiente.
 - **Pruebas previstas:** Promoción vigente aceptada; futura, vencida o inactiva rechazada; segundo descuento rechazado; histórico intacto.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Pruebas ejecutadas:** test_promotion_rules.py verifica límites temporales y cálculo; test_promotions.py verifica gestión y alcance comercial en Flask, modelo en Django y flujos React; test_shared_token.py verifica la tabla compartida. Suites completas: 436 aprobadas; [evidencia](docs/verification/SPEC-004.md).
+- **Issue real / PR:** [HU-11 #11](https://github.com/agustinmend/AplicacionesWebFinal/issues/11), abierto; sin PR de SPEC-004. HU-17/HU-41 pendientes de integración.
+- **Estado:** **PARCIAL**: gestión, vigencia y cálculo implementados; aplicación, no acumulación e históricos de pedidos pendientes. [Detalle](docs/rules/RN-02.md).
 
 ## RN-03 — Límites y autorización de descuentos de recepción
 
