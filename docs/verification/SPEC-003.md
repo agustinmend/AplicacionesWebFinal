@@ -99,7 +99,7 @@ firma real. La integración verifica la misma identidad/token en ambas API,
 sincronización concurrente, customers y escritura de productos/políticas con
 SQLAlchemy seguida de lectura mediante Django ORM.
 
-## Resultados observados
+## Resultados observados en la implementación inicial
 
 | Verificación | Resultado real |
 |---|---|
@@ -214,3 +214,30 @@ M	tests/integration/test_shared_token.py
 R064	frontend/src/pages/CustomersPage.css	frontend/src/styles/ManagementPage.css
 R068	frontend/src/components/CustomerForm.css	frontend/src/styles/ManagementForm.css
 ```
+
+## Revisión de autorización en productos
+
+Se detectó que can_update_prices permitía al servicio comprobar autorización de
+importes. Se eliminó ese parámetro: la API dirige las solicitudes que contienen
+cost o sale_price a una función protegida por requires_auth("update:prices"),
+además del requires_auth("update:products") del endpoint. No se cambió el
+decorador ni su interfaz. Las solicitudes sin importes conservan la edición de
+características y el servicio mantiene los importes omitidos.
+
+can_manage se renombró a only_active para expresar su responsabilidad de filtro.
+No concede operaciones: restringe las filas consultadas según el payload validado.
+include_costs permanece en los serializadores para omitir información interna.
+Se eliminaron PermissionDeniedError y su manejador al quedar sin uso; el 403 de
+autorización procede de AuthError, emitido por el decorador existente.
+
+Archivos: API products/error_handlers, servicios products/errors, pruebas de
+productos, contrato API, README y este informe. Sin cambios de tablas,
+migraciones, frontend o dependencias.
+
+Se reconstruyó Flask mediante `docker compose up --build -d --wait flask` y se
+ejecutó `docker compose exec -T flask pytest -q -p no:cacheprovider`:
+**203 passed en 6.45 s**. Las cuatro pruebas adicionales verifican para cost y
+sale_price que los permisos se comprueban mediante el decorador, tanto con
+permiso como sin él, y que un rechazo conserva el importe almacenado.
+Los resultados anteriores de Django, React e integración se conservan como
+evidencia de la implementación inicial; no se repitieron en esta revisión.

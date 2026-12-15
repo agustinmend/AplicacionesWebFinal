@@ -1,10 +1,12 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import delete, event, select, update
 from sqlalchemy.orm import scoped_session, sessionmaker
 
 from app.extensions import db
+from app.auth import check_permissions
 from app.models.commercial_policy import CommercialPolicy
 from app.models.product import Product
 from app.models.product_category import ProductCategory
@@ -123,6 +125,21 @@ def test_separate_price_and_cost_permissions(catalog, headers, token_factory):
     changed = client.patch(f"/api/products/{identifier}/status", headers=editor, json={"is_active": False})
     assert changed.status_code == 200 and "cost" not in changed.json
     assert client.post("/api/products/calculate-price", headers=blind_writer, json={"cost": "200", "mode": "manual", "value": "150"}).status_code == 403
+
+
+@pytest.mark.parametrize("field", ["cost", "sale_price"])
+@pytest.mark.parametrize("allowed", [False, True])
+def test_price_update_authorization_uses_existing_decorator(catalog, headers, token_factory, field, allowed):
+    client, connection, _ = catalog
+    product = save(catalog, headers)
+    permissions = ["update:products"] + (["update:prices"] if allowed else [])
+    editor = {"Authorization": "Bearer " + token_factory(permissions=permissions)}
+    with patch("app.auth.decorators.check_permissions", wraps=check_permissions) as checks:
+        response = client.put(f"/api/products/{product['id']}", headers=editor, json={field: "180"})
+    assert response.status_code == (200 if allowed else 403)
+    assert [call.args[0] for call in checks.call_args_list] == ["update:products", "update:prices"]
+    stored = connection.execute(select(getattr(Product, field)).where(Product.id == product["id"])).scalar_one()
+    assert stored == Decimal("180" if allowed else product[field])
 
 
 def test_status_and_not_found(catalog, headers):

@@ -8,8 +8,8 @@ from .serializers import price_to_dict, product_page_to_dict, product_to_dict
 products_bp = Blueprint("products", __name__, url_prefix="/api/products")
 
 
-def _can_manage(payload):
-    return "create:products" in payload["permissions"] or "update:products" in payload["permissions"]
+def _only_active(payload):
+    return "create:products" not in payload["permissions"] and "update:products" not in payload["permissions"]
 
 
 @products_bp.get("")
@@ -18,7 +18,7 @@ def list_products(payload):
     products, total, page, limit = product_service.list_products(
         search=request.args.get("search", ""), page=request.args.get("page", "1"), limit=request.args.get("limit", "20"),
         sort_by=request.args.get("sort_by", "name"), sort_order=request.args.get("sort_order", "asc"),
-        category_id=request.args.get("category_id"), is_active=request.args.get("is_active"), can_manage=_can_manage(payload),
+        category_id=request.args.get("category_id"), is_active=request.args.get("is_active"), only_active=_only_active(payload),
     )
     return jsonify(product_page_to_dict(products, total, page, limit, include_costs="read:costs" in payload["permissions"]))
 
@@ -26,7 +26,7 @@ def list_products(payload):
 @products_bp.get("/<int:product_id>")
 @requires_auth("read:products")
 def get_product(product_id, payload):
-    product = product_service.get_product(product_id, can_manage=_can_manage(payload))
+    product = product_service.get_product(product_id, only_active=_only_active(payload))
     return jsonify(product_to_dict(product, include_costs="read:costs" in payload["permissions"]))
 
 
@@ -40,8 +40,17 @@ def create_product(payload):
 @products_bp.put("/<int:product_id>")
 @requires_auth("update:products")
 def update_product(product_id, payload):
-    product = product_service.update_product(product_id, request.get_json(silent=True) or {}, can_update_prices="update:prices" in payload["permissions"])
+    data = request.get_json(silent=True) or {}
+    if isinstance(data, dict) and ("cost" in data or "sale_price" in data):
+        product = _update_product_with_prices(product_id=product_id, data=data)
+    else:
+        product = product_service.update_product(product_id, data)
     return jsonify(product_to_dict(product, include_costs="read:costs" in payload["permissions"]))
+
+
+@requires_auth("update:prices")
+def _update_product_with_prices(product_id, data, payload):
+    return product_service.update_product(product_id, data)
 
 
 @products_bp.patch("/<int:product_id>/status")

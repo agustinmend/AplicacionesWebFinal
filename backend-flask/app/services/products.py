@@ -3,13 +3,13 @@ from decimal import Decimal
 
 from ..repositories import product_categories as category_repository
 from ..repositories import products as product_repository
-from .errors import NotFoundError, PermissionDeniedError, ValidationError
+from .errors import NotFoundError, ValidationError
 from .validation import MONEY_MAX, pagination, parse_decimal, parse_id, search_pattern, valid_image_url
 
 PRODUCT_FIELDS = ("category_id", "name", "description", "brand", "material", "color", "size", "cost", "sale_price", "image_url", "tracks_stock", "requires_prescription", "requires_manufacturing", "is_active")
 
 
-def list_products(search="", page="1", limit="20", sort_by="name", sort_order="asc", category_id=None, is_active=None, can_manage=False):
+def list_products(search="", page="1", limit="20", sort_by="name", sort_order="asc", category_id=None, is_active=None, only_active=True):
     page, limit = pagination(page, limit, sort_by, sort_order, ("name", "sale_price", "updated_at"))
     if category_id not in (None, ""):
         category_id = parse_id(category_id, "category_id")
@@ -18,17 +18,17 @@ def list_products(search="", page="1", limit="20", sort_by="name", sort_order="a
     if is_active not in (None, "", "true", "false"):
         raise ValidationError("Estado inválido.", {"is_active": "Usa true o false."})
     active = None if is_active in (None, "") else is_active == "true"
-    if not can_manage:
+    if only_active:
         active = True
     products, total = product_repository.list_products(search_pattern(search), category_id, active, (page - 1) * limit, limit, sort_by, sort_order)
     return products, total, page, limit
 
 
-def get_product(product_id, can_manage=False):
+def get_product(product_id, only_active=True):
     if product_id < 1 or product_id > 2**63 - 1:
         raise NotFoundError("Producto no encontrado.")
     product = product_repository.get_product(product_id)
-    if product is None or (not product.is_active and not can_manage):
+    if product is None or (only_active and not product.is_active):
         raise NotFoundError("Producto no encontrado.")
     return product
 
@@ -38,10 +38,8 @@ def create_product(data):
     return product_repository.create_product(values)
 
 
-def update_product(product_id, data, can_update_prices=False):
-    if isinstance(data, dict) and not can_update_prices and ("cost" in data or "sale_price" in data):
-        raise PermissionDeniedError("Se requiere update:prices para establecer costos o precios.")
-    product = get_product(product_id, can_manage=True)
+def update_product(product_id, data):
+    product = get_product(product_id, only_active=False)
     values = _validate_product(data, product)
     product.category_id = values["category_id"]
     product.name = values["name"]
@@ -55,9 +53,8 @@ def update_product(product_id, data, can_update_prices=False):
     product.requires_prescription = values["requires_prescription"]
     product.requires_manufacturing = values["requires_manufacturing"]
     product.is_active = values["is_active"]
-    if can_update_prices:
-        product.cost = values["cost"]
-        product.sale_price = values["sale_price"]
+    product.cost = values["cost"]
+    product.sale_price = values["sale_price"]
     product.updated_at = datetime.now(timezone.utc)
     return product_repository.save_product(product)
 
@@ -65,7 +62,7 @@ def update_product(product_id, data, can_update_prices=False):
 def update_status(product_id, data):
     if not isinstance(data, dict) or set(data) != {"is_active"} or not isinstance(data["is_active"], bool):
         raise ValidationError("Envía únicamente el nuevo estado.", {"is_active": "Envía true o false como booleano."})
-    product = get_product(product_id, can_manage=True)
+    product = get_product(product_id, only_active=False)
     product.is_active = data["is_active"]
     product.updated_at = datetime.now(timezone.utc)
     return product_repository.save_product(product)

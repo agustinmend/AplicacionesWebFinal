@@ -633,11 +633,17 @@ predeterminado se obtiene de commercial_policies.get_policy(), disponible para
 los futuros servicios de descuentos/anticipos. El cálculo no persiste cambios;
 editar una política tampoco cambia los precios ya guardados.
 
-Verificación ejecutada mediante los comandos de Pruebas reproducibles:
+Verificación inicial ejecutada mediante los comandos de Pruebas reproducibles:
 **199 Flask + 62 Django + 58 React + 1 integración = 320 pruebas aprobadas**.
 Docker Compose dejó sus cuatro servicios healthy, ambas migraciones están
 aplicadas, check/migrate --check/makemigrations --check --dry-run pasan y Vite
 compila. Persiste el aviso de bundle mayor a 500 kB.
+
+La revisión de autorización de productos mantiene los permisos en requires_auth:
+update:products para editar y update:prices adicional cuando se envían importes.
+El servicio no recibe can_update_prices ni comprueba permisos. El filtro
+only_active reemplaza el nombre ambiguo can_manage y únicamente restringe las
+filas consultadas; include_costs decide qué campos serializar.
 
 Las HU permanecen abiertas: inventario/disponibilidad, uso de activos en nuevas
 ventas, costos compuestos e históricos de pedidos requieren módulos posteriores.

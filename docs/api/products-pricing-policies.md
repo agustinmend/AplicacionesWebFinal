@@ -81,6 +81,10 @@ Campos desconocidos o de solo lectura se rechazan.
 
 Un editor sin `update:prices` puede cambiar características omitiendo los importes.
 Enviar `cost` o `sale_price` sin ese permiso produce 403 y conserva los valores.
+Esta autorización se verifica con `@requires_auth("update:prices")` en la función
+de API para editar importes. El servicio no recibe indicadores de permisos ni
+decide autorizaciones. `only_active` es un filtro de consulta y `include_costs`
+controla la serialización según el payload ya validado.
 PATCH de estado recibe exclusivamente `{"is_active": false}` o true y devuelve
 el producto actualizado; no lo elimina.
 
