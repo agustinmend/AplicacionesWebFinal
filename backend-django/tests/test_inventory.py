@@ -21,7 +21,7 @@ def stock():
 def test_exact_columns_and_demo_catalog():
     expected = {"branches": {"id", "name", "address", "phone"},
                 "inventory": {"id", "product_id", "branch_id", "available_quantity", "reserved_quantity", "defective_quantity", "minimum_stock"},
-                "inventory_movements": {"id", "inventory_id", "movement_type", "from_reserved", "quantity", "unit_cost", "reason", "performed_by_id", "created_at"}}
+                "inventory_movements": {"id", "inventory_id", "order_item_id", "movement_type", "from_reserved", "quantity", "unit_cost", "reason", "performed_by_id", "created_at"}}
     with connection.cursor() as cursor:
         for table, columns in expected.items():
             cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='content' AND table_name=%s", [table])
