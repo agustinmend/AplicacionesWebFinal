@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 from django.db import connection, connections
@@ -8,7 +10,8 @@ from sqlalchemy import URL
 
 from app import create_app
 from app.extensions import db
-from core.models import CommercialPolicy, Customer, Product, ProductCategory, User
+from core.models import CommercialPolicy, Customer, Product, ProductCategory, Promotion, User
+from app.services.promotion_rules import calculate_promotion_discount
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -24,7 +27,7 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies"])
+    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions"])
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})
         second = Client().get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -75,6 +78,25 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
         assert calculation.json["suggested_price"] == "280.00"
         product.refresh_from_db()
         assert product.sale_price == Decimal("150.00")
+
+        moment = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
+        with patch("app.services.promotion_rules.current_time", return_value=moment):
+            created_promotion = client.post("/api/promotions", headers=headers, json={
+                "name": "Promoción compartida", "discount_type": "FIXED", "discount_value": "150",
+                "starts_at": moment.isoformat(), "ends_at": (moment + timedelta(days=1)).isoformat(),
+            })
+            assert created_promotion.status_code == 201
+            promotion = Promotion.objects.get(pk=created_promotion.json["id"])
+            assert promotion.created_by_id == first.json["id"]
+            assert promotion.discount_value == Decimal("150.00")
+            assert calculate_promotion_discount(promotion, Decimal("100"), moment) == Decimal("100.00")
+            updated_promotion = client.put(f"/api/promotions/{promotion.pk}", headers=headers, json={"discount_type": "PERCENTAGE", "discount_value": "10"})
+            assert updated_promotion.status_code == 200
+            promotion.refresh_from_db()
+            assert calculate_promotion_discount(promotion, Decimal("500"), moment) == Decimal("50.00")
+            assert client.patch(f"/api/promotions/{promotion.pk}/status", headers=headers, json={"is_active": False}).status_code == 200
+            promotion.refresh_from_db()
+            assert promotion.is_active is False
 
         def synchronize(index):
             try:
