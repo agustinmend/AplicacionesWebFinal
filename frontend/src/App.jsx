@@ -8,6 +8,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import CustomersPage from './pages/CustomersPage'
 import ProductsPage from './pages/ProductsPage'
 import CommercialPoliciesPage from './pages/CommercialPoliciesPage'
+import PromotionsPage from './pages/PromotionsPage'
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
       <Route path="/clientes" element={<RequireAccess permission="read:customers"><CustomersPage /></RequireAccess>} />
       <Route path="/productos" element={<RequireAccess permission="read:products"><ProductsPage /></RequireAccess>} />
       <Route path="/politicas-comerciales" element={<RequireAccess permission="read:policies"><CommercialPoliciesPage /></RequireAccess>} />
+      <Route path="/promociones" element={<RequireAccess permission="read:promotions"><PromotionsPage /></RequireAccess>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </>
