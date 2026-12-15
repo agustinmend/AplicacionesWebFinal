@@ -29,7 +29,8 @@ def margin(result, revenue):
 
 def filters(branch_id=None, date_from=None, date_to=None, search=""):
     branch_id = parse_id(branch_id, "branch_id") if branch_id not in (None, "") else None
-    if branch_id is not None and branches.get_branch(branch_id) is None:
+    branch = branches.get_branch(branch_id) if branch_id is not None else None
+    if branch_id is not None and branch is None:
         raise NotFoundError("Sucursal no encontrada.")
     start = parse_date(date_from, "date_from") if date_from else None
     end = parse_date(date_to, "date_to") if date_to else None
@@ -39,7 +40,7 @@ def filters(branch_id=None, date_from=None, date_to=None, search=""):
         ends_at = cash.day_start(end + timedelta(days=1)) if end else None
     except OverflowError as error:
         raise ValidationError("Fin de período fuera del rango admitido.") from error
-    return {"branch_id": branch_id, "date_from": start, "date_to": end, "starts_at": cash.day_start(start) if start else None,
+    return {"branch_id": branch_id, "branch_name": branch.name if branch else "Todas las sucursales", "date_from": start, "date_to": end, "starts_at": cash.day_start(start) if start else None,
             "ends_at": ends_at, "search": search.strip()}
 
 
@@ -124,6 +125,9 @@ def inventory_details(page="1", limit="20", sort_by="name", sort_order="asc", **
     page, limit = pagination(page, limit, sort_by, sort_order, ("name", "available_quantity", "reserved_quantity", "defective_quantity", "minimum_stock"))
     selected = inventory_filters(**params)
     items, total = inventory_reports.list_stock(_stock_query(selected), (page - 1) * limit, limit, sort_by, sort_order)
+    for product in items:
+        product.report_branch_id = selected["branch_id"]
+        product.report_branch_name = selected["branch_name"]
     return items, total, page, limit
 
 

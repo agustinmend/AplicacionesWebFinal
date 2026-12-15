@@ -26,6 +26,7 @@ def report_order_to_dict(order):
 
 def inventory_stock_to_dict(product):
     return {"product_id": product.id, "product_name": product.name, "is_active": product.is_active,
+        "branch_id": product.report_branch_id, "branch_name": product.report_branch_name,
         "category_id": product.category_id, "category_name": product.category.name,
         "available_quantity": product.available_quantity, "reserved_quantity": product.reserved_quantity,
         "defective_quantity": product.defective_quantity, "minimum_stock": product.minimum_stock,

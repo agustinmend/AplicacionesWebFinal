@@ -213,3 +213,26 @@ def test_query_count_does_not_grow_per_result(data):
     with CaptureQueriesContext(connection) as queries:
         response = data[0].get("/api/reports/inventory/movements", {"limit": 100}, **data[1])
     assert response.status_code == 200 and len(queries) == 2
+
+
+@pytest.mark.parametrize("available,low", [(4, True), (5, True), (6, False)])
+def test_low_stock_checks_each_selected_branch_in_postgresql(data, available, low):
+    Inventory.objects.filter(product=data[2]["product"], branch=data[2]["branch"]).update(available_quantity=available)
+    response = get(data, "inventory/details", product_id=data[2]["product"].pk)
+    assert response.status_code == 200, response.json()
+    row = response.json()["items"][0]
+    assert row["is_low_stock"] is low and row["branch_id"] == data[2]["branch"].pk
+
+
+def test_refund_potential_is_clamped_per_order_before_aggregation(data):
+    original = data[2]["cancelled"]
+    order = Order.objects.create(customer=original.customer, branch=original.branch, created_by=original.created_by,
+        order_type="CUSTOM", origin="IN_STORE", status="CANCELLED", minimum_deposit_percentage=50, created_at=at())
+    item = OrderItem.objects.create(order=order, product=data[2]["product"], quantity=1, unit_cost=100, unit_price=200)
+    Payment.objects.create(order=order, transaction_type="PAYMENT", payment_method="CASH", amount=20, created_at=at())
+    stock = Inventory.objects.get(product=data[2]["product"], branch=data[2]["branch"])
+    InventoryMovement.objects.create(inventory=stock, order_item=item, movement_type="EXIT", from_reserved=True,
+        quantity=1, unit_cost=100, performed_by=data[2]["user"], created_at=at())
+    cancelled = get(data, "profits").json()["cancelled"]
+    assert cancelled["maximum_refundable"] == "120.00" and cancelled["potential_refund_count"] == 1
+    assert cancelled["result"] == "-10.00"
