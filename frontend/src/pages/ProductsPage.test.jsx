@@ -3,10 +3,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/ApiError'
 import ProductsPage from './ProductsPage'
 
-const mocks = vi.hoisted(() => ({ session: {}, list: vi.fn(), categories: vi.fn(), create: vi.fn(), update: vi.fn(), status: vi.fn(), calculate: vi.fn() }))
+const mocks = vi.hoisted(() => ({ session: {}, list: vi.fn(), categories: vi.fn(), branches: vi.fn(), create: vi.fn(), update: vi.fn(), status: vi.fn(), calculate: vi.fn() }))
 vi.mock('../auth/SessionProvider', () => ({ useSession: () => mocks.session }))
 vi.mock('../api/flask', () => ({ flaskApi: {
   getProducts: (...args) => mocks.list(...args), getCategories: (...args) => mocks.categories(...args),
+  getBranches: (...args) => mocks.branches(...args),
   createProduct: (...args) => mocks.create(...args), updateProduct: (...args) => mocks.update(...args),
   updateProductStatus: (...args) => mocks.status(...args), calculatePrice: (...args) => mocks.calculate(...args),
 } }))
@@ -172,4 +173,17 @@ it('muestra un reemplazo accesible cuando falla la URL de imagen', async () => {
   const image = await screen.findByRole('img', { name: 'Montura clásica' })
   fireEvent.error(image)
   expect(screen.getByRole('img', { name: 'Montura clásica: sin imagen' })).toBeTruthy()
+})
+
+it('recepción consulta disponibilidad por sucursal, cero real y productos sin stock', async () => {
+  mocks.session.permissions = ['read:products', 'read:inventory']
+  mocks.branches.mockResolvedValue([{ id: 1, name: 'Sucursal demo' }])
+  mocks.list.mockImplementation(async query => page([{ ...product, tracks_stock: true, ...(query.branch_id ? { availability: { branch_id: 1, available_quantity: 0 } } : {}) }, { ...product, id: 2, name: 'Servicio', tracks_stock: false }]))
+  render(<ProductsPage />)
+  await screen.findByText('Montura clásica')
+  fireEvent.change(screen.getByLabelText('Sucursal para disponibilidad'), { target: { value: '1' } })
+  await waitFor(() => expect(mocks.list.mock.lastCall[0].branch_id).toBe('1'))
+  expect(await screen.findByText('0')).toBeTruthy()
+  expect(screen.getByText('No aplica')).toBeTruthy()
+  expect(screen.queryByText('200.00')).toBeNull()
 })

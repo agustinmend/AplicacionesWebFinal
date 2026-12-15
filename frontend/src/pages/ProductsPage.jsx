@@ -11,6 +11,11 @@ export default function ProductsPage() {
   const { permissions, getAccessToken } = useSession()
   const canManage = permissions.includes('create:products') || permissions.includes('update:products')
   const canReadCosts = permissions.includes('read:costs')
+  const canReadInventory = permissions.includes('read:inventory')
+  const [branches, setBranches] = useState([])
+  const [branchId, setBranchId] = useState('')
+  const [branchError, setBranchError] = useState('')
+  const [branchAttempt, setBranchAttempt] = useState(0)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState({ search: '', page: 1, limit: 20, sort_by: 'name', sort_order: 'asc', category_id: '', is_active: '' })
   const [attempt, setAttempt] = useState(0)
@@ -21,6 +26,23 @@ export default function ProductsPage() {
   const statusRequest = useRef(null)
 
   useEffect(() => () => statusRequest.current?.abort(), [])
+  useEffect(() => {
+    if (!canReadInventory) return
+    const controller = new AbortController()
+    async function loadBranches() {
+      setBranchError('')
+      try {
+        const token = await getAccessToken()
+        if (controller.signal.aborted) return
+        const data = await flaskApi.getBranches(token, controller.signal)
+        if (!controller.signal.aborted) setBranches(data)
+      } catch (error) {
+        if (!controller.signal.aborted) setBranchError(error.message || 'No se pudo consultar sucursales.')
+      }
+    }
+    loadBranches()
+    return () => controller.abort()
+  }, [canReadInventory, branchAttempt, getAccessToken])
   useEffect(() => {
     const timeout = setTimeout(() => setQuery(previous => previous.search === search.trim() ? previous : { ...previous, search: search.trim(), page: 1 }), 300)
     return () => clearTimeout(timeout)
@@ -35,7 +57,7 @@ export default function ProductsPage() {
         const token = await getAccessToken()
         if (controller.signal.aborted) return
         const [data, categories] = await Promise.all([
-          flaskApi.getProducts(query, token, controller.signal), flaskApi.getCategories(token, controller.signal),
+          flaskApi.getProducts(branchId ? { ...query, branch_id: branchId } : query, token, controller.signal), flaskApi.getCategories(token, controller.signal),
         ])
         if (controller.signal.aborted) return
         const lastPage = Math.max(1, data.pagination.total_pages)
@@ -47,7 +69,7 @@ export default function ProductsPage() {
     }
     load()
     return () => controller.abort()
-  }, [query, attempt, getAccessToken, search])
+  }, [query, attempt, getAccessToken, search, branchId])
 
   function changeQuery(name, value) {
     setQuery(previous => ({ ...previous, [name]: value, page: 1 }))
@@ -91,8 +113,14 @@ export default function ProductsPage() {
       {permissions.includes('create:products') && permissions.includes('update:prices') && <Button disabled={Boolean(form) || result.status !== 'success' || changingStatus} onClick={() => { setForm({ product: null }); setNotice('') }}>Registrar producto</Button>}
     </header>
     {notice && <p className="management-page__notice" role="status">{notice}</p>}
+    {branchError && <div className="management-page__error" role="alert">{branchError} <Button onClick={() => setBranchAttempt(previous => previous + 1)}>Reintentar sucursales</Button></div>}
     {form && <ProductForm key={form.product?.id || 'new'} product={form.product} categories={result.categories} onSave={save} onCancel={() => setForm(null)} />}
     <section className="management-page__filters" aria-label="Filtros de productos">
+      {canReadInventory && <label className="management-page__filter">Sucursal para disponibilidad
+        <select className="management-page__input" value={branchId} onChange={event => { setBranchId(event.target.value); setQuery(previous => ({ ...previous, page: 1 })) }}>
+          <option value="">Selecciona una sucursal</option>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+        </select>
+      </label>}
       <label className="management-page__filter">Buscar por nombre, marca o material
         <input className="management-page__input" type="search" value={search} onChange={event => setSearch(event.target.value)} />
       </label>
@@ -128,11 +156,11 @@ export default function ProductsPage() {
       {result.items.length === 0 ? <p>{query.search || query.category_id || query.is_active ? 'No se encontraron productos con estos filtros.' : 'No hay productos registrados.'}</p>
         : <div className="management-page__table-container"><table className="management-page__table">
           <caption className="management-page__caption">Catálogo de productos</caption>
-          <thead><tr><th scope="col">Imagen</th><th scope="col">Producto</th><th scope="col">Categoría y características</th><th scope="col">Precio (Bs)</th>{canReadCosts && <th scope="col">Costo interno (Bs)</th>}{canManage && <th scope="col">Estado</th>}{permissions.includes('update:products') && <th scope="col">Acciones</th>}</tr></thead>
+          <thead><tr><th scope="col">Imagen</th><th scope="col">Producto</th><th scope="col">Categoría y características</th><th scope="col">Precio (Bs)</th>{canReadInventory && <th scope="col">Disponibilidad</th>}{canReadCosts && <th scope="col">Costo interno (Bs)</th>}{canManage && <th scope="col">Estado</th>}{permissions.includes('update:products') && <th scope="col">Acciones</th>}</tr></thead>
           <tbody>{result.items.map(product => <tr key={product.id}>
             <td><ProductImage url={product.image_url} name={product.name} /></td><td>{product.name}</td>
             <td>{[product.category_name, product.brand, product.material, product.color, product.size].filter(Boolean).join(' · ')}</td>
-            <td>{product.sale_price}</td>{canReadCosts && <td>{product.cost}</td>}{canManage && <td>{product.is_active ? 'Activo' : 'Inactivo'}</td>}
+            <td>{product.sale_price}</td>{canReadInventory && <td>{!product.tracks_stock ? 'No aplica' : product.availability ? product.availability.available_quantity : 'Selecciona una sucursal'}</td>}{canReadCosts && <td>{product.cost}</td>}{canManage && <td>{product.is_active ? 'Activo' : 'Inactivo'}</td>}
             {permissions.includes('update:products') && <td>
               <Button disabled={Boolean(form) || changingStatus} onClick={() => { setForm({ product }); setNotice('') }} aria-label={`Editar ${product.name}`}>Editar</Button>
               <Button disabled={Boolean(form) || changingStatus} onClick={() => changeStatus(product)} aria-label={`${product.is_active ? 'Desactivar' : 'Reactivar'} ${product.name}`}>{product.is_active ? 'Desactivar' : 'Reactivar'}</Button>

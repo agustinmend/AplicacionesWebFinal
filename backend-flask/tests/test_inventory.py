@@ -228,6 +228,39 @@ def test_invalid_queries(stock, headers, path):
     assert stock[0].get(path, headers=headers).status_code == 400
 
 
+@pytest.mark.parametrize("sort_by", ["product_name", "branch_name", "available_quantity", "reserved_quantity", "defective_quantity", "minimum_stock"])
+@pytest.mark.parametrize("sort_order", ["asc", "desc"])
+def test_stable_server_order_and_second_page(stock, headers, sort_by, sort_order):
+    first = entry(stock, headers, quantity=3)["inventory"]
+    second = entry(stock, headers, branch_id=stock[3], quantity=8)["inventory"]
+    ordered = sorted([first, second], key=lambda row: (row[sort_by], row["id"]), reverse=sort_order == "desc")
+    response = stock[0].get(f"/api/inventory?sort_by={sort_by}&sort_order={sort_order}&page=2&limit=1", headers=headers)
+    assert response.json["items"] == [ordered[1]]
+    assert response.json["pagination"] == {"page": 2, "limit": 1, "total": 2, "total_pages": 2}
+
+
+def test_product_list_availability_is_batched_and_low_stock_filter_is_dynamic(stock, headers):
+    client, connection, ids, _ = stock
+    minimum(stock, headers, minimum_stock=5)
+    entry(stock, headers, quantity=5)
+    assert client.get("/api/inventory?low_stock=true", headers=headers).json["pagination"]["total"] == 1
+    entry(stock, headers, quantity=1)
+    assert client.get("/api/inventory?low_stock=true", headers=headers).json["items"] == []
+    statements = []
+
+    def capture(connection, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    event.listen(connection, "before_cursor_execute", capture)
+    try:
+        response = client.get(f"/api/products?search=Montura%20de%20inventario&branch_id={ids['branch_id']}", headers=headers)
+    finally:
+        event.remove(connection, "before_cursor_execute", capture)
+    product = next(item for item in response.json["items"] if item["id"] == ids["product_id"])
+    assert product["availability"]["available_quantity"] == 6
+    assert len([sql for sql in statements if sql.lstrip().startswith("SELECT")]) == 4
+
+
 @pytest.mark.parametrize("method,path,permission", [
     ("get", "/api/branches", "read:inventory"), ("get", "/api/inventory", "read:inventory"), ("get", "/api/inventory/1", "read:inventory"),
     ("get", "/api/inventory/movements", "create:inventory-movements"), ("post", "/api/inventory/entries", "create:inventory-movements"),
