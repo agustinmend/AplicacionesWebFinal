@@ -12,7 +12,8 @@ graduaciones de [SPEC-006, HU-32/33/37](docs/specs/SPEC-006-prescription-managem
 y pedidos/descuentos de [SPEC-007, HU-17/41/42/44](docs/specs/SPEC-007-orders-and-discounts.md),
 con pagos, fabricación y entrega de [SPEC-008, HU-56/46/53](docs/specs/SPEC-008-payments-manufacturing-delivery.md)
 y cancelaciones/reembolsos de [SPEC-009, HU-54/59](docs/specs/SPEC-009-cancellations-refunds.md),
-además de caja en Django de [SPEC-010, HU-61](docs/specs/SPEC-010-cash-management.md).
+además de caja en Django de [SPEC-010, HU-61](docs/specs/SPEC-010-cash-management.md)
+y las tres vistas administrativas de [SPEC-011, HU-68/69/70](docs/specs/SPEC-011-administrative-reports.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
@@ -29,7 +30,7 @@ reales de Auth0 siguen siendo manuales.
 |---|---|---|
 | Frontend | React 19.3.1, Vite 7.3.8, React Router 7.18.7, JavaScript | Presentación y clientes HTTP independientes |
 | Flask | Python 3.12.12, Flask 3.1.3, SQLAlchemy 2.0.48 | Dominio operativo: clientes, productos, inventario, pedidos y pagos |
-| Django | Python 3.12.12, Django 5.2.20 LTS, DRF 3.16.1 | Caja: egresos, movimientos y cierres; todas las migraciones; reportes de utilidad posteriores |
+| Django | Python 3.12.12, Django 5.2.20 LTS, DRF 3.16.1 | Caja y tres reportes administrativos: utilidades, inventario y finanzas; todas las migraciones |
 | PostgreSQL | 16.11 | Base compartida, esquema `content`, volumen persistente |
 | Pruebas | Pytest 9.0.2, pytest-django 4.12.0, Vitest 5.1.2 | Comprobaciones iniciales e integración |
 
@@ -1036,9 +1037,11 @@ SPEC-010 se implementa exclusivamente en **Django REST Framework y Django ORM**.
 Flask mantiene pedidos/pagos/reembolsos y no tiene rutas ni modelos de caja.
 Django consulta las mismas filas PostgreSQL, sin HTTP entre backends ni duplicación.
 
-Rama local `feature/cash-management`, desde f2213d8 de SPEC-009, todavía sin integrar.
+Rama `feature/cash-management`, desde f2213d8 de SPEC-009, todavía sin integrar.
 Orden de integración: #79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 → #87 →
-SPEC-010. Todos los PR hacia main. No se hizo push ni PR de SPEC-010.
+#88. Publicada por autorización posterior mediante el
+[PR #88](https://github.com/agustinmend/AplicacionesWebFinal/pull/88), en borrador
+hacia main, conservando sus 13 commits, sin aprobación, merge ni cierre de issues.
 
 La migración **0012_create_cash_expenses_and_closings** crea solo cash_expenses
 (seis campos) y cash_closings (13 campos), dentro de content. Incluye UNIQUE por
@@ -1105,3 +1108,78 @@ ahora la lectura económica de reembolsos en caja; los reportes de RN-16 siguen 
 - [Arquitectura y responsabilidades](docs/architecture/cash-management.md).
 - [Criterios y trazabilidad de HU-61](docs/traceability/HU-61.md).
 - [Archivos, commits, comandos y evidencia](docs/verification/SPEC-010.md).
+
+## Tres vistas administrativas — HU-68, HU-69 y HU-70
+
+SPEC-011 utiliza Django REST Framework y Django ORM para consultar los datos
+compartidos que registran Flask y el módulo de caja. No añade tablas, campos,
+migraciones, dependencias ni variables de entorno. No guarda reportes calculados.
+
+Rama local `feature/administrative-reports`, desde 19353cc de SPEC-010 sin integrar.
+Dependencias: #79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 → #87 → #88 →
+SPEC-011. Todos los PR hacia main. SPEC-011 no tiene push ni PR.
+
+| Vista | Ruta React | Permiso existente |
+|---|---|---|
+| Utilidades | /reportes/utilidades | read:profits |
+| Inventario administrativo | /reportes/inventario | read:inventory-report |
+| Resumen financiero | /reportes/finanzas | read:financial-report |
+
+Los reportes están en Django /api/reports, con filtros por sucursal/período,
+indicadores globales y detalles paginados en servidor. Usan djangoApi y el mismo
+Access Token. Mantener manualmente los permisos de reportes para las cuentas
+autorizadas en Auth0; no se conceden por permisos operativos ni por roles locales.
+
+Utilidades diferencia operaciones entregadas, canceladas y activas:
+
+```text
+Ingreso neto = PAYMENT − REFUND del pedido completo
+Resultado entregado = ingreso neto − costo histórico de detalles activos − fabricación externa
+Resultado cancelado = ingreso neto − costo histórico EXIT propio desde reservas − fabricación externa
+Margen = resultado / ingreso neto × 100, solo si ingreso neto > 0
+```
+
+Los descuentos se informan sin volver a restarlos de lo cobrado. Los EXIT no duplican
+costos ya incluidos en detalles entregados. Las reservas recuperadas no son pérdida.
+Se muestran costos DEFECT/LOSS y egresos separados; no se fabrica una utilidad contable
+exacta sin clasificación de esos egresos. Se permiten resultados y márgenes negativos.
+
+Entregados usan delivered_at. Cancelados y anticipos activos usan la fecha de registro
+del pedido, claramente identificada: no existe fecha de cancelación ni se infiere de
+otro movimiento. Anticipos no se reconocen como utilidad. El resultado cancelado se
+muestra separado, con el importe todavía potencialmente reembolsable.
+
+Inventario distingue existencias actuales y movimientos históricos. Incluye productos
+que controlan stock, activos o inactivos; un producto sin fila en la sucursal aparece
+en cero sin crear un inventario. El consolidado suma por producto y detecta sucursales
+bajas aunque otras tengan stock. La valoración es referencial con costos actuales,
+sin FIFO/lotes/promedio histórico. Los filtros temporales afectan solo al historial.
+
+Finanzas reutiliza RN-17: pagos/reembolsos por fecha y método, egresos, neto en efectivo,
+neto QR y flujo total. El efectivo inicial no es ingreso. Los cierres conservan valores
+originales, responsable y observaciones; faltantes y sobrantes se muestran separados.
+La búsqueda/tipo del detalle acotan su tabla; los indicadores generales mantienen el
+período/sucursales. No hay formularios operativos ni gráficos decorativos nuevos.
+
+Las sumas de pagos, detalles y consumos utilizan agregaciones independientes o
+subconsultas para evitar multiplicaciones entre relaciones. Los indicadores abarcan
+todos los registros filtrados y no la página actual. La UI ignora respuestas antiguas,
+permite reintentar consultas y limpia información al cerrar sesión.
+
+Resultados finales reales: **587 Flask + 206 Django + 195 React + 24 integración =
+1012 pruebas aprobadas**. React se ejecutó con `--maxWorkers=1` por la intermitencia
+anterior documentada; ese módulo no se modificó. Los reportes tienen 36 pruebas Django,
+18 React y cinco recorridos nuevos de integración. Build correcto, cuatro servicios
+healthy, ambas API con PostgreSQL conectado y sin migraciones nuevas/pendientes.
+
+HU-68 y HU-69 cubren sus ocho criterios funcionales; HU-70, sus once criterios
+vigentes (el issue no tiene CA-04). Pendientes manuales: Auth0 real, revisión completa
+móvil/teclado y benchmark masivo. Persiste el aviso previo de bundle mayor a 500 kB.
+No se implementaron contabilidad general, bancos, predicciones, exportaciones o datos
+sintéticos definitivos. Los límites temporales/contables se explican en cada vista.
+
+- [Contrato API y fórmulas](docs/api/administrative-reports.md).
+- [RN-16 y reconocimiento económico](docs/rules/RN-16.md).
+- [Arquitectura de las tres vistas](docs/architecture/administrative-reports.md).
+- [Criterios por HU y especificación](docs/traceability/HU-68-HU-69-HU-70.md).
+- [Archivos, commits, comandos, pruebas y problemas](docs/verification/SPEC-011.md).
