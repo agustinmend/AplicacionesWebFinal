@@ -13,7 +13,7 @@ def test_postgresql_connection_and_schema(app):
 
 def test_flask_only_maps_approved_tables_without_creating_them(app):
     with app.app_context():
-        assert set(db.metadata.tables) == {"content.users", "content.customers", "content.products", "content.product_categories", "content.commercial_policies", "content.promotions", "content.branches", "content.inventory", "content.inventory_movements"}
+        assert set(db.metadata.tables) == {"content.users", "content.customers", "content.products", "content.product_categories", "content.commercial_policies", "content.promotions", "content.branches", "content.inventory", "content.inventory_movements", "content.prescriptions"}
         assert "django_migrations" in inspect(db.engine).get_table_names(schema="content")
         assert {column["name"] for column in inspect(db.engine).get_columns("users", schema="content")} == {
             "id", "auth0_sub", "full_name", "email",
