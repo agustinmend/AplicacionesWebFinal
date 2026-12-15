@@ -34,6 +34,7 @@ def test_validity_uses_utc_clock_when_reference_is_omitted(monkeypatch):
     ("500", "FIXED", "75", "75.00"), ("100", "FIXED", "150", "100.00"),
     ("0", "FIXED", "150", "0.00"), ("0", "PERCENTAGE", "10", "0.00"),
     ("0.05", "PERCENTAGE", "10", "0.01"), ("500", "FIXED", "75.005", "75.01"),
+    ("10000000000", "PERCENTAGE", "10", "1000000000.00"),
 ])
 def test_discount_calculation_decimal_rounding_and_cap(subtotal, kind, value, expected):
     discount = promotion_rules.calculate_discount(subtotal, kind, value)

@@ -26,7 +26,7 @@ def calculate_discount(subtotal, discount_type, discount_value):
     if not isinstance(discount_type, str) or discount_type not in DISCOUNT_STRATEGIES:
         raise BusinessRuleError("Tipo de descuento desconocido.")
     try:
-        subtotal = parse_decimal(subtotal, "subtotal", minimum=Decimal("0"), maximum=MONEY_MAX)
+        subtotal = parse_decimal(subtotal, "subtotal", minimum=Decimal("0"))
         maximum = Decimal("100") if discount_type == "PERCENTAGE" else MONEY_MAX
         value = parse_decimal(discount_value, "discount_value", minimum=CENT, maximum=maximum)
     except ValidationError as error:
