@@ -6,8 +6,10 @@ from sqlalchemy import insert, select, update
 
 from app.extensions import db
 from app.models.inventory import Inventory
+from app.models.commercial_policy import CommercialPolicy
 from app.models.inventory_movement import InventoryMovement
 from app.models.order import Order, OrderItem
+from app.models.payment import Payment
 from app.models.prescription import Prescription
 from app.models.product import Product
 from app.repositories import inventory_movements as movement_repository
@@ -175,3 +177,15 @@ def test_failure_after_exit_rolls_back_cost_stock_and_state(orders, headers, pay
     with patch.object(movement_repository, "add_movement", side_effect=fail):
         assert start(orders[0], created, management_headers).status_code == 500
     assert orders[0].get(f"/api/orders/{created['id']}", headers=management_headers).json == before
+
+
+def test_zero_total_custom_order_completes_without_fake_payments(orders, headers, management_headers):
+    client, connection, ids = orders
+    connection.execute(update(CommercialPolicy).values(receptionist_max_discount=200))
+    created = create(orders, headers, items=[{"product_id": ids["products"][1], "quantity": 1, "prescription_id": ids["prescription"]}], discount={"mode": "NEGOTIATED", "amount": "200", "reason": "Beneficio autorizado"})
+    assert created["status"] == "CONFIRMED"
+    assert start(client, created, management_headers, consumptions=[]).status_code == 200
+    assert complete(client, created, management_headers).status_code == 200
+    assert deliver(client, created, management_headers).status_code == 200
+    assert connection.execute(select(Payment.id)).all() == []
+    assert connection.execute(select(InventoryMovement.id)).all() == []
