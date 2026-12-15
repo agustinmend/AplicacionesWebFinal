@@ -86,7 +86,6 @@ probados. SPEC-007 incorpora aplicación del límite exclusivo y descuentos por 
 **Preparación en SPEC-003:** minimum_deposit_percentage se consulta mediante
 commercial_policies.get_policy(). Configuración y rango probados; validación de
 pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pedido. No se administra verificación bancaria.
-Esta regla no se considera completada.
 
 - **Fuente:** ENT-01, anticipo y prohibición de crédito; ENT-02, efectivo, QR y saldos; HU originales 45, 56, 57, 63. Referencia exacta a evidencia original: pendiente de verificar.
 - **Historias vigentes:** HU-10, HU-44, HU-46, HU-56, HU-57.

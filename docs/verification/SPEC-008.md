@@ -262,7 +262,8 @@ read:prescriptions. Obtener un nuevo token tras cambios; no se modificó el tena
 - a8530dc: concurrencia PostgreSQL de operaciones críticas.
 - 050c351: interfaces y pruebas de pagos/fabricación/entrega.
 - 828b192: recorrido compartido y total cero sin pagos ficticios.
-- Documentación final en commit posterior.
+- b6feb8f: contrato, modelo, estados, reglas, README y trazabilidad final.
+- Cierre de evidencia y aclaración del estado de RN-04 en un commit posterior.
 
 No se publica feature/payments-manufacturing-delivery ni se crea su PR. No se
 realizan merges ni aprobaciones de PR anteriores. Se conserva el orden de
