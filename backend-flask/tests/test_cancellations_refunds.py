@@ -221,6 +221,20 @@ def test_no_movements_for_untracked_products(orders, headers, reversal_headers):
     assert orders[1].execute(select(InventoryMovement.id)).all() == []
 
 
+def test_external_manufacturing_without_internal_materials_keeps_full_refund_limit(orders, headers, payment_headers, management_headers, reversal_headers):
+    client, connection, ids = orders
+    order = create(orders, headers, items=[{"product_id": ids["products"][3], "quantity": 1}])
+    assert pay(client, order["id"], payment_headers, ("QR", "100")).status_code == 201
+    assert start(client, order, management_headers, consumptions=[]).status_code == 200
+    preview = client.get(f"/api/orders/{order['id']}/cancellation-preview", headers=reversal_headers).json
+    assert preview["manufacturing_started"] and preview["consumed_material_cost"] == "0.00" and preview["maximum_refundable"] == "100.00"
+    assert cancel(client, order, reversal_headers).status_code == 200
+    summary = client.get(f"/api/orders/{order['id']}/refund-summary", headers=reversal_headers).json
+    assert summary["consumed_material_cost"] == "0.00" and "manufacturing_started" not in summary
+    assert refund(client, order, reversal_headers, "100").status_code == 201
+    assert connection.execute(select(InventoryMovement.id)).all() == []
+
+
 def test_cancel_rolls_back_stock_movements_and_status(orders, headers, reversal_headers):
     client, connection, _ = orders
     order = create(orders, headers)
