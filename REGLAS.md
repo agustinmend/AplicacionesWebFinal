@@ -247,13 +247,13 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Backend responsable:** Django.
 - **Regla:** El cierre compara efectivo esperado y contado por sucursal y jornada. Los pagos QR se muestran por separado. Las diferencias se registran y comunican al propietario sin bloquear el cierre ni generar sanciones automáticas.
 - **Validación en backend:** Esperado = efectivo inicial + ingresos en efectivo − egresos en efectivo − reembolsos en efectivo (si no incluidos ya en egresos). Diferencia = contado − esperado. Guardar valores históricos y evitar cierres duplicados.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 201 con cierre y diferencia, incluso si no es cero; 422 si datos inválidos; 409 si cierre duplicado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación de la validación (archivo, servicio y función):** Django core/services/cash.py: register_expense, daily_summary, calculate_balance y register_closing. core/repositories/cash.py agrega las transacciones compartidas con ORM en una sola sentencia consistente, sin joins que dupliquen hechos.
+- **Endpoint (método y ruta):** Django GET movements/expenses/summary/closings/closings/{id}, POST expenses/closings bajo /api/cash. requires_auth valida read:cash/create:cash-expenses/create:cash-closings.
+- **Respuesta comprobada:** 200/201; permite diferencias positivas/negativas y esperado negativo; 400 por contrato/fecha/importe, 401/403 diferenciados, 404 inexistente y 409 duplicado. No actualiza cierres históricos ni bloquea Flask por una jornada cerrada.
 - **Pruebas previstas:** Inicial 200, ingresos 1.800, gastos 150, devoluciones 100 → esperado 1.750; contado 1.730 → diferencia −20 y cierre permitido; QR no altera efectivo; cierre duplicado rechazado.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** backend-django/tests/test_cash.py, tests/integration/test_cash_integration.py y frontend/src/pages/CashPage.test.jsx: fórmulas, medianoche de Bolivia, históricos, permisos, agregados, concurrencia y pagos posteriores. Suites finales: 953 aprobadas; React con un trabajador tras intermitencia anterior documentada. [Evidencia](docs/verification/SPEC-010.md).
+- **Issue real / PR:** HU-61 #61 (absorbe HU-60), SPEC-010 local sin push/PR, dependiente de PR #87. HU-70 no se marca como implementada. [Trazabilidad](docs/traceability/HU-61.md).
+- **Estado:** IMPLEMENTADA en gestión y cierre diario de caja. Efectivo inicial al cerrar, sin apertura/turnos; nuevos movimientos advierten diferencia respecto al histórico. Reportes administrativos posteriores permanecen fuera de alcance.
 
 ## Decisiones pendientes de confirmar
 
@@ -262,7 +262,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - RN-06: SPEC-009 limita a cero el máximo si el costo supera el anticipo, sin cobro adicional. Los resultados económicos globales permanecen pendientes.
 - RN-12: campos y asociación a pedidos/fabricación integrados; sigue pendiente el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
 - RN-16: criterio temporal para ingresos, costos, cancelaciones y devoluciones; distinguir utilidad comercial de flujo de caja.
-- RN-17: procedimiento de registro de efectivo inicial y coordinación de movimientos posteriores al cierre.
+- RN-17: SPEC-010 registra el efectivo inicial durante el cierre, conserva la instantánea histórica y advierte nuevos movimientos sin bloquearlos ni reabrir.
 - Contratos de API, modelo de datos, propiedad detallada de tablas, implementación, pruebas y referencias exactas de entrevistas. La distribución de dominios está aprobada (opción D).
 
 ## Resumen de responsabilidades
@@ -280,7 +280,8 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 | Reglas vigentes especificadas | 13 |
 | Reglas fuera de alcance | 4 |
 | Reglas implementadas en el ciclo presencial actual (RN-02/RN-03/RN-04/RN-05/RN-06/RN-07) | 6 |
+| Regla de control económico implementada en Django (RN-17) | 1 |
 | Reglas parciales integradas (RN-08/RN-12), más otros incrementos documentados | 2 |
-| Pruebas automatizadas aprobadas en suites completas de SPEC-009 | 876 |
+| Pruebas automatizadas aprobadas en verificaciones finales de SPEC-010 | 953 |
 
 Actualizar este archivo junto con cada PR funcional y completar la matriz entrevista → HU → regla/rol → issue → endpoint → prueba. No marcar una regla como implementada hasta verificar su comportamiento y su prueba.
