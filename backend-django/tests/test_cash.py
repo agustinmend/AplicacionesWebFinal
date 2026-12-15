@@ -59,6 +59,7 @@ def test_rn17_formula(opening, income, expenses, refunds, counted, expected):
     values = {"cash_income": Decimal(income), "cash_expenses": Decimal(expenses), "cash_refunds": Decimal(refunds), "qr_income": Decimal("800"), "qr_refunds": Decimal("50")}
     result = calculate_balance(values, Decimal(opening), Decimal(counted))
     assert str(result["difference"]) == expected and result["net_qr"] == Decimal("750")
+    assert result["expected_cash"] == Decimal(opening) + result["net_cash"]
 
 
 def test_summary_reads_transactions_once_independent_of_order_date_or_status(cash):

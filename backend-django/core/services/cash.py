@@ -23,10 +23,11 @@ def day_start(day):
 
 
 def calculate_balance(totals, opening, counted=None):
-    expected = (opening + totals["cash_income"] - totals["cash_expenses"] - totals["cash_refunds"]).quantize(CENT, rounding=ROUND_HALF_UP)
+    net_cash = (totals["cash_income"] - totals["cash_expenses"] - totals["cash_refunds"]).quantize(CENT, rounding=ROUND_HALF_UP)
+    expected = (opening + net_cash).quantize(CENT, rounding=ROUND_HALF_UP)
     return {**totals, "opening_amount": opening, "counted_amount": counted, "expected_cash": expected,
             "difference": (counted - expected).quantize(CENT, rounding=ROUND_HALF_UP) if counted is not None else None,
-            "net_qr": (totals["qr_income"] - totals["qr_refunds"]).quantize(CENT, rounding=ROUND_HALF_UP)}
+            "net_cash": net_cash, "net_qr": (totals["qr_income"] - totals["qr_refunds"]).quantize(CENT, rounding=ROUND_HALF_UP)}
 
 
 def _totals(branch_id, day):
@@ -83,7 +84,8 @@ def register_closing(data, user_id):
     observations = data.get("observations")
     if observations is not None and not isinstance(observations, str):
         raise ValidationError("Las observaciones deben ser texto.")
-    observations = observations.strip() or None if observations is not None else None
+    if observations is not None:
+        observations = observations.strip() or None
     try:
         with transaction.atomic():
             branch = _branch(data["branch_id"])
