@@ -10,7 +10,7 @@ from sqlalchemy import URL
 
 from app import create_app
 from app.extensions import db
-from core.models import Branch, CommercialPolicy, Customer, Inventory, InventoryMovement, Product, ProductCategory, Promotion, User
+from core.models import Branch, CommercialPolicy, Customer, Inventory, InventoryMovement, Prescription, Product, ProductCategory, Promotion, User
 from app.services.promotion_rules import calculate_promotion_discount
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
@@ -27,7 +27,7 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory"])
+    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory", "read:prescriptions", "create:prescriptions"])
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})
         second = Client().get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -109,6 +109,24 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
         stock.refresh_from_db()
         assert stock.available_quantity == 15
         assert InventoryMovement.objects.get(inventory=stock, movement_type="LOSS").unit_cost == Decimal("200")
+
+        for origin, professional in [("INTERNAL", None), ("EXTERNAL", "Profesional externo")]:
+            registered = client.post("/api/prescriptions", headers=headers, json={
+                "customer_id": customer.pk, "branch_id": branch.pk, "origin": origin,
+                "external_professional": professional, "prescribed_at": "2026-12-15",
+                "right_sphere": "-1.50", "left_sphere": "0", "right_axis": 0,
+            })
+            assert registered.status_code == 201, registered.json
+            prescription = Prescription.objects.get(pk=registered.json["id"])
+            assert prescription.customer_id == customer.pk
+            assert prescription.branch_id == branch.pk
+            assert prescription.registered_by_id == first.json["id"]
+            assert prescription.right_sphere == Decimal("-1.50")
+            assert prescription.left_sphere == Decimal("0.00")
+            assert prescription.right_axis == 0 and prescription.left_axis is None
+            assert prescription.origin == origin and prescription.external_professional == professional
+            assert client.get(f"/api/prescriptions/{prescription.pk}", headers=headers).json == registered.json
+        assert Prescription.objects.filter(customer=customer).count() == 2
 
         def synchronize(index):
             try:
