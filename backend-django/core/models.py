@@ -155,3 +155,82 @@ class Promotion(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Branch(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    name = models.CharField(max_length=100)
+    address = models.CharField(max_length=255)
+    phone = models.CharField(max_length=20, null=True, blank=True)
+
+    class Meta:
+        db_table = 'content"."branches'
+        verbose_name = "Sucursal"
+        verbose_name_plural = "Sucursales"
+
+    def __str__(self):
+        return self.name
+
+
+class Inventory(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="inventories")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="inventories")
+    available_quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+    reserved_quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+    defective_quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+    minimum_stock = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+
+    class Meta:
+        db_table = 'content"."inventory'
+        verbose_name = "Existencia"
+        verbose_name_plural = "Existencias"
+        constraints = [
+            models.UniqueConstraint(fields=["product", "branch"], name="inventory_product_branch_unique"),
+            models.CheckConstraint(condition=models.Q(available_quantity__gte=0), name="inventory_available_nonnegative"),
+            models.CheckConstraint(condition=models.Q(reserved_quantity__gte=0), name="inventory_reserved_nonnegative"),
+            models.CheckConstraint(condition=models.Q(defective_quantity__gte=0), name="inventory_defective_nonnegative"),
+            models.CheckConstraint(condition=models.Q(minimum_stock__gte=0), name="inventory_minimum_nonnegative"),
+        ]
+        indexes = [models.Index(fields=["branch", "product"], name="inventory_branch_product")]
+
+    def __str__(self):
+        return f"{self.product} - {self.branch}"
+
+
+class InventoryMovement(models.Model):
+    class MovementType(models.TextChoices):
+        ENTRY = "ENTRY", "Entrada"
+        DEFECT = "DEFECT", "Defecto"
+        LOSS = "LOSS", "Pérdida"
+        RESERVE = "RESERVE", "Reserva"
+        RELEASE = "RELEASE", "Liberación"
+        EXIT = "EXIT", "Salida"
+
+    id = models.BigAutoField(primary_key=True)
+    inventory = models.ForeignKey(Inventory, on_delete=models.PROTECT, related_name="movements")
+    movement_type = models.CharField(max_length=20, choices=MovementType.choices)
+    from_reserved = models.BooleanField(default=False)
+    quantity = models.IntegerField(validators=[MinValueValidator(1)])
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    reason = models.TextField(null=True, blank=True)
+    performed_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="inventory_movements")
+    created_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        db_table = 'content"."inventory_movements'
+        verbose_name = "Movimiento de inventario"
+        verbose_name_plural = "Movimientos de inventario"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="inventory_movement_positive"),
+            models.CheckConstraint(condition=models.Q(unit_cost__gte=0), name="inventory_movement_cost_valid"),
+            models.CheckConstraint(condition=models.Q(movement_type__in=["ENTRY", "DEFECT", "LOSS", "RESERVE", "RELEASE", "EXIT"]), name="inventory_movement_type_valid"),
+        ]
+        indexes = [
+            models.Index(fields=["created_at", "id"], name="movements_date_order"),
+            models.Index(fields=["inventory", "created_at", "id"], name="movements_inventory_date"),
+            models.Index(fields=["movement_type", "created_at", "id"], name="movements_type_date"),
+        ]
+
+    def __str__(self):
+        return f"{self.movement_type} - {self.quantity}"
