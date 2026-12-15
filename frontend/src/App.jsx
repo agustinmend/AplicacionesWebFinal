@@ -13,6 +13,9 @@ import InventoryPage from './pages/InventoryPage'
 import PrescriptionsPage from './pages/PrescriptionsPage'
 import OrdersPage from './pages/OrdersPage'
 import CashPage from './pages/CashPage'
+import ProfitsReportPage from './pages/ProfitsReportPage'
+import InventoryReportPage from './pages/InventoryReportPage'
+import FinancialReportPage from './pages/FinancialReportPage'
 
 export default function App() {
   return (
@@ -33,6 +36,9 @@ export default function App() {
       <Route path="/graduaciones" element={<RequireAccess permission="read:prescriptions"><PrescriptionsPage /></RequireAccess>} />
       <Route path="/pedidos" element={<RequireAccess permission="read:orders"><OrdersPage /></RequireAccess>} />
       <Route path="/caja" element={<RequireAccess permission="read:cash"><CashPage /></RequireAccess>} />
+      <Route path="/reportes/utilidades" element={<RequireAccess permission="read:profits"><ProfitsReportPage /></RequireAccess>} />
+      <Route path="/reportes/inventario" element={<RequireAccess permission="read:inventory-report"><InventoryReportPage /></RequireAccess>} />
+      <Route path="/reportes/finanzas" element={<RequireAccess permission="read:financial-report"><FinancialReportPage /></RequireAccess>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </>
