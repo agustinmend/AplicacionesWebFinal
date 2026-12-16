@@ -36,6 +36,15 @@
   margin-top: 0;
 }
 
+.portal-page__detail {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  scroll-margin-top: 7rem;
+}
+
 @media (max-width: 600px) {
   .portal-page {
     padding-top: 1.75rem;
