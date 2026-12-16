@@ -1,5 +1,10 @@
 from app.extensions import db
-from app.repositories.users import save_user
+from app.repositories.users import find_user_id as repository_find_user_id, save_user
+
+
+def find_user_id(auth0_sub):
+    with db.session.begin():
+        return repository_find_user_id(auth0_sub)
 
 
 def sync_user(auth0_sub, full_name, email=None):

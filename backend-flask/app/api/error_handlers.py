@@ -3,7 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
 from ..auth import AuthError
-from ..services.errors import NotFoundError, ValidationError
+from ..services.errors import BusinessRuleError, NotFoundError, ValidationError
 from common.serializers import auth_error_to_dict, error_to_dict
 
 HTTP_ERRORS = {
@@ -17,13 +17,17 @@ HTTP_ERRORS = {
 
 
 def register_error_handlers(app):
+    @app.errorhandler(BusinessRuleError)
+    def handle_business_rule(error):
+        return jsonify(error_to_dict("BUSINESS_RULE_ERROR", str(error), error.fields)), 422
+
     @app.errorhandler(ValidationError)
     def handle_validation_error(error):
         return jsonify(error_to_dict("VALIDATION_ERROR", str(error), error.fields)), 400
 
     @app.errorhandler(NotFoundError)
-    def handle_customer_not_found(error):
-        return jsonify(error_to_dict("CUSTOMER_NOT_FOUND", str(error))), 404
+    def handle_not_found(error):
+        return jsonify(error_to_dict(error.code, str(error))), 404
 
     @app.errorhandler(AuthError)
     def handle_auth_error(error):

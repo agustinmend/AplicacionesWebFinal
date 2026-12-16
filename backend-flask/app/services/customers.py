@@ -25,10 +25,10 @@ def list_customers(search="", page="1", limit="20", sort_by="full_name", sort_or
 
 def get_customer(customer_id):
     if customer_id < 1 or customer_id > MAX_CUSTOMER_ID:
-        raise NotFoundError("Cliente no encontrado.")
+        raise NotFoundError("Cliente no encontrado.", code="CUSTOMER_NOT_FOUND")
     customer = customer_repository.get_customer(customer_id)
     if customer is None:
-        raise NotFoundError("Cliente no encontrado.")
+        raise NotFoundError("Cliente no encontrado.", code="CUSTOMER_NOT_FOUND")
     return customer
 
 

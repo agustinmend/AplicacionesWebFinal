@@ -1,12 +1,14 @@
 class BusinessRuleError(Exception):
-    pass
-
-
-class ValidationError(BusinessRuleError):
     def __init__(self, message, fields=None):
         super().__init__(message)
         self.fields = fields or {}
 
 
-class NotFoundError(BusinessRuleError):
+class ValidationError(BusinessRuleError):
     pass
+
+
+class NotFoundError(BusinessRuleError):
+    def __init__(self, message, code="NOT_FOUND"):
+        super().__init__(message)
+        self.code = code

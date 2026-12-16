@@ -1,12 +1,12 @@
 # REGLAS.md — Reglas de negocio de la óptica
 
-**Fecha de revisión:** 13/12/2026  
-**Estado:** especificación funcional previa a la implementación.  
+**Fecha de revisión:** 14/12/2026
+**Estado:** especificación funcional con trazabilidad incremental; RN-01 implementada para productos en SPEC-003, integraciones posteriores pendientes.
 **Alcance:** 13 reglas de negocio vigentes y 31 HU previstas tras el recorte de alcance. ENT-03 (cliente) realizada; conservar evidencia y consentimiento. Las reglas descartadas mantienen su identificador histórico.
 
 ## Convenciones y trazabilidad
 
-Cada regla contiene identificador, descripción, fuente, HU relacionadas, validación prevista, respuesta de API prevista y pruebas previstas. Los endpoints, rutas de código, números reales de issues/PR, nombres de pruebas y resultados todavía no existen o no han sido comprobados: se marcan **FALTA IMPLEMENTAR**. Los códigos HTTP son propuestas de contrato, no respuestas observadas.
+Cada regla contiene identificador, descripción, fuente, HU relacionadas, validación, respuesta de API y pruebas. Lo todavía no implementado o comprobado se marca **FALTA IMPLEMENTAR**. RN-01 incluye evidencia ejecutada para productos; el resto conserva sus propuestas hasta su implementación.
 
 Las fuentes ENT-01 (propietario) y ENT-02 (recepcionista) se recuperan de las referencias consignadas en el listado de HU y las aclaraciones de requisitos. Los intervalos reproducidos proceden de ese listado y están pendientes de cotejo con las grabaciones originales. Cuando no existe intervalo disponible se indica el tema, sin inventar minutos. Las decisiones de configuración y los detalles técnicos no se presentan como citas literales de entrevistados.
 
@@ -39,13 +39,13 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 - **Backend responsable:** Flask.
 - **Regla:** El administrador establece el precio a partir del costo total: porcentaje de ganancia, ganancia monetaria fija o precio manual. El porcentaje predeterminado es una sugerencia, no una obligación. Se advierte si el precio queda por debajo del costo, sin bloquearlo. Los precios y costos históricos no cambian.
 - **Validación en backend:** Calcular costo = suma de componentes; precio = costo × (1 + porcentaje/100), costo + ganancia fija, o precio manual. Validar importes y permisos; usar Decimal. Obtener porcentaje de configuración central.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200/201 con precio, costo y ganancia estimada; advertencia si hay pérdida; 422 si los valores son inválidos; 403 si no autorizado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación de la validación (archivo, servicio y función):** backend-flask/app/services/pricing.py, calculate_price; estrategias puras en price_strategies.py y parámetros en commercial_policies.get_policy. Suma de componentes de pedido pendiente.
+- **Endpoint (método y ruta):** POST /api/products/calculate-price, requires_auth("update:prices", "read:costs").
+- **Respuesta de API comprobada para productos:** 200 con cost, suggested_price, sale_price, estimated_profit y below_cost; 422 para valores inválidos; 403 sin permisos. El cálculo no persiste cambios. POST/PUT products guarda el precio definitivo y admite pérdidas.
 - **Pruebas previstas:** Costo 100, margen 20% → 120; ganancia fija 30 → 130; manual 90 → advertencia y aceptación; actualización no modifica pedidos históricos.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_pricing.py, test_rn01_strategy_selection_profit_and_loss y test_consistent_decimal_half_up_rounding; test_products_policies.py verifica permisos, ausencia de escrituras y políticas. React prueba modalidades y pérdida consciente. Suite completa: 320 aprobadas; [evidencia](docs/verification/SPEC-003.md).
+- **Issue real / PR:** [HU-09 #9](https://github.com/agustinmend/AplicacionesWebFinal/issues/9), [HU-10 #10](https://github.com/agustinmend/AplicacionesWebFinal/issues/10); sin PR de SPEC-003. HU-41 pendiente.
+- **Estado:** **PARCIAL**: cálculo de productos implementado; costos compuestos y conservación histórica por pedido pendientes. [Detalle técnico](docs/rules/RN-01.md).
 
 ## RN-02 — Vigencia y no acumulación de promociones y descuentos
 
@@ -64,6 +64,11 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 
 ## RN-03 — Límites y autorización de descuentos de recepción
 
+**Preparación en SPEC-003:** receptionist_sale_limit y receptionist_max_discount
+se consultan mediante commercial_policies.get_policy(). Configuración y rangos
+probados; aplicación del límite exclusivo y descuentos por pedido pendiente.
+Esta regla no se considera completada.
+
 - **Fuente:** ENT-02, descuentos autorizados; ENT-01, restricciones del personal; HU originales 18–20 (ENT-02 07:17–08:03; ENT-01 24:04–24:36). Referencia exacta a evidencia original: pendiente de verificar.
 - **Historias vigentes:** HU-10, HU-17.
 - **Backend responsable:** Flask.
@@ -78,6 +83,11 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 - **Estado:** **FALTA IMPLEMENTAR**.
 
 ## RN-04 — Anticipo mínimo y condiciones de pago
+
+**Preparación en SPEC-003:** minimum_deposit_percentage se consulta mediante
+commercial_policies.get_policy(). Configuración y rango probados; validación de
+pagos, confirmación y conservación de la política por pedido pendientes.
+Esta regla no se considera completada.
 
 - **Fuente:** ENT-01, anticipo y prohibición de crédito; ENT-02, efectivo, QR y saldos; HU originales 45, 56, 57, 63. Referencia exacta a evidencia original: pendiente de verificar.
 - **Historias vigentes:** HU-10, HU-44, HU-46, HU-56, HU-57.
