@@ -1,8 +1,6 @@
-from io import StringIO
 from unittest.mock import patch
 
 import pytest
-from django.core.management import call_command
 from django.test import Client, override_settings
 
 from app.services import inventory
@@ -23,7 +21,8 @@ def portal(commercial, claims, token_factory):
     second = User.objects.create(auth0_sub=claims["sub"] + "-customer-b", full_name="Cliente B")
     customer_b = Customer.objects.create(full_name="Cliente comercial B", phone="70000001")
     for customer_id, user in ((data["customer_id"], first), (customer_b.pk, second)):
-        call_command("associate_demo_customer", customer_id=str(customer_id), auth0_sub=user.auth0_sub, stdout=StringIO())
+        result = app.test_cli_runner().invoke(args=["associate-demo-customer", "--customer-id", str(customer_id), "--auth0-sub", user.auth0_sub])
+        assert result.exit_code == 0, result.output
     headers_a = {"Authorization": "Bearer " + token_factory(permissions=OWN, **{ROLES_CLAIM: ["CUSTOMER"]})}
     headers_b = {"Authorization": "Bearer " + token_factory(sub=second.auth0_sub, permissions=OWN, **{ROLES_CLAIM: ["CUSTOMER"]})}
     staff = {"Authorization": "Bearer " + token_factory(permissions=["review:orders", "read:orders", "create:payments", "deliver:orders", "create:prescriptions"])}

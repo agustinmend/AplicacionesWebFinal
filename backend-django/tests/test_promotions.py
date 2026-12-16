@@ -59,3 +59,8 @@ def test_promotion_query_indexes_exist():
         cursor.execute("SELECT indexname FROM pg_indexes WHERE schemaname='content' AND tablename='promotions'")
         indexes = {row[0] for row in cursor.fetchall()}
     assert {"promotions_name_order", "promotions_start_order", "promotions_end_order", "promotions_validity", "promotions_name_search"} <= indexes
+
+
+def test_promotion_description_is_nullable_text():
+    field = Promotion._meta.get_field("description")
+    assert field.null and field.get_internal_type() == "TextField"

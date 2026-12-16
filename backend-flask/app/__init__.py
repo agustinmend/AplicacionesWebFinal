@@ -16,6 +16,7 @@ from app.api.payments import payments_bp
 from app.api.catalog import catalog_bp
 from app.api.portal import portal_bp
 from app.config import Config
+from app.cli import associate_demo_customer
 from app.extensions import db
 
 
@@ -40,5 +41,6 @@ def create_app(test_config=None):
     app.register_blueprint(payments_bp)
     app.register_blueprint(catalog_bp)
     app.register_blueprint(portal_bp)
+    app.cli.add_command(associate_demo_customer)
     register_error_handlers(app)
     return app
