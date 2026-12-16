@@ -22,8 +22,8 @@ sin integrar. Orden #79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 
 
 ## Decisiones de alcance
 
-- Flask opera catálogo/portal/revisión; Django añade solo promotions.description
-  TEXT nullable. Sin tablas ni otras columnas nuevas.
+- Flask opera catálogo/portal/revisión e inicialización explícita de asociaciones;
+  Django añade solo promotions.description TEXT nullable. Sin tablas ni otras columnas nuevas.
 - Catálogo público con precios normales; promociones informativas, sin elegibilidad
   automática ni descuentos seleccionables por clientes.
 - Cliente resuelto por JWT sub → users.auth0_sub → customers.user_id, nunca por
@@ -63,7 +63,7 @@ dentro de una transacción. Bloqueo de pedido y saldos de inventario impide dupl
 Rechazar conserva detalles, cambia únicamente el estado permitido y deja saldo
 exigible cero. Tras aceptar se reutilizan pagos/fabricación/entrega/cancelaciones.
 
-Inicialización: associate_demo_customer es un adaptador CLI por capas. Usa usuarios
+Inicialización: associate-demo-customer es un adaptador Flask CLI por capas. Usa usuarios
 y clientes existentes, transacción y bloqueos; es idempotente para la misma asociación
 y rechaza sustituciones. No crea cuentas ni usa coincidencias de correo.
 [Procedimiento reproducible](../setup/customer-demo.md). No se ejecutó sobre la base
@@ -78,17 +78,23 @@ centavos enteros y precios normales consultados; nunca se envían como importes 
 
 ## Archivos creados y modificados
 
-Comparación contra b158e31: **54 archivos, 28 creados y 26 modificados**.
+El inventario siguiente describe el estado inicial de los 16 commits contra b158e31
+(54 archivos). El traslado posterior a Flask y su inventario de corrección se
+registran en [distribución de backends](SPEC-012-backend-distribution.md).
 La especificación aportada por el usuario se conserva en un commit independiente
 de planificación con esta evidencia inicial.
 
-Backend Django, creados:
+Backend Django, creados inicialmente:
 
 - core/migrations/0013_promotion_description.py.
 - core/management/commands/associate_demo_customer.py.
 - core/repositories/customer_associations.py.
 - core/services/customer_associations.py.
 - tests/test_customer_associations.py.
+
+Los cuatro archivos de asociaciones anteriores se retiraron de Django durante la
+corrección: comando/servicio/repositorio/pruebas ahora pertenecen a backend-flask.
+La prueba de columna nullable se conserva en backend-django/tests/test_promotions.py.
 
 Backend Django, modificados: core/models.py y tests/test_promotions.py. Esta última
 adapta la comprobación de columnas exactas a la única columna aprobada para SPEC-012.
@@ -195,6 +201,11 @@ information_schema y recuentos, sin mostrar secretos o identidades privadas.
   main local sigue en 0edee63fa3899a3f7f3a60e38c1cdc9d92c8adbd.
   ls-remote no devuelve feature/customer-portal. Sin push/PR de SPEC-012,
   merges, aprobaciones o cierres de issues.
+
+La autorización posterior del usuario permite publicar SPEC-012 y crear su PR hacia
+main. Las restricciones y resultados de la implementación inicial anteriores son
+históricos; la [evidencia de corrección/publicación](SPEC-012-backend-distribution.md)
+registra el estado actualizado sin reemplazar los 16 commits originales.
 - Se revisaron los 54 archivos cambiados contra los valores PASSWORD/SECRET
   existentes de .env: cero coincidencias. diff --check sin errores; fetch solo
   permanece en frontend/src/api/api.js.

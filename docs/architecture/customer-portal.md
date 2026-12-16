@@ -11,7 +11,9 @@ flowchart LR
     Service --> Repo[Repositorios SQLAlchemy]
     Orders --> Repo
     Repo --> DB[(PostgreSQL content)]
-    Django[Django: migración description e inicializador explícito] --> DB
+    CLI[Flask CLI: asociaciones explícitas] --> Association[Servicio Flask de asociaciones]
+    Association --> Repo
+    Django[Django: migración description y modelos compartidos] --> DB
 ```
 
 El decorador valida token/permisos y no consulta el ORM. El servicio portal resuelve
@@ -37,3 +39,8 @@ como total o precio autorizado. El backend vuelve a obtener los importes.
 Se abortan/descartan respuestas antiguas y se conservan formularios ante errores.
 RequireAccess desmonta vistas privadas al salir o cargar otra identidad. No hay
 carrito persistente, registro de cuentas, asignaciones locales de roles o nuevas tablas.
+
+La distribución incluye la inicialización del portal: Flask CLI llama a su servicio
+y repositorio SQLAlchemy para asociar usuarios/clientes existentes. Django conserva
+todas las migraciones y modelos compartidos, pero no contiene esa operación comercial.
+Caja, cierres diarios y los tres reportes económicos permanecen en Django.

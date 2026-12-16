@@ -1193,7 +1193,9 @@ SPEC-011 está publicada como [PR #89](https://github.com/agustinmend/Aplicacion
 en borrador hacia main, conservando sus 13 commits y Refs #68/#69/#70.
 `feature/customer-portal` parte de b158e31 todavía sin integrar. Dependencias:
 #79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 → #87 → #88 → #89 → SPEC-012.
-Todos los PR tienen main como destino. SPEC-012 no tiene push ni PR.
+Todos los PR tienen main como destino. La publicación de SPEC-012 está autorizada;
+su [evidencia de corrección y PR](docs/verification/SPEC-012-backend-distribution.md)
+registra el resultado del flujo de publicación.
 
 | Página React | Acceso |
 |---|---|
@@ -1236,13 +1238,15 @@ reutilizan pagos, fabricación, entrega y cancelaciones existentes.
 
 Único cambio de esquema: **0013_promotion_description**, TEXT nullable; ningún campo
 o tabla adicional. La descripción se puede editar en el formulario de promociones.
-El comando `associate_demo_customer` asocia clientes/identidades existentes mediante
+El comando Flask `associate-demo-customer` asocia clientes/identidades existentes mediante
 valores explícitos confirmados y rechaza reemplazos. Procedimiento reproducible:
 [clientes de demostración](docs/setup/customer-demo.md). Su ejecución en la base
 principal sigue pendiente de los dos sub e IDs confirmados; no se inventaron cuentas.
 
-Verificación real: **621 Flask + 209 Django + 220 React + 30 integración = 1080
-pruebas aprobadas**. React completo con `--maxWorkers=1`; cuatro servicios healthy,
+Verificaciones reales: **623 Flask + 207 Django + 220 React + 30 integración = 1080
+pruebas aprobadas**. Flask, Django e integración se repitieron tras mover el inicializador
+a Flask; React/build corresponden a la verificación previa, sin cambios de frontend.
+React completo con `--maxWorkers=1`; cuatro servicios healthy,
 ambas conexiones PostgreSQL correctas, build aprobado y migraciones aplicadas.
 Dos identidades CUSTOMER controladas verifican pertenencia; concurrencia y rollback
 se probaron con PostgreSQL. No se validó el tenant Auth0 real ni un volumen masivo.

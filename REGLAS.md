@@ -24,6 +24,10 @@ Decisiones confirmadas: ambos backends utilizarán la misma base PostgreSQL y el
 
 Cada vista consume los endpoints de su backend responsable. Las tres vistas administrativas personalizadas permanecen en React y consumen Django. Django Admin es complementario; no debe permitir escrituras que eludan reglas de Flask. Django consulta los datos operativos sin duplicar su lógica y escribe únicamente egresos y cierres dentro de su dominio. Las operaciones transaccionales de pedidos, reservas y pagos permanecen en Flask. No se requieren tablas de estadísticas.
 
+El catálogo público, el portal del cliente y la inicialización explícita de sus
+asociaciones pertenecen a Flask. Django crea y migra sus tablas compartidas, pero
+no implementa esas operaciones. El comando de demostración utiliza Flask CLI.
+
 **Fuera de alcance:** compras a proveedores y conciliación de mercadería esperada, consultas clínicas completas (se conservan graduaciones), seguimiento individual de laboratorio y reprocesamientos, reclamos internos y del cliente, reembolsos asociados a reclamos. HU-22, HU-50, HU-64, HU-65 y HU-79 quedan fuera de alcance; HU-79 ya estaba descartada antes de esta revisión. Los cambios de issues todavía deben aplicarse en GitHub. 
 
 **ENT-03:** consulta pública de catálogo (03:10–03:50 y 05:32–05:59), historial propio de graduaciones (02:27–04:12), pedidos propios y seguimiento (01:32–01:45 y 02:27–03:50), solicitudes en línea (04:20–04:45). La revisión de solicitudes y reutilización clínica de medidas anteriores siguen pendientes de validación operativa con los propietarios. No se establece una caducidad automática a partir del ejemplo de tres meses. El acceso público no requiere rol; las operaciones privadas requieren autenticación y propiedad.

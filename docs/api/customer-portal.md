@@ -1,8 +1,8 @@
 # Catálogo y portal — SPEC-012
 
 API operativa Flask, puerto 8001. Reutiliza JWT/permissions, excepciones y formato
-de errores existentes. Django únicamente incorpora promotions.description y el
-inicializador explícito de asociaciones; no replica estas rutas.
+de errores existentes. También es de Flask el inicializador explícito de asociaciones.
+Django incorpora promotions.description mediante su migración; no replica estas rutas.
 
 | Método | Ruta | Permiso |
 |---|---|---|

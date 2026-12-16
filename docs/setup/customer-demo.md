@@ -17,12 +17,12 @@ No requiere Management API, secretos adicionales ni archivos de identidades vers
    valores confirmados; las comillas preservan el carácter | en PowerShell:
 
 ```powershell
-docker compose exec -T django python manage.py associate_demo_customer --customer-id '<ID_CLIENTE_1>' --auth0-sub '<SUB_CONFIRMADO_1>'
-docker compose exec -T django python manage.py associate_demo_customer --customer-id '<ID_CLIENTE_2>' --auth0-sub '<SUB_CONFIRMADO_2>'
+docker compose exec -T flask flask --app wsgi:app associate-demo-customer --customer-id '<ID_CLIENTE_1>' --auth0-sub '<SUB_CONFIRMADO_1>'
+docker compose exec -T flask flask --app wsgi:app associate-demo-customer --customer-id '<ID_CLIENTE_2>' --auth0-sub '<SUB_CONFIRMADO_2>'
 ```
 
-El comando es un adaptador CLI de inicialización, no un endpoint ni una interfaz
-de vinculación. El servicio usa transaction.atomic; el repositorio bloquea el usuario
+El comando pertenece a Flask CLI; es un adaptador de inicialización, no un endpoint
+ni una interfaz de vinculación. El servicio usa db.session.begin; el repositorio bloquea el usuario
 y el cliente. Solo actualiza customers.user_id; no crea usuarios ni clientes.
 La misma asociación se puede ejecutar otra vez. Identidad sin sincronizar, cliente
 inexistente o asociación diferente producen error, sin reemplazos silenciosos.
