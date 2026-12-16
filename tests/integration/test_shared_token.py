@@ -10,7 +10,7 @@ from sqlalchemy import URL
 
 from app import create_app
 from app.extensions import db
-from core.models import CommercialPolicy, Customer, Product, ProductCategory, Promotion, User
+from core.models import Branch, CommercialPolicy, Customer, Inventory, InventoryMovement, Product, ProductCategory, Promotion, User
 from app.services.promotion_rules import calculate_promotion_discount
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
@@ -27,7 +27,7 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions"])
+    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory"])
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})
         second = Client().get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -97,6 +97,18 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             assert client.patch(f"/api/promotions/{promotion.pk}/status", headers=headers, json={"is_active": False}).status_code == 200
             promotion.refresh_from_db()
             assert promotion.is_active is False
+
+        branch = Branch.objects.create(name="Sucursal compartida", address="Datos de prueba")
+        entry = client.post("/api/inventory/entries", headers=headers, json={"product_id": product.pk, "branch_id": branch.pk, "quantity": 20, "defective_quantity": 3, "unit_cost": "45"})
+        assert entry.status_code == 201, entry.json
+        stock = Inventory.objects.get(pk=entry.json["inventory"]["id"])
+        assert stock.available_quantity == 17 and stock.defective_quantity == 3
+        assert InventoryMovement.objects.filter(inventory=stock).count() == 2
+        adjustment = client.post("/api/inventory/adjustments", headers=headers, json={"product_id": product.pk, "branch_id": branch.pk, "movement_type": "LOSS", "quantity": 2, "reason": "Pérdida compartida"})
+        assert adjustment.status_code == 201
+        stock.refresh_from_db()
+        assert stock.available_quantity == 15
+        assert InventoryMovement.objects.get(inventory=stock, movement_type="LOSS").unit_cost == Decimal("200")
 
         def synchronize(index):
             try:

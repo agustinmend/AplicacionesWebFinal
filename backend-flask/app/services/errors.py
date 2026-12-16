@@ -12,3 +12,7 @@ class NotFoundError(BusinessRuleError):
     def __init__(self, message, code="NOT_FOUND"):
         super().__init__(message)
         self.code = code
+
+
+class ConflictError(BusinessRuleError):
+    pass

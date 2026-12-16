@@ -9,7 +9,7 @@ from .validation import MONEY_MAX, pagination, parse_decimal, parse_id, search_p
 PRODUCT_FIELDS = ("category_id", "name", "description", "brand", "material", "color", "size", "cost", "sale_price", "image_url", "tracks_stock", "requires_prescription", "requires_manufacturing", "is_active")
 
 
-def list_products(search="", page="1", limit="20", sort_by="name", sort_order="asc", category_id=None, is_active=None, only_active=True):
+def list_products(search="", page="1", limit="20", sort_by="name", sort_order="asc", category_id=None, is_active=None, only_active=True, tracks_stock=None):
     page, limit = pagination(page, limit, sort_by, sort_order, ("name", "sale_price", "updated_at"))
     if category_id not in (None, ""):
         category_id = parse_id(category_id, "category_id")
@@ -20,7 +20,10 @@ def list_products(search="", page="1", limit="20", sort_by="name", sort_order="a
     active = None if is_active in (None, "") else is_active == "true"
     if only_active:
         active = True
-    products, total = product_repository.list_products(search_pattern(search), category_id, active, (page - 1) * limit, limit, sort_by, sort_order)
+    if tracks_stock not in (None, "", "true", "false"):
+        raise ValidationError("Filtro de stock inválido.", {"tracks_stock": "Usa true o false."})
+    tracked = None if tracks_stock in (None, "") else tracks_stock == "true"
+    products, total = product_repository.list_products(search_pattern(search), category_id, active, (page - 1) * limit, limit, sort_by, sort_order, tracks_stock=tracked)
     return products, total, page, limit
 
 

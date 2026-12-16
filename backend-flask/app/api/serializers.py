@@ -1,6 +1,7 @@
 from datetime import timezone
 
 from ..services.promotion_rules import is_current
+from ..services.inventory_rules import is_low_stock
 
 
 def customer_to_dict(customer):
@@ -32,7 +33,7 @@ def categories_to_list(categories):
     return [category_to_dict(category) for category in categories]
 
 
-def product_to_dict(product, include_costs=False):
+def product_to_dict(product, include_costs=False, availability=None):
     result = {
         "id": product.id,
         "category_id": product.category_id,
@@ -53,12 +54,14 @@ def product_to_dict(product, include_costs=False):
     }
     if include_costs:
         result["cost"] = format(product.cost, ".2f")
+    if availability is not None:
+        result["availability"] = availability
     return result
 
 
-def product_page_to_dict(products, total, page, limit, include_costs=False):
+def product_page_to_dict(products, total, page, limit, include_costs=False, availability=None):
     return {
-        "items": [product_to_dict(product, include_costs) for product in products],
+        "items": [product_to_dict(product, include_costs, availability.get(product.id) if availability is not None else None) for product in products],
         "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit},
     }
 
@@ -104,3 +107,47 @@ def promotion_page_to_dict(promotions, total, page, limit, current_at):
         "items": [promotion_to_dict(promotion, current_at) for promotion in promotions],
         "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit},
     }
+
+
+def branch_to_dict(branch):
+    return {"id": branch.id, "name": branch.name, "address": branch.address, "phone": branch.phone}
+
+
+def inventory_to_dict(inventory):
+    return {
+        "id": inventory.id, "product_id": inventory.product_id, "product_name": inventory.product.name,
+        "category_id": inventory.product.category_id, "category_name": inventory.product.category.name,
+        "branch_id": inventory.branch_id, "branch_name": inventory.branch.name,
+        "available_quantity": inventory.available_quantity, "reserved_quantity": inventory.reserved_quantity,
+        "defective_quantity": inventory.defective_quantity, "minimum_stock": inventory.minimum_stock,
+        "is_low_stock": is_low_stock(inventory),
+    }
+
+
+def inventory_page_to_dict(items, total, page, limit):
+    return {"items": [inventory_to_dict(item) for item in items],
+            "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
+
+
+def movement_to_dict(movement, include_costs=False):
+    result = {
+        "id": movement.id, "inventory_id": movement.inventory_id,
+        "product_id": movement.inventory.product_id, "product_name": movement.inventory.product.name,
+        "branch_id": movement.inventory.branch_id, "branch_name": movement.inventory.branch.name,
+        "movement_type": movement.movement_type, "from_reserved": movement.from_reserved,
+        "quantity": movement.quantity, "reason": movement.reason, "performed_by_id": movement.performed_by_id,
+        "created_at": movement.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+    if include_costs:
+        result["unit_cost"] = format(movement.unit_cost, ".2f")
+        result["total_cost"] = format(movement.unit_cost * movement.quantity, ".2f")
+    return result
+
+
+def inventory_operation_to_dict(inventory, movements, include_costs=False):
+    return {"inventory": inventory_to_dict(inventory), "movements": [movement_to_dict(movement, include_costs) for movement in movements]}
+
+
+def movement_page_to_dict(items, total, page, limit, include_costs=False):
+    return {"items": [movement_to_dict(item, include_costs) for item in items],
+            "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}

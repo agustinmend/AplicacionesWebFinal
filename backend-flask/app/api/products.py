@@ -3,6 +3,7 @@ from flask import Blueprint, jsonify, request
 from ..auth import requires_auth
 from ..services import pricing as pricing_service
 from ..services import products as product_service
+from ..services import inventory as inventory_service
 from .serializers import price_to_dict, product_page_to_dict, product_to_dict
 
 products_bp = Blueprint("products", __name__, url_prefix="/api/products")
@@ -19,15 +20,20 @@ def list_products(payload):
         search=request.args.get("search", ""), page=request.args.get("page", "1"), limit=request.args.get("limit", "20"),
         sort_by=request.args.get("sort_by", "name"), sort_order=request.args.get("sort_order", "asc"),
         category_id=request.args.get("category_id"), is_active=request.args.get("is_active"), only_active=_only_active(payload),
+        tracks_stock=request.args.get("tracks_stock"),
     )
-    return jsonify(product_page_to_dict(products, total, page, limit, include_costs="read:costs" in payload["permissions"]))
+    branch_id = request.args.get("branch_id")
+    availability = inventory_service.get_product_availability(products, branch_id) if branch_id not in (None, "") else None
+    return jsonify(product_page_to_dict(products, total, page, limit, include_costs="read:costs" in payload["permissions"], availability=availability))
 
 
 @products_bp.get("/<int:product_id>")
 @requires_auth("read:products")
 def get_product(product_id, payload):
     product = product_service.get_product(product_id, only_active=_only_active(payload))
-    return jsonify(product_to_dict(product, include_costs="read:costs" in payload["permissions"]))
+    branch_id = request.args.get("branch_id")
+    availability = inventory_service.get_product_availability([product], branch_id)[product.id] if branch_id not in (None, "") else None
+    return jsonify(product_to_dict(product, include_costs="read:costs" in payload["permissions"], availability=availability))
 
 
 @products_bp.post("")

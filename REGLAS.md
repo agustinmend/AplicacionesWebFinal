@@ -1,7 +1,7 @@
 # REGLAS.md — Reglas de negocio de la óptica
 
-**Fecha de revisión:** 14/12/2026
-**Estado:** trazabilidad incremental; RN-01 implementada para productos y RN-02 para gestión/vigencia/cálculo de promociones, con integraciones posteriores pendientes.
+**Fecha de revisión:** 15/12/2026
+**Estado:** trazabilidad incremental; precios, promociones e inventario tienen implementación según alcance. Integraciones de pedidos y reportes pendientes.
 **Alcance:** 13 reglas de negocio vigentes y 31 HU previstas tras el recorte de alcance. ENT-03 (cliente) realizada; conservar evidencia y consentimiento. Las reglas descartadas mantienen su identificador histórico.
 
 ## Convenciones y trazabilidad
@@ -59,7 +59,7 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 - **Respuesta comprobada:** 200/201 para gestión, 400 para datos inválidos, 401/403 para autenticación/permisos; is_current calculado en respuestas. El servicio de descuento rechaza promociones no vigentes con BusinessRuleError; futuro total/422 por acumulación pendiente.
 - **Pruebas previstas:** Promoción vigente aceptada; futura, vencida o inactiva rechazada; segundo descuento rechazado; histórico intacto.
 - **Pruebas ejecutadas:** test_promotion_rules.py verifica límites temporales y cálculo; test_promotions.py verifica gestión y alcance comercial en Flask, modelo en Django y flujos React; test_shared_token.py verifica la tabla compartida. Suites completas: 436 aprobadas; [evidencia](docs/verification/SPEC-004.md).
-- **Issue real / PR:** [HU-11 #11](https://github.com/agustinmend/AplicacionesWebFinal/issues/11), abierto; sin PR de SPEC-004. HU-17/HU-41 pendientes de integración.
+- **Issue real / PR:** [HU-11 #11](https://github.com/agustinmend/AplicacionesWebFinal/issues/11), abierto; [PR #82](https://github.com/agustinmend/AplicacionesWebFinal/pull/82) en borrador. HU-17/HU-41 pendientes de integración.
 - **Estado:** **PARCIAL**: gestión, vigencia y cálculo implementados; aplicación, no acumulación e históricos de pedidos pendientes. [Detalle](docs/rules/RN-02.md).
 
 ## RN-03 — Límites y autorización de descuentos de recepción
@@ -169,13 +169,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** Los productos dañados o perdidos no se comercializan y su costo queda registrado como asumido por el negocio. No se reincorporan unidades inutilizables al stock disponible.
 - **Validación en backend:** Validar cantidad positiva y existencia afectable; registrar tipo, motivo, costo histórico, sucursal y responsable; ajustar existencias sin duplicar el movimiento.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 201 con movimiento y existencias; 422 si cantidad inválida; 409 si stock insuficiente o movimiento duplicado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación implementada:** backend-flask/app/services/inventory.py, register_entry/register_adjustment; inventory_rules.quantity/ensure_available. Transacción central y bloqueo de stock. Reintentos HTTP sin clave de solicitud no se reconocen como duplicados.
+- **Endpoints implementados:** POST /api/inventory/entries y /api/inventory/adjustments; GET /api/inventory/movements.
+- **Respuesta comprobada:** 201 con inventory/movements, 422 para cantidades inválidas, 409 si stock insuficiente; costos históricos solo con read:costs. Fallos revierten existencias e historial juntos.
 - **Pruebas previstas:** Defecto de 2 sobre 5 disponibles deja 3; pérdida registra costo; cantidad mayor que stock rechazada; entrada de unidades defectuosas no aumenta stock disponible.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Pruebas ejecutadas:** test_inventory.py y test_inventory_rules.py de Flask/Django; test_inventory_concurrency.py verifica PostgreSQL real, test_shared_token.py verifica ambos ORM. Suite completa: 536 aprobadas; [evidencia](docs/verification/SPEC-005.md).
+- **Issue real / PR:** [HU-24 #24](https://github.com/agustinmend/AplicacionesWebFinal/issues/24), [HU-28 #28](https://github.com/agustinmend/AplicacionesWebFinal/issues/28); sin PR de SPEC-005.
+- **Estado:** Implementada para ENTRY/DEFECT/LOSS disponibles en SPEC-005. Pendientes unidades reservadas, HU-54/HU-69 y contrato de idempotencia HTTP. [Detalle](docs/rules/RN-09-RN-10.md).
 
 ## RN-10 — Stock mínimo y alertas de reposición
 
@@ -184,13 +184,13 @@ Esta regla no se considera completada.
 - **Backend responsable:** Flask.
 - **Regla:** El administrador configura el stock mínimo por producto y sucursal. Se identifica necesidad de reposición cuando la disponibilidad es igual o inferior al mínimo. No se generan compras automáticamente.
 - **Validación en backend:** Comparar stock disponible (sin reservas, defectos ni pérdidas) con mínimo no negativo; recalcular tras movimientos o configuración.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200 con mínimo, disponibilidad e indicador de reposición; 422 si mínimo inválido; 403 para cambios no autorizados. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Ubicación implementada:** inventory.configure_minimum_stock e inventory_rules.is_low_stock; condición equivalente en la consulta SQL. No se guarda is_low_stock.
+- **Endpoints implementados:** PUT /api/inventory/minimum-stock; GET /api/inventory con low_stock opcional.
+- **Respuesta comprobada:** 200 con cantidades, mínimo e is_low_stock; 422 para mínimo inválido y 403 sin update:inventory.
 - **Pruebas previstas:** Mínimo 5: disponible 6 sin alerta, 5 y 4 con alerta; reposición a 6 elimina alerta.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Pruebas ejecutadas:** test_rn10_threshold, test_rn10_minimum_changes_no_balances_or_movements_and_refreshes_threshold y pruebas React; casos bajo/igual/sobre, cambios y sucursales independientes aprobados.
+- **Issue real / PR:** [HU-30 #30](https://github.com/agustinmend/AplicacionesWebFinal/issues/30); sin PR de SPEC-005.
+- **Estado:** Regla central implementada en SPEC-005; consumo desde el reporte HU-69 pendiente. No hay compras ni notificaciones automáticas.
 
 ## RN-11 — Recepción y verificación de mercadería
 
