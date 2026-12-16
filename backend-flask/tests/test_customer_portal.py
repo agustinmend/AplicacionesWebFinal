@@ -15,6 +15,7 @@ from app.models.product import Product
 from app.models.promotion import Promotion
 from app.models.user import User
 from test_orders import NOW, orders
+from test_support.auth import ROLES_CLAIM
 
 OWN = ["read:own-orders", "create:own-orders", "read:own-prescriptions"]
 
@@ -27,8 +28,8 @@ def portal(orders, claims, token_factory):
     second_user = connection.execute(insert(User).values(auth0_sub=second_sub, full_name="Segunda identidad", email="same@example.test").returning(User.id)).scalar_one()
     connection.execute(update(Customer).where(Customer.id == ids["other_customer"]).values(user_id=second_user))
     connection.execute(update(Promotion).where(Promotion.id == ids["promotion"]).values(description="Condiciones informativas"))
-    first = {"Authorization": "Bearer " + token_factory(permissions=OWN)}
-    second = {"Authorization": "Bearer " + token_factory(sub=second_sub, permissions=OWN)}
+    first = {"Authorization": "Bearer " + token_factory(permissions=OWN, **{ROLES_CLAIM: ["CUSTOMER"]})}
+    second = {"Authorization": "Bearer " + token_factory(sub=second_sub, permissions=OWN, **{ROLES_CLAIM: ["CUSTOMER"]})}
     reviewer = {"Authorization": "Bearer " + token_factory(permissions=["review:orders", "read:orders"])}
     return client, connection, ids, first, second, reviewer
 

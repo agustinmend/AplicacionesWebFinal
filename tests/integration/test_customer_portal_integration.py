@@ -24,8 +24,8 @@ def portal(commercial, claims, token_factory):
     customer_b = Customer.objects.create(full_name="Cliente comercial B", phone="70000001")
     for customer_id, user in ((data["customer_id"], first), (customer_b.pk, second)):
         call_command("associate_demo_customer", customer_id=str(customer_id), auth0_sub=user.auth0_sub, stdout=StringIO())
-    headers_a = {"Authorization": "Bearer " + token_factory(permissions=OWN)}
-    headers_b = {"Authorization": "Bearer " + token_factory(sub=second.auth0_sub, permissions=OWN)}
+    headers_a = {"Authorization": "Bearer " + token_factory(permissions=OWN, **{ROLES_CLAIM: ["CUSTOMER"]})}
+    headers_b = {"Authorization": "Bearer " + token_factory(sub=second.auth0_sub, permissions=OWN, **{ROLES_CLAIM: ["CUSTOMER"]})}
     staff = {"Authorization": "Bearer " + token_factory(permissions=["review:orders", "read:orders", "create:payments", "deliver:orders", "create:prescriptions"])}
     body = {"branch_id": data["branch_id"], "items": [{"product_id": products[0].pk, "quantity": 2}]}
     return app, body, products, headers_a, headers_b, staff, data["customer_id"], customer_b.pk
