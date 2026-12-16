@@ -148,6 +148,23 @@ def test_two_identities_prescriptions_related_orders_and_same_not_found_response
     assert client.patch(f"/api/me/prescriptions/{ids['prescription']}", headers=first, json={}).status_code == 405
 
 
+@pytest.mark.parametrize("roles", [["CUSTOMER"], [], ["ADMIN"]])
+def test_own_prescription_requires_only_its_permission_not_staff_permissions_or_roles(portal, token_factory, roles):
+    client, _, ids, *_ = portal
+    headers = {"Authorization": "Bearer " + token_factory(permissions=["read:own-prescriptions"], **{ROLES_CLAIM: roles})}
+    assert client.get(f"/api/me/prescriptions/{ids['prescription']}", headers=headers).status_code == 200
+    assert client.get(f"/api/prescriptions/{ids['prescription']}", headers=headers).status_code == 403
+    assert client.get("/api/products", headers=headers).status_code == 403
+
+
+def test_customer_role_does_not_replace_the_own_prescription_permission(portal, token_factory):
+    client, _, ids, *_ = portal
+    path = f"/api/me/prescriptions/{ids['prescription']}"
+    headers = {"Authorization": "Bearer " + token_factory(permissions=[], **{ROLES_CLAIM: ["CUSTOMER"]})}
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=headers).status_code == 403
+
+
 @pytest.mark.parametrize("permission,path", [("read:own-orders", "/api/me/orders"), ("read:own-prescriptions", "/api/me/prescriptions")])
 def test_private_authentication_permissions_and_unlinked_user(portal, token_factory, permission, path):
     client, *_ = portal

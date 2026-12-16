@@ -1513,3 +1513,27 @@ vinculación desde UI, envíos, notificaciones, reclamos ni refactorizaciones ge
 - [Estados de pedidos](docs/states/orders.md).
 - [Criterios por HU e issues reales](docs/traceability/HU-75-HU-76-HU-77-HU-78-HU-73.md).
 - [Archivos, comandos, commits y resultados](docs/verification/SPEC-012.md).
+
+### Correcciones del portal del 16/12/2026
+
+«Ver graduación» lleva el foco y desplaza la pantalla al detalle, que antes
+quedaba después de toda la lista. Al cerrar, el foco vuelve al botón utilizado.
+En las solicitudes, los resultados de «Buscar producto» se muestran en una lista
+visible con precio normal y total de coincidencias; la búsqueda y paginación
+siguen realizándose desde el catálogo público de Flask, sin `read:products`.
+
+Los 39 permisos distintos usados por los decoradores de ambos backends coinciden
+con la lista de permisos proporcionada. El portal utiliza exclusivamente sus
+permisos `read:own-prescriptions`, `read:own-orders` y `create:own-orders`.
+Los decoradores autorizan mediante `permissions`; los servicios verifican
+pertenencia mediante `auth0_sub` y `customers.user_id`. No se añaden asignaciones
+locales de permisos a roles ni cambios en Auth0.
+
+Verificación: 232 pruebas de React, 628 de Flask en la base aislada y compilación
+de Vite aprobadas. Las pruebas nuevas comprueban apertura/cierre y foco del
+detalle, búsqueda/selección pública y ausencia de resultados. En Flask comprueban
+que el permiso propio permite consultar la graduación sin permisos del personal,
+que el rol por sí solo no autoriza y que las rutas clínicas del personal siguen
+respondiendo 403. Chrome verificó la búsqueda con el catálogo local real y el
+desplazamiento/foco del detalle con 20 graduaciones sintéticas y sesión simulada
+solo en esa pestaña; no se inició sesión con cuentas reales durante esta revisión.
