@@ -27,7 +27,10 @@ export default function OrdersPage() {
   const [notice, setNotice] = useState('')
   const [detail, setDetail] = useState(null)
   const detailRequest = useRef(null)
-  useEffect(() => () => detailRequest.current?.abort(), [])
+  const reviewRequest = useRef(null)
+  const [rejecting, setRejecting] = useState(false)
+  const [reviewError, setReviewError] = useState('')
+  useEffect(() => () => { detailRequest.current?.abort(); reviewRequest.current?.abort() }, [])
   useEffect(() => {
     const timeout = setTimeout(() => setQuery(previous => previous.search === search.trim() ? previous : { ...previous, search: search.trim(), page: 1 }), 300)
     return () => clearTimeout(timeout)
@@ -62,7 +65,7 @@ export default function OrdersPage() {
       if (controller.signal.aborted) return
       const item = await flaskApi.getOrder(id, token, controller.signal)
       if (!controller.signal.aborted) {
-        if (editing) { setForm({ order: item }); setDetail(null); setNotice('') }
+        if (editing) { setForm({ order: item, reviewing: editing === 'review' }); setDetail(null); setNotice('') }
         else setDetail({ id, status: 'success', item })
       }
     } catch (error) { if (!controller.signal.aborted) setDetail({ id, editing, status: 'error', error: error.message }) }
@@ -70,7 +73,8 @@ export default function OrdersPage() {
   async function save(body, signal) {
     const token = await getAccessToken()
     if (signal.aborted) return
-    if (form.order) await flaskApi.updateOrder(form.order.id, body, token, signal)
+    if (form.reviewing) await flaskApi.acceptOrder(form.order.id, body, token, signal)
+    else if (form.order) await flaskApi.updateOrder(form.order.id, body, token, signal)
     else await flaskApi.createOrder(body, token, signal)
     if (!signal.aborted) { setForm(null); setDetail(null); setNotice('Pedido guardado.'); setAttempt(value => value + 1) }
   }
@@ -78,10 +82,25 @@ export default function OrdersPage() {
     setDetail(previous => previous?.id === item.id ? { ...previous, item } : previous)
     setAttempt(value => value + 1)
   }
+  async function rejectRequest(id) {
+    if (reviewRequest.current) return
+    const controller = new AbortController()
+    reviewRequest.current = controller
+    setRejecting(true)
+    setReviewError('')
+    try {
+      const token = await getAccessToken()
+      if (controller.signal.aborted) return
+      const item = await flaskApi.rejectOrder(id, token, controller.signal)
+      if (!controller.signal.aborted) { updateDetail(item); setNotice('Solicitud rechazada sin movimientos de inventario.') }
+    } catch (error) { if (!controller.signal.aborted) setReviewError(error.message) }
+    finally { reviewRequest.current = null; if (!controller.signal.aborted) setRejecting(false) }
+  }
   return <main className="management-page">
     <header className="management-page__header"><h1>Pedidos</h1>{permissions.includes('create:orders') && <Button disabled={Boolean(form) || result.status !== 'success'} onClick={() => { detailRequest.current?.abort(); setDetail(null); setForm({ order: null }); setNotice('') }}>Registrar pedido</Button>}</header>
     {notice && <p role="status" className="management-page__notice">{notice}</p>}
-    {form && <OrderForm key={form.order?.id || 'new'} order={form.order} branches={branches} onSave={save} onCancel={() => setForm(null)} />}
+    {reviewError && <p role="alert">{reviewError}</p>}
+    {form && <OrderForm key={form.order?.id || 'new'} order={form.order} branches={branches} reviewing={form.reviewing} onSave={save} onCancel={() => setForm(null)} />}
     <section className="management-page__filters" aria-label="Filtros de pedidos">
       <label className="management-page__filter">Buscar pedido, cliente o teléfono<input className="management-page__input" type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
       <CustomerPicker label="Cliente del historial comercial" customer={customer} onChange={item => { setCustomer(item); filter('customer_id', item?.id || '') }} />
@@ -109,6 +128,7 @@ export default function OrdersPage() {
       {detail.status === 'success' && <><p>{detail.item.customer_name} · {detail.item.branch_name} · {detail.item.status}</p><p>Registrado por: {detail.item.created_by_name}</p><p>Entrega estimada: {detail.item.estimated_delivery_date || 'Sin fecha'}</p><p>Descuento: {detail.item.promotion_id ? `Promoción #${detail.item.promotion_id}` : detail.item.discount_reason || 'Sin descuento'} · Responsable: {detail.item.discount_applied_by_id || 'No aplica'}</p><OrderSummary order={detail.item} />
         {detail.item.delivered_at && <p>Entregado: {formatDateTime(detail.item.delivered_at)}</p>}
         <div className="management-page__table-container"><table className="management-page__table"><thead><tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio histórico</th><th scope="col">Importe</th><th scope="col">Prescripción</th>{permissions.includes('read:costs') && <th scope="col">Costo histórico</th>}</tr></thead><tbody>{detail.item.items.map(item => <tr key={item.id}><td>{item.product_name}{item.quantity === 0 ? ' (retirado)' : ''}</td><td>{item.quantity}</td><td>Bs {item.unit_price}</td><td>Bs {item.line_total}</td><td>{item.prescription_id ? `#${item.prescription_id}` : 'No aplica'}</td>{permissions.includes('read:costs') && <td>Bs {item.unit_cost}</td>}</tr>)}</tbody></table></div>
+        {detail.item.status === 'PENDING_REVIEW' && permissions.includes('review:orders') && <section aria-label="Revisión de solicitud"><p>Revalida disponibilidad, prescripciones, precios y condiciones. El permiso de revisión no concede permisos de descuento.</p><Button disabled={rejecting || Boolean(form)} onClick={() => loadOrder(detail.id, 'review')}>Revisar y aceptar solicitud</Button><Button disabled={rejecting || Boolean(form)} onClick={() => rejectRequest(detail.id)}>{rejecting ? 'Rechazando…' : 'Rechazar solicitud'}</Button></section>}
         <OrderWorkflow key={`workflow-${detail.id}`} order={detail.item} onUpdated={updateDetail} />
         {(permissions.includes('cancel:orders') || permissions.includes('create:refunds')) && <OrderReversals key={`reversals-${detail.id}`} order={detail.item} onUpdated={updateDetail} />}
         {(permissions.includes('read:payments') || permissions.includes('create:payments')) && <OrderPayments key={`payments-${detail.id}`} order={detail.item} onUpdated={updateDetail} />}
