@@ -13,6 +13,8 @@ from app.api.inventory import inventory_bp
 from app.api.prescriptions import prescriptions_bp
 from app.api.orders import orders_bp
 from app.api.payments import payments_bp
+from app.api.catalog import catalog_bp
+from app.api.portal import portal_bp
 from app.config import Config
 from app.extensions import db
 
@@ -36,5 +38,7 @@ def create_app(test_config=None):
     app.register_blueprint(prescriptions_bp)
     app.register_blueprint(orders_bp)
     app.register_blueprint(payments_bp)
+    app.register_blueprint(catalog_bp)
+    app.register_blueprint(portal_bp)
     register_error_handlers(app)
     return app

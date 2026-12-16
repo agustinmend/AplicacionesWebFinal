@@ -11,7 +11,7 @@ from ..repositories import prescriptions as prescription_repository
 from ..repositories import products as product_repository
 from ..repositories import users as user_repository
 from . import commercial_policies, customers, inventory, inventory_rules, order_discounts, prescriptions
-from .order_rules import amounts, financial_amounts, update_confirmation, validate_order_total
+from .order_rules import amounts, financial_amounts, transition, update_confirmation, validate_order_total
 from .errors import BusinessRuleError, ConflictError, NotFoundError, ValidationError
 from .validation import pagination, parse_id, search_pattern
 
@@ -66,11 +66,15 @@ def load_order_stock_balances(order):
     return order
 
 
-def quote_order(data, user_id, authority):
+def quote_order(data, user_id, authority, review=False):
     with db.session.begin():
         order_id = data.get("order_id") if isinstance(data, dict) else None
         existing = get_order(parse_id(order_id, "order_id")) if order_id is not None else None
-        draft, products = _prepare(data, user_id, authority, existing, quote=True)
+        if review:
+            ensure_pending_request(existing)
+            if data.get("customer_id") != existing.customer_id:
+                raise ValidationError("La revisión no puede cambiar el cliente de la solicitud.")
+        draft, products = _prepare(data, user_id, authority, existing, quote=True, review=review)
         inventory.check_order_availability(draft, products)
     return draft
 
@@ -90,23 +94,67 @@ def update_order(order_id, data, user_id, authority):
     with db.session.begin():
         order = get_order(order_id, lock=True)
         draft, products = _prepare(data, user_id, authority, order)
-        for field in EDITABLE_FIELDS:
-            setattr(order, field, getattr(draft, field))
-        existing = {item.id: item for item in order.items}
-        for item in order.items:
-            item.quantity = 0
-        for item in draft.items:
-            if item.id is None:
-                order_repository.add_item(order, item)
-            else:
-                existing[item.id].quantity = item.quantity
-                existing[item.id].prescription_id = item.prescription_id
+        _apply_draft(order, draft)
         db.session.flush()
         inventory.adjust_order_reservations(order, products, user_id)
         db.session.flush()
         order.finances = draft.finances
         update_confirmation(order, order.finances)
         load_order_stock_balances(order)
+    return order
+
+
+def _apply_draft(order, draft):
+    for field in EDITABLE_FIELDS:
+        setattr(order, field, getattr(draft, field))
+    existing = {item.id: item for item in order.items}
+    for item in order.items:
+        item.quantity = 0
+    for item in draft.items:
+        if item.id is None:
+            order_repository.add_item(order, item)
+        else:
+            for field in ("quantity", "prescription_id", "unit_price", "unit_cost"):
+                setattr(existing[item.id], field, getattr(item, field))
+
+
+def ensure_pending_request(order):
+    if order.origin != "ONLINE" or order.status != "PENDING_REVIEW":
+        raise ConflictError("Solo se revisan solicitudes en línea pendientes.")
+
+
+def accept_request(order_id, data, user_id, authority):
+    with db.session.begin():
+        order = get_order(order_id, lock=True)
+        ensure_pending_request(order)
+        if not isinstance(data, dict):
+            raise ValidationError("Envía los datos de la revisión comercial.")
+        if data.get("customer_id", order.customer_id) != order.customer_id:
+            raise ValidationError("La revisión no puede cambiar el cliente de la solicitud.")
+        values = {"customer_id": order.customer_id, "branch_id": order.branch_id,
+                  "items": [{"id": item.id, "product_id": item.product_id, "quantity": item.quantity,
+                             "prescription_id": item.prescription_id} for item in order.items if item.quantity > 0],
+                  **data}
+        draft, products = _prepare(values, user_id, authority, order, review=True)
+        _apply_draft(order, draft)
+        order.minimum_deposit_percentage = draft.minimum_deposit_percentage
+        transition(order, "REGISTERED")
+        db.session.flush()
+        inventory.adjust_order_reservations(order, products, user_id)
+        db.session.flush()
+        load_order_stock_balances(order)
+        load_order_finances(order)
+    return order
+
+
+def reject_request(order_id, data):
+    if not isinstance(data, dict) or data:
+        raise ValidationError("El rechazo no acepta campos adicionales.")
+    with db.session.begin():
+        order = get_order(order_id, lock=True)
+        ensure_pending_request(order)
+        transition(order, "REJECTED")
+        load_order_finances(order)
     return order
 
 
@@ -118,13 +166,13 @@ def list_customer_prescriptions(customer_id, page="1", limit="20"):
     return items, total, page, limit
 
 
-def _prepare(data, user_id, authority, existing=None, quote=False):
+def _prepare(data, user_id, authority, existing=None, quote=False, review=False):
     allowed = {"customer_id", "branch_id", "estimated_delivery_date", "items", "discount"}
     if quote:
         allowed.add("order_id")
     if not isinstance(data, dict) or set(data) - allowed:
         raise ValidationError("Envía únicamente los campos comerciales editables.")
-    if existing is not None:
+    if existing is not None and not review:
         ensure_editable(existing)
         if "discount" not in data:
             raise ValidationError("Indica explícitamente la modalidad de descuento al modificar.", {"discount": "Envía NONE, PROMOTION o NEGOTIATED."})
@@ -167,7 +215,7 @@ def _prepare(data, user_id, authority, existing=None, quote=False):
     draft = Order(id=existing.id if existing is not None else None, customer_id=customer.id, branch_id=branch.id,
                   created_by_id=existing.created_by_id if existing is not None else user.id, origin="IN_STORE" if existing is None else existing.origin,
                   status=existing.status if existing is not None else "REGISTERED", manufacturing_cost=existing.manufacturing_cost if existing is not None else Decimal("0"),
-                  minimum_deposit_percentage=existing.minimum_deposit_percentage if existing is not None else policy.minimum_deposit_percentage,
+                  minimum_deposit_percentage=existing.minimum_deposit_percentage if existing is not None and not review else policy.minimum_deposit_percentage,
                   created_at=existing.created_at if existing is not None else datetime.now(timezone.utc), delivered_at=None)
     draft.customer = customer
     draft.branch = branch
@@ -185,7 +233,8 @@ def _prepare(data, user_id, authority, existing=None, quote=False):
                 prescriptions.get_prescription_for_customer(prescription_id, customer.id)
         old = old_items.get(item_id)
         item = OrderItem(id=item_id, product_id=product_id, quantity=quantity, prescription_id=prescription_id,
-                         unit_price=old.unit_price if old is not None else product.sale_price, unit_cost=old.unit_cost if old is not None else product.cost)
+                         unit_price=old.unit_price if old is not None and not review else product.sale_price,
+                         unit_cost=old.unit_cost if old is not None and not review else product.cost)
         item.product = product
         draft.items.append(item)
     draft.order_type = "CUSTOM" if any(item.quantity > 0 and products[item.product_id].requires_manufacturing for item in draft.items) else "DIRECT"
