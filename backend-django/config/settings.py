@@ -34,7 +34,8 @@ LANGUAGE_CODE = "es"
 TIME_ZONE = "America/La_Paz"
 USE_I18N = True
 USE_TZ = True
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+CSRF_TRUSTED_ORIGINS = [origin for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if origin]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH0_DOMAIN = os.environ.get("AUTH0_DOMAIN", "")

@@ -1,0 +1,12 @@
+FROM python:3.12.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY backend-django/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend-django/config/ ./config/
+COPY backend-django/core/ ./core/
+COPY backend-django/manage.py ./
+COPY common/ ./common/
+RUN useradd --uid 10001 --create-home app && mkdir /app/staticfiles && chown app /app/staticfiles
+USER app
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-", "--forwarded-allow-ips", "*", "config.wsgi:application"]
