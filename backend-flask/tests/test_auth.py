@@ -96,6 +96,15 @@ def test_token_once_and_jwks_cached(secured, token_factory, auth_jwks):
     assert auth_jwks.fetch_data.call_count == 1
 
 
+def test_transient_jwks_connection_failure_is_retried_once(secured, token_factory, auth_jwks):
+    token = token_factory()
+    key = auth_jwks.get_signing_key_from_jwt(token)
+    with patch.object(auth_jwks, "get_signing_key_from_jwt", side_effect=[jwt.PyJWKClientConnectionError("temporary"), key]) as download:
+        response = secured.get("/api/test/private", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 200
+    assert download.call_count == 2
+
+
 @pytest.mark.parametrize("error,status", [
     (jwt.PyJWKClientConnectionError("provider unavailable"), 503),
     (jwt.PyJWKClientError("unknown signing key"), 401),
