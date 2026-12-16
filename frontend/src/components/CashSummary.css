@@ -1,0 +1,19 @@
+.cash-summary__amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.cash-summary__amount dd {
+  margin: 0.25rem 0 0;
+}
+
+.cash-summary__difference {
+  border-inline-start: 0.25rem solid;
+  padding: 0.5rem;
+  font-weight: 600;
+}
+
+.cash-summary__difference--balanced { color: #185a32; }
+.cash-summary__difference--shortage { color: #9b2c20; }
+.cash-summary__difference--surplus { color: #78420a; }

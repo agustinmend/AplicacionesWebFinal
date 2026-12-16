@@ -396,7 +396,62 @@ class Payment(models.Model):
             models.CheckConstraint(condition=models.Q(payment_method__in=["CASH", "QR"]), name="payment_method_valid"),
             models.CheckConstraint(condition=models.Q(amount__gt=0), name="payment_amount_positive"),
         ]
-        indexes = [models.Index(fields=["order", "created_at", "id"], name="payments_order_date")]
+        indexes = [
+            models.Index(fields=["order", "created_at", "id"], name="payments_order_date"),
+            models.Index(fields=["created_at", "id"], name="payments_date_order"),
+        ]
 
     def __str__(self):
         return f"{self.transaction_type} {self.amount} - Pedido {self.order_id}"
+
+
+class CashExpense(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="cash_expenses")
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    description = models.TextField()
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="cash_expenses")
+    created_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        db_table = 'content"."cash_expenses'
+        verbose_name = "Egreso de caja"
+        verbose_name_plural = "Egresos de caja"
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="cash_expense_amount_positive")]
+        indexes = [
+            models.Index(fields=["branch", "created_at", "id"], name="cash_expenses_branch_date"),
+            models.Index(fields=["created_at", "id"], name="cash_expenses_date_order"),
+        ]
+
+    def __str__(self):
+        return self.description
+
+
+class CashClosing(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="cash_closings")
+    closing_date = models.DateField()
+    opening_amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    cash_income = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    cash_expenses = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    cash_refunds = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    qr_income = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    qr_refunds = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    counted_amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    observations = models.TextField(null=True, blank=True)
+    closed_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="cash_closings")
+    created_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        db_table = 'content"."cash_closings'
+        verbose_name = "Cierre de caja"
+        verbose_name_plural = "Cierres de caja"
+        constraints = [
+            models.UniqueConstraint(fields=["branch", "closing_date"], name="cash_closing_branch_date"),
+            models.CheckConstraint(condition=models.Q(opening_amount__gte=0, cash_income__gte=0, cash_expenses__gte=0,
+                cash_refunds__gte=0, qr_income__gte=0, qr_refunds__gte=0, counted_amount__gte=0), name="cash_closing_amounts_nonnegative"),
+        ]
+        indexes = [models.Index(fields=["closing_date", "id"], name="cash_closings_date_order")]
+
+    def __str__(self):
+        return f"Cierre {self.branch_id} - {self.closing_date}"

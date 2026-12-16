@@ -1,0 +1,14 @@
+.cash-page__closing-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.cash-page__confirmation {
+  border: 1px solid #9b6137;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.cash-page__movement--income { color: #185a32; }
+.cash-page__movement--outgoing { color: #9b2c20; }

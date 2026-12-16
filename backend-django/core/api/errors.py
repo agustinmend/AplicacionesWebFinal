@@ -7,6 +7,7 @@ from rest_framework.views import exception_handler
 
 from core.auth import AuthError
 from common.serializers import auth_error_to_dict, error_to_dict
+from core.services.errors import BusinessRuleError, ConflictError, NotFoundError, ValidationError
 
 logger = logging.getLogger(__name__)
 HTTP_ERRORS = {
@@ -26,6 +27,15 @@ def api_exception_handler(error, context):
         if error.status_code == 401:
             response["WWW-Authenticate"] = "Bearer"
         return response
+    if isinstance(error, BusinessRuleError):
+        status, code = 422, "BUSINESS_RULE_ERROR"
+        if isinstance(error, ValidationError):
+            status, code = 400, "VALIDATION_ERROR"
+        elif isinstance(error, NotFoundError):
+            status, code = 404, "NOT_FOUND"
+        elif isinstance(error, ConflictError):
+            status, code = 409, "CONFLICT"
+        return Response(error_to_dict(code, str(error), error.fields), status=status)
     response = exception_handler(error, context)
     if response is not None:
         code, message = HTTP_ERRORS.get(response.status_code, ("HTTP_ERROR", "Error de solicitud."))
