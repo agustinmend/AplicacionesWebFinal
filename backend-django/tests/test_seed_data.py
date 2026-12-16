@@ -8,8 +8,9 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import transaction
+from django.utils import timezone
 
-from core.models import Branch, CashClosing, CommercialPolicy, Customer, Inventory, InventoryMovement, Order, Payment, Product, ProductCategory, User
+from core.models import Branch, CashClosing, CommercialPolicy, Customer, Inventory, InventoryMovement, Order, Payment, Product, ProductCategory, Promotion, User
 
 pytestmark = pytest.mark.django_db
 
@@ -52,6 +53,11 @@ def test_reduced_generation_preserves_users_links_and_real_branches(identities):
     assert set(InventoryMovement.objects.values_list("movement_type", flat=True)) == set(InventoryMovement.MovementType.values)
     assert {row for row in Payment.objects.values_list("transaction_type", flat=True)} == {"PAYMENT", "REFUND"}
     assert "cash_closings: 32" in output
+    now = timezone.now()
+    assert Promotion.objects.filter(is_active=True, starts_at__lte=now, ends_at__gt=now).count() == 2
+    assert Promotion.objects.filter(is_active=True, starts_at__gt=now).count() == 3
+    assert Promotion.objects.filter(ends_at__lte=now).exists()
+    assert Promotion.objects.filter(is_active=False).exists()
     counts = (User.objects.count(), Customer.objects.count(), Product.objects.count(), Order.objects.count(), InventoryMovement.objects.count())
     assert "Carga previa detectada" in generate(identities)
     assert counts == (User.objects.count(), Customer.objects.count(), Product.objects.count(), Order.objects.count(), InventoryMovement.objects.count())
@@ -63,6 +69,7 @@ def test_same_seed_and_initial_conditions_reproduce_values(identities):
             list(Customer.objects.order_by("id").values_list("full_name", "phone", "email", "created_at")),
             list(Product.objects.order_by("id").values_list("name", "cost", "sale_price", "material", "color")),
             list(Order.objects.order_by("id").values_list("status", "origin", "discount_amount", "created_at")),
+            list(Promotion.objects.order_by("id").values_list("name", "starts_at", "ends_at", "discount_value", "is_active")),
             list(CashClosing.objects.order_by("id").values_list("closing_date", "cash_income", "cash_expenses", "counted_amount")),
         )
     with transaction.atomic():
@@ -116,3 +123,27 @@ def test_new_seed_cannot_duplicate_an_existing_load(identities):
     with pytest.raises(CommandError, match="Integridad"):
         call_command("seed_data", count=32, seed=43, branches=4, identities=str(identities), stdout=io.StringIO())
     assert Order.objects.count() == 32
+
+
+def test_generation_uses_current_policy_without_overwriting_it(identities):
+    policy = CommercialPolicy.objects.get(pk=1)
+    policy.default_markup_percentage = Decimal("45")
+    policy.minimum_deposit_percentage = Decimal("70")
+    policy.save()
+    generate(identities)
+    for product in Product.objects.all():
+        assert product.sale_price == (product.cost * Decimal("1.45")).quantize(Decimal("0.01"))
+    assert set(Order.objects.values_list("minimum_deposit_percentage", flat=True)) == {Decimal("70")}
+    policy.refresh_from_db()
+    assert policy.default_markup_percentage == Decimal("45") and policy.minimum_deposit_percentage == Decimal("70")
+
+
+def test_recent_existing_customer_is_not_backdated_to_fit_the_period(identities):
+    user = User.objects.create(auth0_sub="test-seed|customer-0", full_name="Cliente conservado")
+    customer = Customer.objects.create(user=user, full_name="Registro reciente", phone="70000001", created_at="2026-12-10T12:00:00Z")
+    before = User.objects.count(), Customer.objects.count(), Branch.objects.count()
+    with pytest.raises(CommandError, match="después del período"):
+        generate(identities)
+    customer.refresh_from_db()
+    assert customer.created_at.date() == date(2026, 12, 10) and customer.user_id == user.id
+    assert before == (User.objects.count(), Customer.objects.count(), Branch.objects.count())

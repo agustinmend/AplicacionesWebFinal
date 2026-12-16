@@ -112,3 +112,14 @@ def duplicate_closings(prefix):
           GROUP BY c.branch_id,c.closing_date HAVING COUNT(*)>1) repeated
         """, [prefix + "%"])
         return cursor.fetchone()[0]
+
+
+def expenses(prefix):
+    return rows("""
+        SELECT e.amount, e.created_at FROM content.cash_expenses e
+        JOIN content.branches b ON b.id=e.branch_id WHERE b.name LIKE %s ORDER BY e.id
+    """, prefix)
+
+
+def customers(prefix):
+    return rows("SELECT created_at FROM content.customers WHERE full_name LIKE %s ORDER BY id", prefix)

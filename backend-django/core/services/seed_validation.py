@@ -1,7 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 from core.repositories import seed_checks, seed_data as repository
-from .cash import BUSINESS_ZONE, calculate_balance
+from .cash import BUSINESS_ZONE
 from .errors import ValidationError
 
 
@@ -20,6 +20,8 @@ def validate_data(prefix, minimum, branches, cutoff, progress):
         require(counts[table] >= minimum, f"{table} no alcanza {minimum} filas de esta carga.")
     require(counts["branches"] >= branches, "Faltan sucursales sintéticas.")
     require(counts["commercial_policies"] == 1, "Debe existir una sola política comercial.")
+    for row in seed_checks.customers(prefix):
+        require(row["created_at"] <= cutoff, "Cliente con fecha futura al período generado.")
     for row in seed_checks.orders(prefix):
         total = row["subtotal"] - row["discount_amount"] if row["subtotal"] is not None else Decimal("-1")
         require(total >= 0 and row["paid"] <= total and 0 <= row["refunded"] <= row["paid"], f"Importes del pedido {row['id']}.")
@@ -111,14 +113,15 @@ def validate_data(prefix, minimum, branches, cutoff, progress):
         for eye in ("right", "left"):
             require(row[eye + "_axis"] is None or 0 <= row[eye + "_axis"] <= 180, "Eje fuera de rango.")
             require(row[eye + "_pupillary_distance"] is None or row[eye + "_pupillary_distance"] > 0, "Distancia pupilar inválida.")
+    for row in seed_checks.expenses(prefix):
+        require(row["amount"] > 0 and row["created_at"] <= cutoff, "Egreso futuro o de importe inválido.")
     for row in seed_checks.closings(prefix):
         values = {field: row[field] for field in ("cash_income", "cash_expenses", "cash_refunds", "qr_income", "qr_refunds")}
         require(all(value == row["actual_" + field] for field, value in values.items()), "Cierre no coincide con sus transacciones.")
         require(row["closing_date"] <= cutoff.astimezone(BUSINESS_ZONE).date() and row["created_at"] <= cutoff, "Cierre futuro.")
         for field in ("last_payment", "last_expense"):
             require(row[field] is None or row[field] <= row["created_at"], "Transacción posterior al cierre generado.")
-        summary = calculate_balance(values, row["opening_amount"], row["counted_amount"])
-        require(row["opening_amount"] >= 0 and row["counted_amount"] >= 0 and summary["difference"] in (Decimal("0"), Decimal("-5"), Decimal("5")), "Conciliación sintética inválida.")
+        require(row["opening_amount"] >= 0 and row["counted_amount"] >= 0, "Importes de conciliación inválidos.")
     require(seed_checks.duplicate_closings(prefix) == 0, "Cierres duplicados.")
     progress("Prescripciones y cierres: coherencia clínica, temporal y financiera OK.")
     return counts

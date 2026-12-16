@@ -70,7 +70,7 @@ def seed_data(count, seed, batch_size, starts_on, ends_on, branch_count, identit
             progress("Carga previa detectada: solo se verifica, sin insertar ni sobrescribir.")
         else:
             context = {"prefix": prefix, "count": count, "batch": batch_size, "rng": random.Random(seed),
-                       "start": day_start(starts_on), "end": end_at, "end_date": ends_on,
+                       "start": day_start(starts_on), "end": end_at, "end_date": ends_on, "reference": day_start(today),
                        "policy": policy, "categories": category_map, "users": users, "progress": progress}
             _base_data(context, branch_count)
             _commercial_data(context)
@@ -132,9 +132,9 @@ def _base_data(context, branch_count):
             start = datetime.combine(_day(context, i), time.min, BUSINESS_ZONE)
             finish = start + timedelta(hours=1)
             if i < 3:
-                start, finish = context["end"] - timedelta(days=1), context["end"] + timedelta(days=1)
+                start, finish = context["reference"] - timedelta(days=7), context["reference"] + timedelta(days=30)
             elif i < 6:
-                start, finish = context["end"] + timedelta(days=7), context["end"] + timedelta(days=8)
+                start, finish = context["reference"] + timedelta(days=31), context["reference"] + timedelta(days=38)
             promotions.append(Promotion(name=f"{prefix} Promoción {i + 1:06d}", description="Beneficio informativo de demostración.",
                 discount_type="PERCENTAGE" if i % 2 == 0 else "FIXED", discount_value=Decimal("10") if i % 2 == 0 else Decimal("5"),
                 starts_at=start, ends_at=finish, is_active=i % 7 != 0, created_by=users[0]))

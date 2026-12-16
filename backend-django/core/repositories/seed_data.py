@@ -77,10 +77,6 @@ def counts(prefix):
     }
 
 
-def branches(prefix):
-    return list(Branch.objects.filter(name__startswith=prefix).order_by("id"))
-
-
 def financial_day_rows(branch_ids, start, end):
     payments = Payment.objects.filter(order__branch_id__in=branch_ids, created_at__gte=start, created_at__lt=end).values(
         "order__branch_id", "transaction_type", "payment_method"
@@ -113,9 +109,3 @@ def inventory_totals(prefix):
 
 def update_inventories(rows, batch_size):
     Inventory.objects.bulk_update(rows, ["available_quantity", "reserved_quantity", "defective_quantity"], batch_size=batch_size)
-
-
-def invalid_rows(sql, prefix, parameters=()):
-    with connection.cursor() as cursor:
-        cursor.execute(sql, [prefix + "%", *parameters])
-        return cursor.fetchone()[0]
