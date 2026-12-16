@@ -148,26 +148,6 @@
   color: var(--color-brand);
 }
 
-.home-page__technical {
-  margin-top: 1.75rem;
-  color: var(--color-muted);
-  font-size: 0.75rem;
-}
-
-.home-page__technical > summary {
-  width: fit-content;
-  min-height: 2.75rem;
-  padding-block: 0.6rem;
-  cursor: pointer;
-}
-
-.home-page__connections {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
 @media (max-width: 850px) {
   .home-page__hero {
     grid-template-columns: 1fr 0.8fr;
@@ -230,7 +210,4 @@
   .home-page__journey-icon {
     display: block;
   }
-  .home-page__connections {
-    grid-template-columns: 1fr;
   }
-}

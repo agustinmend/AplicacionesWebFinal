@@ -1,7 +1,4 @@
-import ConnectionStatus from '../components/ConnectionStatus'
 import { Link } from 'react-router-dom'
-import { flaskApi } from '../api/flask'
-import { djangoApi } from '../api/django'
 import Icon from '../components/Icon'
 import logo from '../assets/optica-rio-logo.png'
 import './HomePage.css'
@@ -26,10 +23,6 @@ export default function HomePage() {
           { path: '/mis-graduaciones', icon: 'eye', title: 'Tus graduaciones', description: 'Consulta tus medidas registradas desde tu espacio personal.' },
         ].map(item => <Link className="home-page__journey-link" to={item.path} key={item.path}><Icon className="home-page__journey-icon" name={item.icon} /><div><h2>{item.title}</h2><p>{item.description}</p></div><Icon className="home-page__journey-arrow" name="chevron" /></Link>)}
       </section>
-      <details className="home-page__technical"><summary>Estado de conexión de los servicios</summary><section className="home-page__connections" aria-label="Estado de los servicios">
-        <ConnectionStatus name="Flask" description="API operativa" client={flaskApi} />
-        <ConnectionStatus name="Django" description="API administrativa" client={djangoApi} />
-      </section></details>
     </main>
   )
 }
