@@ -5,11 +5,12 @@ Proyecto académico de Aplicaciones Web I. Incluye la infraestructura de
 [SPEC-001, HU-71 y HU-73](docs/specs/SPEC-001-authentication-authorization.md) y
 la gestión de clientes de [SPEC-002, HU-01](docs/specs/SPEC-002-customer-management.md)
 y productos, precios y políticas de
-[SPEC-003, HU-05/09/10](docs/specs/SPEC-003-products-pricing-policies.md).
+[SPEC-003, HU-05/09/10](docs/specs/SPEC-003-products-pricing-policies.md), además de
+promociones de [SPEC-004, HU-11](docs/specs/SPEC-004-promotion-management.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
-implementadas son `users`, `customers`, `product_categories`, `products` y
-`commercial_policies`. La gestión de clientes permite registrar,
+implementadas son `users`, `customers`, `product_categories`, `products`,
+`commercial_policies` y `promotions`. La gestión de clientes permite registrar,
 consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
 La configuración externa de roles/permisos y las comprobaciones con cuentas
 reales de Auth0 siguen siendo manuales.
@@ -588,8 +589,10 @@ de propiedad ligados a módulos posteriores. main no se modificó en esta tarea.
 
 ## Productos, precios y políticas — HU-05, HU-09 y HU-10
 
-La implementación de SPEC-003 permanece en la rama local
-`feature/spec-003-products-pricing-policies`, con commits revisables, sin push ni PR.
+La implementación de SPEC-003 está en el
+[PR #81 hacia main](https://github.com/agustinmend/AplicacionesWebFinal/pull/81),
+creado por autorización del usuario, en borrador, sin aprobación ni merge.
+Incluye las dependencias de autenticación y clientes aún pendientes de integración.
 No se añadieron dependencias ni variables de entorno. Se conservan los valores
 locales de .env y la autenticación compartida existente.
 
@@ -657,3 +660,63 @@ se presentan como realizadas. No se ejecutó un benchmark de 100.000 productos.
 - [Strategy y RN-01](docs/rules/RN-01.md).
 - [Criterios por HU y por SPEC](docs/traceability/HU-05-HU-09-HU-10.md).
 - [Archivos, comandos y resultados reales](docs/verification/SPEC-003.md).
+
+## Promociones — HU-11
+
+Implementación local en `feature/spec-004-promotion-management`, con commits
+descriptivos, sin push ni PR de promociones. No se añadieron dependencias ni
+variables de entorno y no se modificó el tenant de Auth0 ni el .env local.
+
+La migración Django `0006_create_promotions` crea únicamente content.promotions,
+con los ocho campos aprobados y restricciones de descuento/fechas. Flask mapea
+la misma tabla. No se generan promociones de ejemplo ni se eliminan físicamente.
+
+La página [Promociones](http://localhost:5173/promociones) reutiliza Button,
+Pagination y los estilos BEM de gestión. Un formulario sirve para alta y edición
+de descuentos porcentuales o fijos. Las fechas se muestran y capturan en
+America/La_Paz, hora de Bolivia, y la API trabaja en UTC con zona explícita.
+Se conservan formularios ante errores, se bloquean envíos simultáneos, se ignoran
+respuestas antiguas y se retiran los datos privados al cerrar sesión.
+
+| Método Flask | Ruta | Permiso |
+|---|---|---|
+| GET | /api/promotions | read:promotions |
+| GET | /api/promotions/{id} | read:promotions |
+| POST | /api/promotions | create:promotions |
+| PUT | /api/promotions/{id} | update:promotions |
+| PATCH | /api/promotions/{id}/status | update:promotions |
+
+Asignar manualmente en Auth0 read/create/update de promociones al ADMIN y
+solo read:promotions a RECEPTIONIST para este módulo. Obtener un token nuevo
+después de cambiar asignaciones. Los decoradores existentes autorizan cada
+operación; los servicios no reciben permisos ni los deducen de nombres de roles.
+El creador se obtiene de la identidad autenticada y no puede modificarse por API.
+
+La vigencia exige habilitación y `starts_at <= instante < ends_at`. No se guarda
+como estado ni se cambia is_active al expirar. El lector comercial recibe solo
+vigentes, aunque manipule filtros; el gestor puede consultar todos los períodos.
+Búsqueda, filtros, orden y paginación se resuelven en PostgreSQL.
+
+promotion_rules centraliza la vigencia y el cálculo reutilizable: porcentaje o
+importe fijo, con Decimal y ROUND_HALF_UP. El descuento efectivo se limita al
+subtotal; 150 fijo sobre subtotal 100 devuelve 100.00. La función que recibe una
+promoción comprueba su vigencia antes de calcular. No hay endpoint de aplicación
+a pedidos ni aplicación efectiva de descuentos en este incremento.
+
+Verificación real: **292 Flask + 73 Django + 70 React + 1 integración = 436 pruebas
+aprobadas**. Compose deja los cuatro servicios healthy; 0006 aplicada, migraciones
+y modelos coherentes, build correcto. Persiste el aviso previo del bundle mayor
+a 500 kB. La base queda con cero promociones de prueba.
+
+HU-11 y RN-02 permanecen parciales: falta integrar la aplicación, no acumulación
+y conservación de descuentos históricos cuando existan HU-17 y pedidos.
+No se implementan descuentos negociados, catálogo público, relaciones con
+productos ni tareas programadas. La comprobación con cuentas Auth0 reales,
+revisión manual completa móvil/teclado y benchmark de 100.000 promociones siguen
+pendientes; no se presentan como verificados.
+
+- [Contrato API](docs/api/promotions.md).
+- [Modelo e índices](docs/models/promotions.md).
+- [Vigencia y cálculo RN-02](docs/rules/RN-02.md).
+- [Matriz HU-11 y SPEC-004](docs/traceability/HU-11.md).
+- [Archivos, comandos y resultados](docs/verification/SPEC-004.md).

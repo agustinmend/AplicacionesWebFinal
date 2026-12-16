@@ -1,5 +1,7 @@
 from datetime import timezone
 
+from ..services.promotion_rules import is_current
+
 
 def customer_to_dict(customer):
     return {
@@ -80,4 +82,25 @@ def policy_to_dict(policy):
         "minimum_deposit_percentage": format(policy.minimum_deposit_percentage, ".2f"),
         "updated_by_id": policy.updated_by_id,
         "updated_at": policy.updated_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+
+
+def promotion_to_dict(promotion, current_at):
+    return {
+        "id": promotion.id,
+        "name": promotion.name,
+        "discount_type": promotion.discount_type,
+        "discount_value": format(promotion.discount_value, ".2f"),
+        "starts_at": promotion.starts_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "ends_at": promotion.ends_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "is_active": promotion.is_active,
+        "created_by_id": promotion.created_by_id,
+        "is_current": is_current(promotion, current_at),
+    }
+
+
+def promotion_page_to_dict(promotions, total, page, limit, current_at):
+    return {
+        "items": [promotion_to_dict(promotion, current_at) for promotion in promotions],
+        "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit},
     }
