@@ -11,7 +11,10 @@ def test_postgresql_connection_and_schema(app):
         assert db.session.execute(text("SELECT current_schema()")).scalar_one() == "content"
 
 
-def test_flask_has_no_domain_models(app):
+def test_flask_only_maps_users_without_creating_tables(app):
     with app.app_context():
-        assert not db.metadata.tables
+        assert set(db.metadata.tables) == {"content.users"}
         assert "django_migrations" in inspect(db.engine).get_table_names(schema="content")
+        assert {column["name"] for column in inspect(db.engine).get_columns("users", schema="content")} == {
+            "id", "auth0_sub", "full_name", "email",
+        }

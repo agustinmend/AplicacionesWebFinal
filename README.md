@@ -1,12 +1,14 @@
 # Óptica Río
 
-Proyecto académico de Aplicaciones Web I. Esta entrega implementa únicamente
-la infraestructura de [SPEC-000](docs/SPEC-000-project-bootstrap.md).
-El archivo de especificación recibido está directamente en `docs/`.
+Proyecto académico de Aplicaciones Web I. Incluye la infraestructura de
+[SPEC-000](docs/specs/SPEC-000-project-bootstrap.md) y la implementación de
+[SPEC-001, HU-71 y HU-73](docs/specs/SPEC-001-authentication-authorization.md):
+autenticación con Auth0 y autorización por permisos RBAC.
 
-El entorno contiene React, dos API independientes y una base PostgreSQL
-compartida. Aún no hay modelos de dominio, historias de usuario, datos de ejemplo
-ni autenticación del sistema. Auth0 se integrará en una especificación posterior.
+El entorno contiene React, dos API y una base PostgreSQL compartida. La única
+tabla de dominio implementada es `users`. No hay funcionalidades comerciales.
+Las pruebas automatizadas están verificadas; el login y logout reales están
+pendientes de resolver la autorización externa de la SPA ante la API de Auth0.
 
 ## Stack y arquitectura
 
@@ -35,7 +37,7 @@ ni detalles internos en las respuestas.
 
 Flask usa Application Factory, Blueprints y Flask-SQLAlchemy. Django conserva el
 proyecto `config`, creado con `django-admin startproject config .`, y la app `core`.
-Los directorios de modelos están preparados sin modelos de negocio.
+El modelo `users` representa únicamente la identidad local de Auth0.
 
 La clase `Config` de Flask lee las variables con `os.getenv`, incluida
 `DATABASE_URL`. Django usa `os.environ.get` y carga el `.env` de la raíz con
@@ -58,13 +60,18 @@ backend-django/
   core/{models,apps}.py
   tests/  requirements.txt  pytest.ini  Dockerfile  manage.py
 frontend/
-  src/{api,components,pages}/
-  src/{App,main}.jsx  src/styles.css
+  src/{api,auth,components,pages}/
+  src/{App,main}.jsx  src/styles/base.css
   package.json  package-lock.json  vite.config.js  Dockerfile
 docs/
-  SPEC-000-project-bootstrap.md
+  specs/
+  adr/ADR-001-auth0-rbac.md
   interviews/
-  verification/SPEC-000.md
+  verification/
+common/auth/{errors,decorators,tokens,profile}.py
+common/serializers.py
+test_support/auth.py
+tests/integration/
 docker-compose.yml  .env.example  .gitignore
 AGENTS.md  REGLAS.md  README.md
 ```
@@ -101,6 +108,12 @@ vacíos. `.env` está ignorado por Git; no se deben versionar sus valores.
 | `CORS_ALLOWED_ORIGINS` | Orígenes del navegador autorizados, separados por comas |
 | `VITE_FLASK_API_URL` | URL pública de Flask: `http://localhost:8001/api` |
 | `VITE_DJANGO_API_URL` | URL pública de Django: `http://localhost:8000/api` |
+| `AUTH0_DOMAIN` | Dominio del tenant Auth0 |
+| `AUTH0_AUDIENCE` | Identifier de una sola API compartida |
+| `AUTH0_ROLES_CLAIM` | Claim de roles del Access Token; por defecto `https://api.optica-rio.com/roles` |
+| `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_AUDIENCE` | Deben coincidir con los valores de ambos backends |
+| `VITE_AUTH0_CLIENT_ID` | Client ID público de la aplicación SPA; no Client Secret |
+| `VITE_AUTH0_ROLES_CLAIM` | Claim de roles del ID Token para navegación; mismo nombre que en los backends |
 
 Los contenedores se comunican por nombres de servicio. El navegador utiliza
 `localhost`, porque no puede resolver los nombres internos `flask` y `django`.
@@ -138,12 +151,17 @@ esté listo. El comando de creación del esquema es idempotente y pertenece a
 Django; no requiere scripts SQL de inicialización ni un quinto servicio.
 El comando de arranque se define directamente en el Dockerfile de Django, sin
 depender de un script `.sh` ni de su formato de saltos de línea.
+Los backends usan el contexto Docker de la raíz para copiar `common`, las
+funciones comunes de seguridad y serialización. El `.dockerignore` de la raíz excluye `.env`, Git y
+entornos virtuales. El frontend conserva su contexto independiente.
 
 | Acceso | URL |
 |---|---|
 | React | http://localhost:5173 |
 | Flask health | http://localhost:8001/api/health |
 | Django health | http://localhost:8000/api/health |
+| Perfil Flask | http://localhost:8001/api/auth/me |
+| Perfil Django | http://localhost:8000/api/auth/me |
 | Django Admin | http://localhost:8000/admin/ |
 
 La página inicial muestra carga, éxito o error de cada API y permite reintentar
@@ -151,7 +169,13 @@ independientemente. Cada solicitud tiene un tiempo límite de ocho segundos.
 Las clases CSS siguen BEM: bloque (`connection-status`), elemento
 (`connection-status__state`) y modificador (`connection-status__state--error`).
 Django Admin está configurado con los componentes propios de Django; no se crea
-un superusuario ni se integra autenticación del sistema en esta etapa.
+un superusuario. Sus sesiones no autorizan las API: estas requieren Access Token.
+
+Los componentes consultan `flaskApi` o `djangoApi`. Solo `src/api/http.js` usa
+`fetch`; convierte errores de red, HTTP y respuestas inválidas a `ApiError`, con
+`message`, `status` y `code`. La cancelación conserva `AbortError`. El CSS base
+está en `src/styles/base.css`; cada página y componente importa su propio CSS.
+`Button` comparte el estilo y comportamiento de los botones existentes.
 
 Los servicios usan servidores de desarrollo. PostgreSQL no publica su puerto al
 anfitrión y los otros puertos se vinculan a `127.0.0.1`. Esta configuración es local.
@@ -162,9 +186,37 @@ anfitrión y los otros puertos se vinculan a `127.0.0.1`. Esta configuración es
 futuras tablas que utilice Flask. Flask no ejecuta `create_all()`, Alembic ni
 Flask-Migrate. Los dos motores usan exclusivamente `search_path=content`.
 
-Las migraciones iniciales crean solamente las tablas propias de Django
-(Admin, auth, sesiones, tipos de contenido y registro de migraciones), sin tablas
-de negocio. No confundir `auth_user` de Django con la futura tabla de dominio.
+Las migraciones de SPEC-000 crean las tablas propias de Django. SPEC-001 añade
+`core/0001_initial`, que crea `content.users`: `id` BIGINT, `auth0_sub` único
+VARCHAR(255), `full_name` VARCHAR(150) y `email` opcional VARCHAR(255). No confundir
+la tabla `auth_user` de Django Admin con `users`, compartida por ambas API.
+
+Flask declara el mapeo SQLAlchemy de esa tabla; no la crea. La identidad se
+sincroniza por `sub`, mediante upsert de PostgreSQL en Flask y `update_or_create`
+en Django. La restricción UNIQUE evita duplicados incluso ante concurrencia.
+No se guardan contraseñas, tokens, roles ni permisos. No se vincula por correo.
+
+`save_user` es el nombre del repositorio para crear o actualizar por `auth0_sub`.
+Antes se llamaba `upsert_user`: upsert significa insertar o actualizar. Esta
+operación permite la sincronización idempotente exigida por SPEC-001.
+El servicio devuelve el usuario, sin preparar una respuesta HTTP. En Flask el
+repositorio devuelve una fila con los valores confirmados por PostgreSQL; en
+Django devuelve el modelo. `common/serializers.py` convierte ambos mediante sus
+atributos y agrega los roles/permisos del payload validado. Las vistas entregan
+ese resultado a `jsonify` o `Response`.
+
+El modelo Django declara `id = models.BigAutoField(primary_key=True)`,
+`db_table = 'content"."users'`, nombres legibles y `__str__`. Se mantiene BIGINT
+porque lo exige la especificación. `0002_explicit_user_schema` actualiza el
+estado de Django con `SeparateDatabaseAndState`: la tabla ya estaba en `content`
+por el `search_path`, por lo que no corresponde moverla ni recrearla. No se agrega
+una clase abstracta mientras exista un solo modelo de dominio y ningún campo
+común entre varios modelos que justifique esa herencia.
+
+`core/management/commands/ensure_schema.py` registra el comando Django
+`python manage.py ensure_schema`. Crea el esquema antes de `migrate`, incluso
+antes de la tabla interna `django_migrations`. Es una operación de infraestructura
+de SPEC-000; no es un endpoint ni un servicio de negocio.
 
 ```bash
 docker compose exec django python manage.py showmigrations
@@ -190,13 +242,30 @@ docker compose exec -T frontend npm audit
 docker compose exec -T django python manage.py check
 ```
 
-Las pruebas de Flask verifican la factory, salud, errores 404/405/500/503, CORS,
-PostgreSQL, `content` y ausencia de modelos. Sus consultas de integración solo leen
-la base del entorno. Las de Django crean y eliminan automáticamente la base
+Las pruebas verifican salud, errores, CORS, PostgreSQL, `content`, tokens RSA,
+permisos, UserInfo y sincronización idempotente/concurrente. Flask utiliza la base
+local y elimina las identidades de prueba por su `sub` aleatorio. Las de Django
+crean y eliminan automáticamente la base
 aislada `test_optica_rio`, preparan su esquema antes de las migraciones y comprueban
 salud, errores, CORS, PostgreSQL y las tablas/migraciones propias de Django. El
 usuario local inicial de PostgreSQL tiene permiso para crear esa base de pruebas.
-Las pruebas de React verifican carga, éxito, error, reintento y contrato HTTP.
+Las pruebas de React verifican carga, errores, rutas por rol, token compartido,
+reintento y limpieza de datos tras logout o cambio de usuario, incluso cuando
+quedan solicitudes o una obtención de token pendientes.
+
+La prueba cruzada ejecuta los dos clientes HTTP de prueba en un contenedor
+temporal, sobre una misma base aislada. Envía exactamente el mismo token RSA y
+comprueba la misma identidad local, con solicitudes simultáneas de ambos backends.
+Desde la raíz en PowerShell:
+
+```powershell
+$projectPath = (Get-Location).Path
+docker compose run --rm --no-deps --volume "${projectPath}:/workspace:ro" --env PYTHONPATH=/workspace/backend-flask:/workspace/backend-django:/workspace django sh -c "pip install --no-cache-dir -r /workspace/tests/integration/requirements.txt && pytest -c /workspace/backend-django/pytest.ini /workspace/tests/integration -q -p no:cacheprovider"
+```
+
+En Linux/macOS, sustituir la opción `--volume` por `--volume "$PWD:/workspace:ro"`.
+La instalación adicional de Flask sucede solo en ese contenedor temporal. Las
+claves RSA se generan en memoria y las pruebas no llaman al tenant real de Auth0.
 
 Las dependencias Python directas y transitivas están fijadas en `requirements.txt`;
 las de JavaScript usan versiones exactas y `package-lock.json`. Las imágenes usan
@@ -217,9 +286,196 @@ Si un backend devuelve `503`, comprobar PostgreSQL y el esquema `content`. Si la
 API responde fuera del navegador pero React falla, revisar las URL `VITE_*` y el
 origen permitido por CORS. El detalle técnico queda en los logs del backend.
 
-Resultado de la entrega: 10 pruebas Flask, 10 Django y 7 React aprobadas;
-compilación correcta y auditoría npm sin vulnerabilidades. La evidencia, comandos,
-criterios CA-01 a CA-15 e incidencias corregidas están en el
+La evidencia histórica de infraestructura está en el
 [informe de verificación](docs/verification/SPEC-000.md).
 La adaptación al estilo solicitado y sus comprobaciones están en el
 [informe de correcciones](docs/verification/SPEC-000-corrections.md).
+
+## Auth0: configuración manual
+
+Configurar una aplicación de tipo **Single Page Application** y una API con
+algoritmo **RS256**. El Identifier de esa API será la audiencia usada por Flask,
+Django y React. Completar las siete variables `AUTH0_*` y `VITE_AUTH0_*` de la
+plantilla y reconstruir los servicios. Se conservaron los valores reales locales.
+
+En la SPA, registrar el origen utilizado, por ejemplo `http://localhost:5173`, en
+**Allowed Callback URLs**, **Allowed Logout URLs** y **Allowed Web Origins**.
+El callback y el retorno del logout usan `window.location.origin`.
+
+En la API, habilitar **RBAC** y **Add Permissions in the Access Token**. Si se usa
+autorización por aplicación, autorizar expresamente la SPA en **Application
+Access → User-Delegated Access**, revisando los permisos permitidos para ella.
+Este acceso de la aplicación no sustituye los permisos asignados al usuario.
+No se requiere un flujo Client Credentials ni un Client Secret en React.
+
+**Bloqueo observado en la verificación:** Auth0 devuelve `invalid_request` con
+el mensaje `Client … is not authorized to access resource server …`. Revisar que
+Client ID y API Identifier correspondan al mismo tenant y conceder manualmente
+el acceso delegado de esa SPA a esa API. No se modificó la configuración externa.
+Referencia: [políticas de acceso de aplicaciones a API](https://auth0.com/blog/developers-guide-api-access-policies-auth0/).
+
+Para corregir ese error en el dashboard:
+
+1. En **Applications → Applications**, seleccionar la SPA. Su Client ID debe
+   coincidir con `VITE_AUTH0_CLIENT_ID`, y su tipo debe ser Single Page Application.
+2. En **Applications → APIs**, seleccionar la API. Su **Identifier** debe coincidir
+   exactamente con `AUTH0_AUDIENCE` y `VITE_AUTH0_AUDIENCE`. La audiencia es el
+   Identifier de la API; los callback y logout utilizan el origen del frontend.
+3. En **Settings → Application Access Policy**, revisar **User-Delegated Access**.
+   Para conceder acceso explícito a la SPA, utilizar **Per-app authorization**.
+4. En **Application Access**, localizar esa SPA y usar **Edit** para conceder
+   **User-Delegated Access**, seleccionando los permisos de API que necesite la
+   aplicación. Guardar la configuración.
+5. Verificar **Enable RBAC** y **Add Permissions in the Access Token**, los roles
+   del usuario y la Action que se muestra debajo. Volver a pulsar Iniciar sesión.
+
+No pude inspeccionar los valores internos de ese dashboard; el error observado
+confirma el rechazo de la combinación SPA/API, pero no identifica por sí solo
+cuál de sus ajustes está pendiente. Las pruebas RSA locales validan el código y
+no sustituyen esta autorización del tenant. No se cambió ningún ajuste externo.
+
+Habilitar para la SPA las conexiones de usuario/contraseña, Google y GitHub.
+Las credenciales de proveedores sociales se configuran manualmente en Auth0.
+No se incluyen en este repositorio ni se solicitan desde formularios propios.
+
+Crear en Auth0 los roles `ADMIN`, `RECEPTIONIST`, `OPTOMETRIST` y `CUSTOMER`.
+Configurar allí los permisos `accion:recurso` que correspondan a cada rol; no hay
+un diccionario local de asignaciones ni acceso implícito para ADMIN.
+
+Crear y desplegar manualmente una Action Post Login y añadirla al flujo Login
+para incluir los roles en Access Token e ID Token. Ajustar el claim si se cambia
+`AUTH0_ROLES_CLAIM`; debe coincidir con `VITE_AUTH0_ROLES_CLAIM`:
+
+```javascript
+exports.onExecutePostLogin = async (event, api) => {
+  const claim = 'https://api.optica-rio.com/roles';
+  const roles = event.authorization?.roles || [];
+  api.accessToken.setCustomClaim(claim, roles);
+  api.idToken.setCustomClaim(claim, roles);
+};
+```
+
+El SDK oficial `@auth0/auth0-react==2.31.0` usa Authorization Code con PKCE,
+Universal Login y caché de tokens en memoria. Al recuperar la sesión, obtiene un
+Access Token y consulta `/api/auth/me` en ambas API con ese mismo valor. No se
+guardan manualmente tokens en localStorage ni se envía el ID Token a las API.
+Los roles del usuario autenticado del SDK controlan la navegación; cada backend
+autoriza las solicitudes mediante `permissions` del Access Token validado.
+
+Si faltan datos personales en el Access Token, `/auth/me` consulta UserInfo,
+comprueba que su `sub` coincida y sincroniza nombre/correo. Se solicitan los scopes
+`openid profile email`; un correo ausente se guarda como NULL. Un perfil que no
+proporcione nombre ni nickname no se inventa y devuelve error de identidad.
+Los demás endpoints privados no consultan UserInfo ni el ORM desde el decorador.
+
+## Uso de requires_auth y rutas por rol
+
+En Flask, importar `requires_auth` desde `app.auth`; colocar el decorador
+debajo del registro de la ruta en el Blueprint. En Django, importarlo desde
+`core.auth` y colocarlo debajo de `@api_view([...])`:
+
+```python
+@requires_auth()                           # Solo autenticación
+@requires_auth("read:orders")              # Un permiso
+@requires_auth("read:orders", "update:orders")  # Todos los permisos
+```
+
+Los ejemplos son alternativas de uso; normalmente se aplica un decorador por
+endpoint. Flask prepara `g.auth0` y Django `request.auth0`, con el token y el
+payload verificado. `payload["sub"]` queda disponible para futuras reglas de
+propiedad. La validación compartida comprueba Bearer, RS256, JWKS, emisor,
+audiencia, expiración y `sub`, con caché JWKS de cinco minutos por proceso.
+No confía en roles o permisos enviados desde el navegador. Un permiso ausente
+produce 403; un token ausente/inválido produce 401 con `WWW-Authenticate: Bearer`.
+Si Auth0/JWKS/UserInfo no está disponible se devuelve 503 sin detalles internos.
+
+La organización sigue el ejemplo del docente:
+
+```text
+app/auth/ (Flask) o core/auth/ (Django)
+  __init__.py     exporta AuthError y las funciones de autenticación
+  decorators.py  get_token_auth_header → verify_decode_jwt → check_permissions
+app/api/errors.py o core/api/errors.py
+                 traduce excepciones a estado HTTP y cabeceras
+common/auth/
+  errors.py      AuthError(error, status_code)
+  decorators.py  extracción Bearer y comprobación de un permiso
+  tokens.py      verificación JWT/JWKS común
+  profile.py     datos confiables de claims o UserInfo
+common/serializers.py
+                 usuario, perfil, salud y errores a diccionarios de respuesta
+```
+
+En las vistas el payload se recibe explícitamente:
+
+```python
+# Flask: debajo del decorador de ruta del Blueprint
+@requires_auth("read:orders")
+def example(payload):
+    ...
+
+# Django: debajo de @api_view([...])
+@requires_auth("read:orders")
+def example(request, payload):
+    ...
+```
+
+Se pasa como argumento nombrado para conservar los argumentos de ruta y admitir
+decoradores anidados sin duplicarlo. `AuthError` conserva `error` (code y
+description) y `status_code`; el handler mantiene el contrato externo `error.code`
+y `error.message`. Una lista de permisos ausente se trata como vacía según SPEC-001,
+en lugar de devolver el 400 del ejemplo monolítico del docente.
+
+Los servicios `sync_user(auth0_sub, full_name, email)` solo coordinan la identidad
+local y su transacción. Los repositorios solo hacen persistencia. UserInfo y la
+validación JWT permanecen en autenticación. Se conserva React/PKCE y la cabecera
+Bearer porque el frontend está separado; no se incorporan Authlib, callbacks
+Flask, cookies con tokens ni un Client Secret de aplicación web regular.
+
+`common/auth` reemplaza `shared_auth` y conserva una sola implementación de
+validación JWT, lectura Bearer, permisos y UserInfo. No depende de Flask, Django
+ni los ORM. Se eliminaron los adaptadores `auth/tokens.py` y `auth/handlers.py`
+que solo reenviaban llamadas; los decoradores conservan las diferencias entre
+`flask.g` y la solicitud Django. El cliente JWKS se reutiliza por dominio, y
+PyJWT conserva las claves durante 300 segundos.
+
+Las cuatro interfaces iniciales están en `/administrador`, `/recepcionista`,
+`/optometrista` y `/cliente`. Un componente común contempla carga, inicio de
+sesión, error de perfil, acceso denegado y permitido. Los usuarios con varios
+roles ven sus interfaces; sin roles no tienen acceso a ellas. La página `/`
+permanece pública. Son páginas iniciales sin dashboards ni operaciones comerciales.
+
+Logout usa el SDK, elimina inmediatamente el perfil de React, aborta solicitudes
+y descarta respuestas de una sesión anterior antes de regresar al origen público.
+Las reglas de propiedad de pedidos y prescripciones quedan para sus futuras HU.
+
+## Usuarios de demostración y pruebas manuales
+
+Crear manualmente usuarios de demostración en Auth0, sin guardar sus contraseñas
+en Git: uno por rol, uno con varios roles y uno sin roles. Asignar explícitamente
+los permisos necesarios desde Auth0. No se generan usuarios ni permisos masivos.
+
+Después de resolver el bloqueo externo, ejecutar esta comprobación para cada
+método: usuario/contraseña, Google y GitHub:
+
+1. Abrir la página pública y pulsar Iniciar sesión. Completar Universal Login.
+2. Comprobar ambos `/api/auth/me` en la pestaña Network: 200 y la misma identidad.
+   No copiar tokens a archivos ni incluirlos en capturas de la defensa.
+3. Recargar y confirmar recuperación de sesión y perfil. Navegar solo a las
+   interfaces de los roles asignados; probar también una ruta sin rol y varios roles.
+4. Cerrar sesión, confirmar la página pública sin datos anteriores y probar el
+   botón Atrás. Cerrar sesión mientras se retrasa una respuesta de perfil para
+   comprobar que no reaparezca información del usuario anterior.
+5. Iniciar sesión con otra cuenta y comprobar que no se conservan nombre, roles
+   o información de la cuenta anterior. Verificar correo opcional en GitHub.
+
+Resultado automatizado de SPEC-001: **44 pruebas Flask, 46 Django, 26 React y
+1 prueba cruzada aprobadas**. Compilación y Compose correctos. Vite informa un
+aviso de tamaño del bundle tras incorporar el SDK; no impide compilar. Los flujos
+reales anteriores están **pendientes** por la autorización externa de la SPA.
+Ver [ADR-001](docs/adr/ADR-001-auth0-rbac.md) e
+[informe SPEC-001](docs/verification/SPEC-001.md).
+La adaptación al estilo del docente y sus pruebas se detallan en el
+[informe de correcciones de autenticación](docs/verification/SPEC-001-auth-style.md).
+La revisión posterior de capas, modelos y frontend se detalla en el
+[informe de separación de responsabilidades](docs/verification/SPEC-001-layering-corrections.md).

@@ -53,6 +53,25 @@ El desarrollo se realiza incrementalmente mediante especificaciones e historias 
 - Conservar los datos de formularios cuando ocurra un error.
 - No utilizar el frontend como mecanismo exclusivo de autorización.
 
+## Autenticación y autorización
+
+- Utilizar Auth0 como proveedor centralizado de identidad, roles y permisos.
+- Ambos backends deben aceptar el mismo Access Token.
+- Utilizar el decorador personalizado `@requires_auth()` cuando un endpoint requiera únicamente autenticación.
+- Utilizar `@requires_auth("accion:recurso")` cuando un endpoint requiera permisos específicos.
+- Los permisos requeridos deben verificarse utilizando el claim permissions del Access Token validado.
+- Si el decorador recibe múltiples permisos, todos deben estar presentes.
+- No implementar asignaciones locales de permisos a roles.
+- No confiar en permisos o roles enviados desde el navegador.
+- Los decoradores no deben acceder directamente al ORM.
+- No utilizar ID Tokens para autorizar las API.
+- Las reglas de propiedad deben implementarse en los servicios correspondientes.
+- Los endpoints públicos no deben utilizar el decorador requires_auth.
+- Mantener las respuestas HTTP 401 y 403 diferenciadas.
+- No almacenar contraseñas, tokens, roles ni permisos en PostgreSQL.
+- Priorizar implementaciones sencillas y fáciles de defender académicamente.
+- Implementar pruebas de autenticación, permisos y propiedad según corresponda.
+
 ## Control de versiones
 
 - Mantener los cambios dentro del alcance de la especificación actual.

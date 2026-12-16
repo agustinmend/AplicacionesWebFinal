@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import Button from './Button'
+import './ConnectionStatus.css'
 
 export default function ConnectionStatus({ name, description, client }) {
   const [status, setStatus] = useState('loading')
@@ -30,9 +32,9 @@ export default function ConnectionStatus({ name, description, client }) {
         {status === 'error' && 'No se pudo conectar con el servicio.'}
       </p>
       {status === 'error' && (
-        <button className="connection-status__retry" onClick={() => setAttempt(value => value + 1)}>
+        <Button onClick={() => setAttempt(value => value + 1)}>
           Reintentar conexión
-        </button>
+        </Button>
       )}
     </article>
   )

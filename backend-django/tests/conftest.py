@@ -1,5 +1,7 @@
 from django.db.backends.signals import connection_created
 
+pytest_plugins = ["test_support.auth"]
+
 
 def prepare_test_schema(sender, connection, **kwargs):
     # pytest-django crea una BD aislada: preparar content antes de sus migraciones.

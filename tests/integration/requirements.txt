@@ -1,0 +1,2 @@
+-r ../../backend-django/requirements.txt
+-r ../../backend-flask/requirements.txt
