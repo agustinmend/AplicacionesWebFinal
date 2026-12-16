@@ -1,0 +1,11 @@
+FROM python:3.12.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY backend-flask/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend-flask/app/ ./app/
+COPY backend-flask/wsgi.py ./
+COPY common/ ./common/
+RUN useradd --uid 10001 --create-home app
+USER app
+CMD ["gunicorn", "--bind", "0.0.0.0:8001", "--workers", "2", "--threads", "2", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-", "--forwarded-allow-ips", "*", "wsgi:app"]

@@ -3,6 +3,9 @@
 .env.*
 **/.env
 **/.env.*
+**/*.pem
+**/*.key
+**/*.ppk
 **/.venv
 **/venv
 **/__pycache__
