@@ -55,7 +55,7 @@ export default function OrderRequestPage() {
     return () => controller.abort()
   }, [reference, attempt, getAccessToken])
   function changeItem(index, field, value) { setItems(previous => previous.map((item, position) => position === index ? { ...item, [field]: value } : item)) }
-  const validQuantities = items.every(item => Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0)
+  const validQuantities = items.every(item => Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0 && String(Number(item.quantity)) === String(item.quantity).trim())
   const preliminary = validQuantities ? formatCents(items.reduce((total, item) => total + toCents(item.sale_price) * BigInt(item.quantity), 0n)) : null
   async function submit(event) {
     event.preventDefault()

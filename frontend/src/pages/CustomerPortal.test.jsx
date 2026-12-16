@@ -216,6 +216,13 @@ it('permite seleccionar una graduación propia en una solicitud personalizada', 
   expect(mocks.api.createOwnOrder.mock.lastCall[0].items[0].prescription_id).toBe('8')
 })
 
+it.each(['1e3', '1.5', '-1'])('mantiene el formulario al escribir una cantidad inválida %s', async quantity => {
+  const form = await prepareRequest()
+  fireEvent.change(form.getByLabelText('Cantidad de Montura pública'), { target: { value: quantity } })
+  expect(form.getByText(/Importe preliminar sin descuentos: Revisa las cantidades/)).toBeTruthy()
+  expect(mocks.api.createOwnOrder).not.toHaveBeenCalled()
+})
+
 it.each([
   ['read:own-orders', <MyOrdersPage />], ['read:own-prescriptions', <MyPrescriptionsPage />], ['create:own-orders', <OrderRequestPage />],
 ])('protege la interfaz de %s', async (permission, component) => {
