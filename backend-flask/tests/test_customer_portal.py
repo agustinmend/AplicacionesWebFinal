@@ -203,3 +203,55 @@ def test_own_order_filters_are_paginated_on_server(portal):
     response = client.get("/api/me/orders?status=PENDING_REVIEW&page=2&limit=1&sort_by=id&sort_order=asc", headers=first)
     assert response.status_code == 200 and response.json["pagination"]["total"] == 2 and len(response.json["items"]) == 1
     assert client.get("/api/me/orders?status=DELIVERED", headers=first).json["items"] == []
+
+
+@pytest.mark.parametrize("case,expected", [("inactive", 422), ("missing_product", 404), ("missing_branch", 404), ("missing_prescription", 422), ("empty", 400)])
+def test_request_rejects_invalid_references_without_saving(portal, case, expected):
+    client, connection, ids, first, *_ = portal
+    data = request_body(ids)
+    if case == "inactive":
+        connection.execute(update(Product).where(Product.id == ids["products"][0]).values(is_active=False))
+    elif case == "missing_product":
+        data["items"][0]["product_id"] = 9223372036854775807
+    elif case == "missing_branch":
+        data["branch_id"] = 9223372036854775807
+    elif case == "missing_prescription":
+        data = request_body(ids, product=1)
+    else:
+        data["items"] = []
+    response = client.post("/api/me/orders", headers=first, json=data)
+    assert response.status_code == expected, response.json
+    assert connection.execute(select(Order.id)).all() == []
+
+
+def test_accept_revalidates_prescription_membership_and_product_status(portal):
+    client, connection, ids, first, _, reviewer = portal
+    order = submit(portal, items=[{"product_id": ids["products"][1], "quantity": 1, "prescription_id": ids["prescription"]}])
+    connection.execute(update(Prescription).where(Prescription.id == ids["prescription"]).values(customer_id=ids["other_customer"]))
+    assert client.post(f"/api/orders/{order['id']}/accept", headers=reviewer, json={}).status_code == 422
+    assert connection.execute(select(Order.status).where(Order.id == order["id"])).scalar_one() == "PENDING_REVIEW"
+    connection.execute(update(Prescription).where(Prescription.id == ids["prescription"]).values(customer_id=ids["customer_id"]))
+    connection.execute(update(Product).where(Product.id == ids["products"][1]).values(is_active=False))
+    assert client.post(f"/api/orders/{order['id']}/accept", headers=reviewer, json={}).status_code == 422
+    assert connection.execute(select(InventoryMovement.id)).all() == []
+
+
+def test_reviewer_applies_promotion_and_must_respect_negotiated_policy(portal, token_factory):
+    client, _, ids, _, _, _ = portal
+    authorized = {"Authorization": "Bearer " + token_factory(permissions=["review:orders", "apply:discounts"])}
+    order = submit(portal)
+    path = f"/api/orders/{order['id']}/accept"
+    refused = client.post(path, headers=authorized, json={"discount": {"mode": "NEGOTIATED", "amount": "21", "reason": "Acuerdo"}})
+    assert refused.status_code == 403
+    accepted = client.post(path, headers=authorized, json={"discount": {"mode": "PROMOTION", "promotion_id": ids["promotion"]}})
+    assert accepted.status_code == 200 and accepted.json["total"] == "360.00" and accepted.json["discount_amount"] == "40.00"
+
+
+def test_promotion_description_is_validated_and_persisted(portal, token_factory):
+    client, _, ids, *_ = portal
+    headers = {"Authorization": "Bearer " + token_factory(permissions=["update:promotions"])}
+    path = f"/api/promotions/{ids['promotion']}"
+    assert client.put(path, headers=headers, json={"description": {"invalid": True}}).status_code == 400
+    response = client.put(path, headers=headers, json={"description": "  Condiciones actualizadas  "})
+    assert response.status_code == 200 and response.json["description"] == "Condiciones actualizadas"
+    assert client.get("/api/catalog/promotions").json["items"][0]["description"] == "Condiciones actualizadas"

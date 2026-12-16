@@ -54,7 +54,7 @@ def save(promotions, headers, **values):
 def test_create_promotion_and_authenticated_author(promotions, headers, claims, kind, value):
     client, connection = promotions
     created = save(promotions, headers, name=" Navidad ", discount_type=kind, discount_value=value)
-    assert set(created) == {"id", "name", "discount_type", "discount_value", "starts_at", "ends_at", "is_active", "created_by_id", "is_current"}
+    assert set(created) == {"id", "name", "description", "discount_type", "discount_value", "starts_at", "ends_at", "is_active", "created_by_id", "is_current"}
     assert created["name"] == "Navidad"
     assert created["discount_value"] == value + ".00"
     assert created["is_active"] is True and created["is_current"] is True

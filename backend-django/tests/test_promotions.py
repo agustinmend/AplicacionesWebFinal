@@ -19,7 +19,7 @@ def values():
 def test_exact_promotion_columns_and_schema(values):
     with connection.cursor() as cursor:
         cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='content' AND table_name='promotions'")
-        assert {row[0] for row in cursor.fetchall()} == {"id", "name", "discount_type", "discount_value", "starts_at", "ends_at", "is_active", "created_by_id"}
+        assert {row[0] for row in cursor.fetchall()} == {"id", "name", "description", "discount_type", "discount_value", "starts_at", "ends_at", "is_active", "created_by_id"}
         cursor.execute("SET LOCAL search_path TO public")
     promotion = Promotion.objects.create(**values)
     assert Promotion.objects.get(pk=promotion.pk).is_active is True
