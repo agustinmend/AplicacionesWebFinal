@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant R as React y SDK Auth0
+    participant A as Auth0 Universal Login
+    participant G as Google
+    participant F as Flask
+    participant D as Django
+    U->>R: Iniciar sesión
+    R->>R: Prepara state, nonce y PKCE
+    R->>A: /authorize con audience y redirect_uri
+    U->>A: Continuar con Google
+    A-->>U: Redirección a Google
+    U->>G: Autenticarse y autorizar
+    G-->>A: Resultado de autenticación federada
+    A->>A: Resuelve identidad, roles y permisos configurados
+    A-->>R: Callback autorizado con código y state
+    R->>R: SDK comprueba la transacción
+    R->>A: /oauth/token con código y code_verifier
+    A-->>R: ID Token y Access Token de la API compartida
+    R->>R: SDK procesa ID Token y conserva tokens en memoria
+    par Misma identidad en Flask
+        R->>F: GET /api/auth/me + Bearer Access Token
+        F->>F: Validar JWT y sincronizar identidad por sub
+        F-->>R: Perfil local y claims de permisos
+    and Misma identidad en Django
+        R->>D: GET /api/auth/me + el mismo Bearer
+        D->>D: Validar JWT y sincronizar identidad por sub
+        D-->>R: Mismo id local y claims de permisos
+    end
+    R->>R: Comparar identidad y mostrar navegación autorizada
+    Note over F,D: Cada API valida firma RS256, emisor, audiencia y expiración.<br/>Las operaciones exigen permissions mediante requires_auth.
+    Note over U,A: Las credenciales de Google no pasan por Flask ni Django.<br/>Una cuenta con igual correo en otra conexión no se fusiona automáticamente.
