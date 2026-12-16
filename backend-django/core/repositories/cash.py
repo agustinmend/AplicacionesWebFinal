@@ -7,22 +7,35 @@ from core.models import Branch, CashClosing, CashExpense, Payment
 
 
 def _payment_total(starts_at, ends_at, transaction_type, method):
-    query = Payment.objects.filter(order__branch_id=OuterRef("pk"), created_at__gte=starts_at, created_at__lt=ends_at,
-                                   transaction_type=transaction_type, payment_method=method)
+    query = Payment.objects.filter(order__branch_id=OuterRef("pk"), transaction_type=transaction_type, payment_method=method)
+    query = _period(query, "order__branch_id", "created_at", None, starts_at, ends_at)
     query = query.order_by().values("order__branch_id").annotate(total=Sum("amount")).values("total")
     return Coalesce(Subquery(query), Value(Decimal("0.00")), output_field=DecimalField(max_digits=20, decimal_places=2))
 
 
 def daily_totals(branch_id, starts_at, ends_at):
-    expenses = CashExpense.objects.filter(branch_id=OuterRef("pk"), created_at__gte=starts_at, created_at__lt=ends_at)
+    return _totals_query(branch_id, starts_at, ends_at).values("cash_income", "cash_refunds", "qr_income", "qr_refunds", "cash_expense_total").get()
+
+
+def period_totals(branch_id, starts_at, ends_at):
+    query = _totals_query(branch_id, starts_at, ends_at)
+    values = query.aggregate(**{"total_" + field: Coalesce(Sum(field), Value(Decimal("0.00")), output_field=DecimalField(max_digits=20, decimal_places=2))
+        for field in ("cash_income", "cash_refunds", "qr_income", "qr_refunds", "cash_expense_total")})
+    return {field.removeprefix("total_"): value for field, value in values.items()}
+
+
+def _totals_query(branch_id, starts_at, ends_at):
+    expenses = CashExpense.objects.filter(branch_id=OuterRef("pk"))
+    expenses = _period(expenses, "branch_id", "created_at", None, starts_at, ends_at)
     expenses = expenses.order_by().values("branch_id").annotate(total=Sum("amount")).values("total")
-    return Branch.objects.filter(pk=branch_id).annotate(
+    query = Branch.objects.filter(pk=branch_id) if branch_id is not None else Branch.objects.all()
+    return query.annotate(
         cash_income=_payment_total(starts_at, ends_at, "PAYMENT", "CASH"),
         cash_refunds=_payment_total(starts_at, ends_at, "REFUND", "CASH"),
         qr_income=_payment_total(starts_at, ends_at, "PAYMENT", "QR"),
         qr_refunds=_payment_total(starts_at, ends_at, "REFUND", "QR"),
         cash_expense_total=Coalesce(Subquery(expenses), Value(Decimal("0.00")), output_field=DecimalField(max_digits=20, decimal_places=2)),
-    ).values("cash_income", "cash_refunds", "qr_income", "qr_refunds", "cash_expense_total").get()
+    )
 
 
 def add_expense(branch_id, amount, description, user_id, created_at):

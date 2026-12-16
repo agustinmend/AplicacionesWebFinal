@@ -4,7 +4,7 @@ from django.urls import path, re_path
 from core.api.errors import not_found
 from core.api.health import health
 from core.api.auth import me
-from core.api import cash
+from core.api import cash, reports
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -15,6 +15,14 @@ urlpatterns = [
     path("api/cash/summary", cash.summary),
     path("api/cash/closings", cash.closings),
     path("api/cash/closings/<int:closing_id>", cash.closing_detail),
+    path("api/reports/profits", reports.profits),
+    path("api/reports/profits/details", reports.profit_details),
+    path("api/reports/inventory", reports.inventory),
+    path("api/reports/inventory/details", reports.inventory_details),
+    path("api/reports/inventory/movements", reports.inventory_movements),
+    path("api/reports/financial", reports.financial),
+    path("api/reports/financial/details", reports.financial_details),
+    path("api/reports/financial/closings/<int:closing_id>", reports.financial_closing),
     # JSON también con DEBUG=True para rutas API inexistentes.
     re_path(r"^api(?:/.*)?$", not_found),
 ]

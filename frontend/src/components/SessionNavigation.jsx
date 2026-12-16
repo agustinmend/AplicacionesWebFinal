@@ -11,6 +11,9 @@ export default function SessionNavigation() {
       <Link className="session-navigation__link" to="/">Inicio</Link>
       {session.permissions.includes('read:orders') && <Link className="session-navigation__link" to="/pedidos">Pedidos</Link>}
       {session.permissions.includes('read:cash') && <Link className="session-navigation__link" to="/caja">Caja</Link>}
+      {session.permissions.includes('read:profits') && <Link className="session-navigation__link" to="/reportes/utilidades">Utilidades</Link>}
+      {session.permissions.includes('read:inventory-report') && <Link className="session-navigation__link" to="/reportes/inventario">Reporte de inventario</Link>}
+      {session.permissions.includes('read:financial-report') && <Link className="session-navigation__link" to="/reportes/finanzas">Resumen financiero</Link>}
       {session.permissions.includes('read:prescriptions') && <Link className="session-navigation__link" to="/graduaciones">Graduaciones</Link>}
       {session.permissions.includes('read:customers') && <Link className="session-navigation__link" to="/clientes">Clientes</Link>}
       {session.permissions.includes('read:products') && <Link className="session-navigation__link" to="/productos">Productos</Link>}

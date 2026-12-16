@@ -1,0 +1,8 @@
+.report-indicators__values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.report-indicators__amount { margin: 0.25rem 0 0; }
+.report-indicators__amount--negative { color: #9b2c20; }
