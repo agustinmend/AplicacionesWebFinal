@@ -7,7 +7,7 @@ from . import promotion_rules
 from .errors import NotFoundError, ValidationError
 from .validation import CENT, MONEY_MAX, pagination, parse_decimal, search_pattern
 
-PROMOTION_FIELDS = ("name", "discount_type", "discount_value", "starts_at", "ends_at", "is_active")
+PROMOTION_FIELDS = ("name", "description", "discount_type", "discount_value", "starts_at", "ends_at", "is_active")
 
 
 def list_promotions(search="", page="1", limit="20", sort_by="name", sort_order="asc", discount_type=None, is_active=None, is_current=None, only_current=True, current_at=None):
@@ -44,6 +44,7 @@ def update_promotion(promotion_id, data):
     promotion = get_promotion(promotion_id, only_current=False)
     values = _validate_promotion(data, promotion)
     promotion.name = values["name"]
+    promotion.description = values["description"]
     promotion.discount_type = values["discount_type"]
     promotion.discount_value = values["discount_value"]
     promotion.starts_at = values["starts_at"]
@@ -71,6 +72,10 @@ def _validate_promotion(data, promotion=None):
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 150:
         raise ValidationError("Nombre inválido.", {"name": "Introduce un nombre de hasta 150 caracteres."})
     values["name"] = name.strip()
+    description = values["description"]
+    if description is not None and not isinstance(description, str):
+        raise ValidationError("Descripción inválida.", {"description": "Introduce texto o null."})
+    values["description"] = description.strip() or None if description is not None else None
     if values["discount_type"] not in ("PERCENTAGE", "FIXED"):
         raise ValidationError("Tipo de descuento inválido.", {"discount_type": "Usa PERCENTAGE o FIXED."})
     maximum = Decimal("100") if values["discount_type"] == "PERCENTAGE" else MONEY_MAX
