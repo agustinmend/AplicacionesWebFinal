@@ -1,8 +1,14 @@
+@import './tokens.css' ;
+
 :root {
-  font-family: system-ui, sans-serif;
-  color: #173b40;
-  background: #f3f7f6;
-  line-height: 1.5;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-background);
+  font-size: 16px;
+  line-height: 1.6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -11,4 +17,102 @@
 
 body {
   margin: 0;
+  min-width: 320px;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button, a, input, select, textarea, summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+a {
+  color: var(--color-brand);
+  text-underline-offset: 0.22em;
+}
+
+a:hover {
+  color: var(--color-brand-hover);
+}
+
+img, svg {
+  max-width: 100%;
+}
+
+h1, h2, h3, h4 {
+  color: var(--color-ink);
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+h2 {
+  font-size: 1.3rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+p {
+  overflow-wrap: anywhere;
+}
+
+input, select, textarea {
+  accent-color: var(--color-brand);
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--color-subtle);
+}
+
+input:disabled, select:disabled, textarea:disabled {
+  cursor: not-allowed;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 6rem;
+}
+
+fieldset {
+  min-width: 0;
+}
+
+legend {
+  padding-inline: var(--space-2);
+  font-weight: 650;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-brand-soft);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
 }
