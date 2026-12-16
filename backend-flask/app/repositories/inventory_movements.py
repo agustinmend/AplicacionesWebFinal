@@ -40,13 +40,28 @@ def get_order_reservations(order_id):
     return [(item_id, product_id, branch_id, reserved) for item_id, product_id, branch_id, reserved, _ in get_order_stock_balances(order_id)]
 
 
+def list_order_exits(order_id):
+    return InventoryMovement.query.join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
+        OrderItem.order_id == order_id, InventoryMovement.movement_type == "EXIT",
+    ).all()
+
+
+def get_order_unusable_reservations(order_id):
+    return db.session.query(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id, func.sum(InventoryMovement.quantity)).join(
+        InventoryMovement.inventory,
+    ).join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
+        OrderItem.order_id == order_id, InventoryMovement.from_reserved.is_(True),
+        InventoryMovement.movement_type.in_(("DEFECT", "LOSS")),
+    ).group_by(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id).all()
+
+
 def get_order_stock_balances(order_id):
     reserved = func.sum(case(
         (InventoryMovement.movement_type == "RESERVE", InventoryMovement.quantity),
         (InventoryMovement.movement_type == "RELEASE", -InventoryMovement.quantity),
-        ((InventoryMovement.movement_type == "EXIT") & InventoryMovement.from_reserved.is_(True), -InventoryMovement.quantity), else_=0,
+        (InventoryMovement.movement_type.in_(("EXIT", "DEFECT", "LOSS")) & InventoryMovement.from_reserved.is_(True), -InventoryMovement.quantity), else_=0,
     ))
     consumed = func.sum(case(((InventoryMovement.movement_type == "EXIT") & InventoryMovement.from_reserved.is_(True), InventoryMovement.quantity), else_=0))
     return db.session.query(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id, reserved, consumed).join(InventoryMovement.inventory).join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
-        OrderItem.order_id == order_id, InventoryMovement.movement_type.in_(["RESERVE", "RELEASE", "EXIT"]),
+        OrderItem.order_id == order_id, InventoryMovement.movement_type.in_(["RESERVE", "RELEASE", "EXIT", "DEFECT", "LOSS"]),
     ).group_by(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id).all()

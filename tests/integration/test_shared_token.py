@@ -27,7 +27,7 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory", "read:prescriptions", "create:prescriptions", "read:orders", "create:orders", "update:orders", "apply:discounts", "read:payments", "create:payments", "manufacture:orders", "deliver:orders"])
+    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory", "read:prescriptions", "create:prescriptions", "read:orders", "create:orders", "update:orders", "apply:discounts", "read:payments", "create:payments", "manufacture:orders", "deliver:orders", "cancel:orders", "create:refunds"])
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})
         second = Client().get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -169,6 +169,46 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
         assert stock.available_quantity == 14 and stock.reserved_quantity == 0
         assert InventoryMovement.objects.filter(order_item=item, movement_type="EXIT").count() == 1
         assert sum(row.amount for row in Payment.objects.filter(order=commercial_order)) == Decimal("130")
+
+        cancellation_data = {"customer_id": customer.pk, "branch_id": branch.pk,
+                             "items": [{"product_id": product.pk, "quantity": 2, "prescription_id": prescription.pk}],
+                             "discount": {"mode": "NONE"}}
+        cancellation_order = client.post("/api/orders", headers=headers, json=cancellation_data)
+        assert cancellation_order.status_code == 201, cancellation_order.json
+        cancellation_id = cancellation_order.json["id"]
+        material_id = cancellation_order.json["items"][0]["id"]
+        assert client.post(f"/api/orders/{cancellation_id}/payments", headers=headers, json={"payments": [{"payment_method": "CASH", "amount": "900"}]}).status_code == 201
+        assert client.post(f"/api/orders/{cancellation_id}/manufacturing/start", headers=headers, json={"manufacturing_cost": "80", "consumptions": [{"order_item_id": material_id, "quantity": 1}]}).status_code == 200
+        preview = client.get(f"/api/orders/{cancellation_id}/cancellation-preview", headers=headers)
+        assert preview.status_code == 200 and preview.json["consumed_material_cost"] == "200.00"
+        assert preview.json["releasable_items"][0]["quantity"] == 1
+        cancelled = client.post(f"/api/orders/{cancellation_id}/cancel", headers=headers, json={})
+        assert cancelled.status_code == 200 and cancelled.json["refund_summary"]["maximum_refundable"] == "700.00", cancelled.json
+        assert Payment.objects.filter(order_id=cancellation_id, transaction_type="REFUND").count() == 0
+        for method, amount in [("CASH", "500"), ("QR", "200")]:
+            returned = client.post(f"/api/orders/{cancellation_id}/refunds", headers=headers, json={"payment_method": method, "amount": amount})
+            assert returned.status_code == 201, returned.json
+        historical = Order.objects.get(pk=cancellation_id)
+        assert historical.status == "CANCELLED" and historical.manufacturing_cost == Decimal("80") and historical.delivered_at is None
+        assert Payment.objects.get(order_id=cancellation_id, transaction_type="PAYMENT").amount == Decimal("900")
+        assert sum(row.amount for row in Payment.objects.filter(order_id=cancellation_id, transaction_type="REFUND")) == Decimal("700")
+        assert set(Payment.objects.filter(order_id=cancellation_id, transaction_type="REFUND").values_list("payment_method", flat=True)) == {"CASH", "QR"}
+        summary = client.get(f"/api/orders/{cancellation_id}/refund-summary", headers=headers)
+        assert summary.json["maximum_refundable"] == "0.00" and summary.json["consumed_material_cost"] == "200.00"
+        assert returned.json["order"]["pending_amount"] == "0.00" and returned.json["order"]["net_paid_amount"] == "200.00"
+        stock.refresh_from_db()
+        assert stock.available_quantity == 13 and stock.reserved_quantity == 0
+        assert InventoryMovement.objects.get(order_item_id=material_id, movement_type="EXIT").quantity == 1
+        assert InventoryMovement.objects.get(order_item_id=material_id, movement_type="RELEASE").quantity == 1
+
+        unused = client.post("/api/orders", headers=headers, json=cancellation_data)
+        assert unused.status_code == 201
+        assert client.post(f"/api/orders/{unused.json['id']}/payments", headers=headers, json={"payments": [{"payment_method": "QR", "amount": "100"}]}).status_code == 201
+        before_manufacturing = client.post(f"/api/orders/{unused.json['id']}/cancel", headers=headers, json={})
+        assert before_manufacturing.status_code == 200 and before_manufacturing.json["refund_summary"]["maximum_refundable"] == "100.00"
+        assert client.post(f"/api/orders/{unused.json['id']}/refunds", headers=headers, json={"payment_method": "QR", "amount": "100"}).status_code == 201
+        stock.refresh_from_db()
+        assert stock.available_quantity == 13 and stock.reserved_quantity == 0
 
         def synchronize(index):
             try:

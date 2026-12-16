@@ -10,7 +10,8 @@ promociones de [SPEC-004, HU-11](docs/specs/SPEC-004-promotion-management.md) e
 inventario de [SPEC-005, HU-24/28/30](docs/specs/SPEC-005-inventory-management.md) y
 graduaciones de [SPEC-006, HU-32/33/37](docs/specs/SPEC-006-prescription-management.md)
 y pedidos/descuentos de [SPEC-007, HU-17/41/42/44](docs/specs/SPEC-007-orders-and-discounts.md),
-con pagos, fabricación y entrega de [SPEC-008, HU-56/46/53](docs/specs/SPEC-008-payments-manufacturing-delivery.md).
+con pagos, fabricación y entrega de [SPEC-008, HU-56/46/53](docs/specs/SPEC-008-payments-manufacturing-delivery.md)
+y cancelaciones/reembolsos de [SPEC-009, HU-54/59](docs/specs/SPEC-009-cancellations-refunds.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
@@ -892,9 +893,11 @@ revisión manual móvil/teclado y benchmark con 100.000 registros siguen pendien
 
 ## Pagos, fabricación y entrega — HU-56, HU-46 y HU-53
 
-Rama local `feature/payments-manufacturing-delivery`, desde 6d95d4a de SPEC-007,
-todavía sin integrar. No se hizo push ni PR de SPEC-008. Orden de integración:
-#79 → #80 → #81 → #82 → #83 → #84 → #85 → SPEC-008, siempre hacia main.
+Rama `feature/payments-manufacturing-delivery`, desde 6d95d4a de SPEC-007,
+todavía sin integrar. Publicada por autorización posterior mediante el
+[PR #86](https://github.com/agustinmend/AplicacionesWebFinal/pull/86), en borrador
+hacia main, sin aprobación ni merge. Orden de integración:
+#79 → #80 → #81 → #82 → #83 → #84 → #85 → #86, siempre hacia main.
 
 Django aplica 0011_create_payments: única tabla nueva, content.payments, con seis
 campos. No hay comprobantes, verificación QR, actor del pago ni campos bancarios.
@@ -945,10 +948,11 @@ de POST: sin una clave aprobada no se distingue un reintento de otro pago legít
 La UI bloquea doble envío, consulta estado tras fallos de red y no reenvía pagos
 automáticamente. No se presenta esa limitación como resuelta.
 
-RN-08 conserva pendientes de cancelaciones y pérdidas reservadas; RN-12, portal y
+SPEC-008 dejó pendientes las cancelaciones que integra SPEC-009; RN-12 conserva portal y
 solicitudes; RN-16, reporte de utilidades. Siguen pendientes cuentas Auth0 reales,
 revisión completa móvil/teclado y benchmark con 100.000 transacciones. No se
-implementan reembolsos, cancelaciones, caja, laboratorios ni reportes económicos.
+implementaron caja, laboratorios ni reportes económicos. Cancelaciones/reembolsos
+se describen en el incremento siguiente.
 
 - [Contrato API](docs/api/payments-manufacturing-delivery.md).
 - [Modelo de seis campos](docs/models/payments.md).
@@ -956,3 +960,69 @@ implementan reembolsos, cancelaciones, caja, laboratorios ni reportes económico
 - [Diagrama de estados](docs/states/orders.md).
 - [Criterios por HU e integraciones](docs/traceability/HU-56-HU-46-HU-53.md).
 - [Archivos, commits, comandos y pruebas](docs/verification/SPEC-008.md).
+
+## Cancelaciones y reembolsos — HU-54 y HU-59
+
+Rama local `feature/cancellations-refunds`, desde 65a198d, último commit revisado de
+SPEC-008. Depende del PR #86 abierto y sus predecesores: #79 → #80 → #81 → #82 →
+#83 → #84 → #85 → #86 → SPEC-009. El futuro PR tendrá main como destino. SPEC-009
+no tiene push ni PR; los cambios quedan en commits pequeños para revisión.
+
+Sin tablas, campos ni migraciones nuevas: se reutilizan CANCELLED, REFUND y el
+historial de inventario. Django conserva 0001..0011 aplicadas; SQLAlchemy mapea
+las mismas tablas del esquema content. No se añadieron dependencias ni variables.
+
+En el detalle de [Pedidos](http://localhost:5173/pedidos), el personal autorizado
+consulta las consecuencias y confirma una cancelación definitiva. Se admite
+REGISTERED, CONFIRMED, IN_MANUFACTURING o READY. Se liberan solo reservas propias
+utilizables mediante RELEASE; consumos, pérdidas y defectos no regresan al stock.
+El pedido conserva detalles, precios, descuentos, costos y pagos históricos.
+
+El reembolso se registra por separado en ese mismo detalle, en efectivo o QR,
+únicamente después de cancelar. Su máximo restante es:
+
+`max(0, dinero recibido − costo histórico de materiales consumidos − reembolsos previos)`.
+
+El costo procede de los EXIT del pedido, sin usar el catálogo actual ni deducir
+manufacturing_cost. Un anticipo de Bs 500 y materiales de Bs 180 permiten devolver
+hasta Bs 320; después de devolver Bs 200 quedan Bs 120. No hay penalidad automática
+ni deuda nueva cuando el costo supera lo pagado. El saldo exigible de CANCELLED es
+cero; su total original se muestra como histórico.
+
+| Operación | Permiso existente |
+|---|---|
+| Consultar y confirmar cancelación | cancel:orders |
+| Consultar máximo y registrar reembolso | create:refunds |
+| Consultar historial paginado PAYMENT/REFUND | read:payments |
+| Mostrar costos internos | read:costs |
+
+Revisar estas asignaciones manuales en Auth0 y renovar el token si cambian. No se
+modificó el tenant. Las API siguen validando permisos con requires_auth; React no
+es el mecanismo exclusivo de autorización. Las respuestas comerciales no incluyen
+mediciones clínicas.
+
+Cada operación bloquea el pedido y confirma una única transacción. Cancelar bloquea
+además productos/inventarios en orden estable. Los errores revierten estado,
+existencias y movimientos; un REFUND fallido no deja dinero registrado. Las pruebas
+PostgreSQL verifican cancelación/reembolso simultáneo y carreras con entrega/pago.
+Ante respuesta de red desconocida se consulta el estado; no se reenvía automáticamente.
+Sin clave durable aprobada no se promete idempotencia de POST por contenido idéntico.
+
+Resultados reales: **587 Flask + 114 Django + 159 React + 16 integración = 876 pruebas
+aprobadas**. Build correcto, cuatro servicios healthy y conexiones PostgreSQL comprobadas.
+No se detectaron cambios de modelos ni migraciones pendientes. Vite mantiene el aviso
+previo de bundle mayor a 500 kB.
+
+HU-54 tiene sus siete criterios funcionales cubiertos. HU-59 cubre CA-01..07; CA-08
+queda parcial hasta los reportes económicos de RN-16/RN-17. Los REFUND y netos por
+pedido ya están preparados, sin implementar caja/reportes ni cerrar issues. La lectura
+del historial excluye ajustes reservados no utilizables; crear esos ajustes permanece
+fuera de este incremento. Pendientes manuales: cuentas Auth0 reales y recorrido completo
+móvil/teclado.
+
+- [Contrato API](docs/api/cancellations-refunds.md).
+- [Fórmulas, historial y transacciones](docs/rules/cancellations-refunds.md).
+- [Modelo reutilizado, sin migraciones nuevas](docs/models/payments.md).
+- [Estados](docs/states/orders.md).
+- [Criterios por HU y SPEC](docs/traceability/HU-54-HU-59.md).
+- [Archivos, commits, comandos y resultados reales](docs/verification/SPEC-009.md).

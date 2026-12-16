@@ -5,11 +5,12 @@ import { ApiError } from '../api/ApiError'
 import RequireAccess from '../auth/RequireAccess'
 import OrdersPage from './OrdersPage'
 
-const mocks = vi.hoisted(() => ({ session: {}, list: vi.fn(), detail: vi.fn(), create: vi.fn(), update: vi.fn(), quote: vi.fn(), customers: vi.fn(), products: vi.fn(), branches: vi.fn(), prescriptions: vi.fn(), promotions: vi.fn() }))
+const mocks = vi.hoisted(() => ({ session: {}, list: vi.fn(), detail: vi.fn(), create: vi.fn(), update: vi.fn(), quote: vi.fn(), customers: vi.fn(), products: vi.fn(), branches: vi.fn(), prescriptions: vi.fn(), promotions: vi.fn(), cancellation: vi.fn(), cancel: vi.fn(), summary: vi.fn(), refund: vi.fn() }))
 vi.mock('../auth/SessionProvider', () => ({ useSession: () => mocks.session }))
 vi.mock('../api/flask', () => ({ flaskApi: {
   getOrders: (...args) => mocks.list(...args), getOrder: (...args) => mocks.detail(...args), createOrder: (...args) => mocks.create(...args), updateOrder: (...args) => mocks.update(...args), quoteOrder: (...args) => mocks.quote(...args),
   getCustomers: (...args) => mocks.customers(...args), getProducts: (...args) => mocks.products(...args), getBranches: (...args) => mocks.branches(...args), getOrderPrescriptions: (...args) => mocks.prescriptions(...args), getPromotions: (...args) => mocks.promotions(...args),
+  getCancellationPreview: (...args) => mocks.cancellation(...args), cancelOrder: (...args) => mocks.cancel(...args), getRefundSummary: (...args) => mocks.summary(...args), registerRefund: (...args) => mocks.refund(...args),
 } }))
 const customer = { id: 7, full_name: 'Ana comercial', phone: '70012345' }
 const product = { id: 10, name: 'Lente comercial', requires_prescription: true, requires_manufacturing: true, tracks_stock: true, sale_price: '200.00', availability: { available_quantity: 5 } }
@@ -30,6 +31,25 @@ beforeEach(() => {
   mocks.promotions.mockResolvedValue(page([{ id: 5, name: 'Promoción vigente' }]))
 })
 afterEach(() => { cleanup(); vi.useRealTimers() })
+
+it('cancela desde el detalle y actualiza listado, estado y opciones sin devolver automáticamente', async () => {
+  mocks.session.permissions.push('cancel:orders', 'create:refunds')
+  const cancelled = { ...order, status: 'CANCELLED', pending_amount: '0.00', refunded_amount: '0.00' }
+  const summary = { paid_amount: '0.00', refunded_amount: '0.00', maximum_refundable: '0.00' }
+  mocks.cancellation.mockResolvedValue({ ...summary, status: 'REGISTERED', manufacturing_started: false, releasable_items: [] })
+  mocks.cancel.mockImplementation(async () => { mocks.list.mockResolvedValue(page([cancelled])); return { order: cancelled, refund_summary: summary } })
+  mocks.summary.mockResolvedValue(summary)
+  render(<OrdersPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver pedido 9' }))
+  fireEvent.click(await screen.findByText('Consultar cancelación'))
+  fireEvent.click(await screen.findByText('Confirmar cancelación definitiva'))
+  await screen.findByRole('cell', { name: 'CANCELLED' })
+  expect(screen.getByRole('cell', { name: 'Sin saldo exigible' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Editar pedido 9' })).toBeNull()
+  expect(screen.queryByText('Consultar cancelación')).toBeNull()
+  expect(mocks.refund).not.toHaveBeenCalled()
+  await screen.findByText('No hay importe disponible para nuevos reembolsos.')
+})
 
 async function openForm() {
   await screen.findByRole('button', { name: 'Ver pedido 9' })

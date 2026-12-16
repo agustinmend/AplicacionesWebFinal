@@ -234,3 +234,22 @@ def payment_to_dict(payment):
 def payment_page_to_dict(order, items, total, page, limit, include_costs=False):
     return {"order": order_summary_to_dict(order, include_costs), "items": [payment_to_dict(item) for item in items],
             "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
+
+
+def refund_summary_to_dict(order, summary, include_costs=False):
+    result = {"order_id": order.id, "status": order.status, "total": format(order.finances["total"], ".2f")}
+    for field in ("paid_amount", "refunded_amount", "maximum_refundable"):
+        result[field] = format(summary[field], ".2f")
+    if include_costs:
+        result["consumed_material_cost"] = format(summary["consumed_material_cost"], ".2f")
+    return result
+
+
+def cancellation_preview_to_dict(order, summary, states, include_costs=False):
+    result = refund_summary_to_dict(order, summary, include_costs)
+    result["manufacturing_started"] = order.status in ("IN_MANUFACTURING", "READY")
+    result["releasable_items"] = [
+        {"order_item_id": item_id, "product_name": state["item"].product.name, "quantity": state["reserved"]}
+        for item_id, state in states.items() if state["reserved"] > 0
+    ]
+    return result

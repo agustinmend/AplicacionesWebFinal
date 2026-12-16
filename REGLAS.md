@@ -97,7 +97,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Respuesta de API prevista:** 200/201 comprobados; 400 por contrato/importe inválido, 422 por sobrepago y 409 por estado incompatible. Confirmación automática sin fabricación automática; totales cero sin pago ficticio.
 - **Pruebas previstas:** Anticipo inferior/igual/superior, efectivo/QR/mixto, porcentaje histórico, total cero, concurrencia y edición con pagos; casos comprobados en SPEC-008.
 - **Archivo, identificador y resultado de prueba automatizada:** test_payments.py, test_manufacturing_delivery.py, test_payments_fulfillment_concurrency.py y test_shared_token.py; 535 Flask, 114 Django, 142 React y 12 integración aprobadas, evidencia en docs/verification/SPEC-008.md.
-- **Issue real / PR:** HU-56 #56 y HU-44 #44 en SPEC-008 local sin PR. HU-56 CA-08 conserva la limitación documentada de idempotencia ante reintentos HTTP.
+- **Issue real / PR:** HU-56 #56 y HU-44 #44 en PR #86 hacia main. HU-56 CA-08 conserva la limitación documentada de idempotencia ante reintentos HTTP.
 - **Estado:** IMPLEMENTADA EN EL ALCANCE DE PAGOS RECIBIDOS. No se implementan verificaciones bancarias, crédito ni reembolsos. No se afirma idempotencia durable de POST.
 
 ## RN-05 — Entrega únicamente con pago completo
@@ -112,7 +112,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Respuesta de API prevista:** 200 DELIVERED y delivered_at del servidor; 422 por saldo, 409 por estado/reservas o entrega repetida; sin consumo duplicado.
 - **Pruebas previstas:** Pedido listo con saldo 1 rechazado; listo con saldo 0 aceptado; pedido no listo rechazado; venta directa pagada finaliza sin fabricación; segunda entrega rechazada.
 - **Archivo, identificador y resultado de prueba automatizada:** test_manufacturing_delivery.py y test_payments_fulfillment_concurrency.py; entrega personalizada y directa, saldo, fecha, otras reservas, rollback y concurrencia aprobados en SPEC-008.
-- **Issue real / PR:** HU-53 #53 y HU-56 #56, SPEC-008 local sin PR.
+- **Issue real / PR:** HU-53 #53 y HU-56 #56, PR #86 hacia main, sin aprobar ni integrar.
 - **Estado:** IMPLEMENTADA EN EL CICLO PRESENCIAL ACTUAL: CUSTOM/READY y DIRECT/REGISTERED-CONFIRMED completamente pagados.
 
 ## RN-06 — Cancelación y reembolso según costos comprometidos
@@ -121,14 +121,14 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Historias vigentes:** HU-54, HU-59.
 - **Backend responsable:** Flask.
 - **Regla:** Solo el administrador autoriza cancelaciones y devoluciones. Antes de procesar puede devolver hasta lo abonado; después, debe retener al menos el costo de materiales comprometidos. No existe penalidad adicional automática.
-- **Validación en backend:** Identificar inicio de procesamiento en el historial y pagos efectivamente recibidos; calcular costos de materiales comprometidos a partir de los consumos históricos del pedido, sin depender de trabajos de laboratorio individuales. Tope acumulado después de fabricar = max(0, abonado − costo comprometido). Restar devoluciones anteriores. Liberar únicamente reservas reutilizables. No cancelar entregados.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 200/201 con cancelación o reembolso; 403 sin autorización; 422 si excede tope; 409 si pedido entregado o ya cancelado. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Validación en backend:** Antes de cancelar, REGISTERED/CONFIRMED identifican fabricación no iniciada; IN_MANUFACTURING/READY, iniciada. Después de CANCELLED se recuperan EXIT propios × costo histórico, sin depender del estado cancelado ni de campos nuevos. Máximo restante = max(0, PAYMENT − costo material consumido − REFUND). No deducir manufacturing_cost, no imponer penalidad ni deuda nueva. Liberar solo reservas utilizables; no cancelar entregados.
+- **Ubicación de la validación (archivo, servicio y función):** services/cancellations.py: refund_amounts, maximum_refundable, cancellation_preview y cancel_order; services/refunds.py: refund_summary/register_refund; inventory.release_order_stock. Coordinación transaccional sin commits internos.
+- **Endpoint (método y ruta):** GET /api/orders/{id}/cancellation-preview y POST /cancel (cancel:orders); GET /refund-summary y POST /refunds (create:refunds).
+- **Respuesta de API comprobada:** 200/201; 401/403 diferenciados, 400 por contrato, 404 inexistente, 409 por estado/historial inconsistente y 422 si excede máximo o no recibió pagos. Costos solo con read:costs.
 - **Pruebas previstas:** Abonado 500, costo 200 → máximo 300; costo 600 → máximo 0; antes de fabricar máximo 500; devolución acumulada superior al tope rechazada.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** test_cancellations_refunds.py, test_cancellations_refunds_concurrency.py, test_shared_token.py y pruebas React; 876 pruebas completas aprobadas en SPEC-009. Casos históricos, fórmula, rollback, privacidad y concurrencia PostgreSQL.
+- **Issue real / PR:** HU-54 #54 y HU-59 #59, SPEC-009 local sin push/PR. Depende de PR #86. [Trazabilidad](docs/traceability/HU-54-HU-59.md).
+- **Estado:** IMPLEMENTADA en cancelaciones y reembolsos presenciales; HU-59 CA-08 permanece parcial por reportes RN-16/RN-17. Sin reactivación, garantías ni devolución de entregados.
 
 ## RN-07 — Modificación de pedidos antes del procesamiento
 
@@ -142,7 +142,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Respuesta de API prevista:** 200 comprobado en REGISTERED/CONFIRMED; 409 por estado no editable o stock; 400/422 por contrato/reglas y rollback completo.
 - **Pruebas previstas:** Modificar antes de fabricar aceptado; después rechazado; stock insuficiente revierte cambios; incremento del total revalida anticipo.
 - **Archivo, identificador y resultado de prueba automatizada:** test_payments.py comprueba retorno/confirmación y rollback; test_manufacturing_delivery.py bloquea edición tras inicio real; integración verifica pago concurrente con edición. Evidencia SPEC-008.
-- **Issue real / PR:** HU-44 #44 y HU-46 #46 en SPEC-008 local sin PR; PR #85 conserva la implementación anterior.
+- **Issue real / PR:** HU-44 #44 y HU-46 #46 en PR #86; PR #85 conserva la implementación anterior.
 - **Estado:** IMPLEMENTADA EN EL CICLO ACTIVO ACTUAL. Edición y pagos son atómicos; la fabricación requiere acción explícita.
 
 ## RN-08 — Exclusividad de reservas e historial de inventario
@@ -152,13 +152,13 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Backend responsable:** Flask.
 - **Regla:** Las unidades reservadas para un pedido no están disponibles para otros clientes. Se conserva historial de reserva, liberación y salida; las unidades reutilizables vuelven al stock al cancelar.
 - **Validación en backend:** Verificar disponibilidad por producto y sucursal dentro de una transacción con bloqueo de filas o actualización condicional. Evitar cantidades negativas, doble reserva, doble liberación y doble salida.
-- **Ubicación de la validación (archivo, servicio y función):** inventory.adjust_order_reservations, lock_order_stock y consume_order_stock; agregación RESERVE-RELEASE-EXIT por detalle. Coordinación de pedidos/manufacturing/deliveries sin commits internos.
-- **Endpoint (método y ruta):** POST/PUT /api/orders y endpoints específicos manufacturing/start, manufacturing/complete y deliver. No hay reserva/salida arbitraria del navegador.
+- **Ubicación de la validación (archivo, servicio y función):** inventory.adjust_order_reservations, lock_order_stock_balances, lock_order_stock, consume_order_stock y release_order_stock. Saldo propio RESERVE−RELEASE−EXIT−DEFECT/LOSS reservados; las unidades inutilizables identificadas no se liberan. Coordinación de pedidos/manufacturing/deliveries/cancellations sin commits internos.
+- **Endpoint (método y ruta):** POST/PUT /api/orders y operaciones específicas manufacturing/start, manufacturing/complete, deliver y cancel. No hay reserva/salida arbitraria del navegador.
 - **Respuesta de API prevista:** 200/201; 409 por estado o reservas inconsistentes. EXIT desde reservas mantiene disponible, conserva costo y no repite materiales ya consumidos.
 - **Pruebas previstas:** Dos solicitudes simultáneas por última unidad: solo una prospera; cancelar libera una vez; entregar no descuenta dos veces.
-- **Archivo, identificador y resultado de prueba automatizada:** test_manufacturing_delivery.py y test_payments_fulfillment_concurrency.py: reserva propia, consumo parcial, accesorios pendientes, otras reservas, doble inicio/entrega y rollback aprobados. Evidencia SPEC-008.
-- **Issue real / PR:** HU-41 #41/HU-44 #44 en PR #85; HU-46 #46/HU-53 #53 en SPEC-008 local. Cancelaciones HU-54 y pérdidas reservadas pendientes.
-- **Estado:** PARCIAL: reservas/liberaciones de edición, consumo y entrega implementados; cancelaciones y pérdidas reservadas pendientes.
+- **Archivo, identificador y resultado de prueba automatizada:** Pruebas anteriores más test_cancellations_refunds.py y test_cancellations_refunds_concurrency.py: liberaciones propias antes/después de fabricar, defectos/pérdidas excluidos, no devolución de consumos, rollback y cancelación concurrente. Evidencia SPEC-009.
+- **Issue real / PR:** HU-41 #41/HU-44 #44 en PR #85; HU-46 #46/HU-53 #53 en PR #86. HU-54 #54 en SPEC-009 local.
+- **Estado:** Reservas, edición, consumo, entrega y liberación por cancelación implementados. PARCIAL en el flujo general de pérdidas/defectos de unidades reservadas: se interpreta su historial sin añadir una operación para registrarlos; integración HU-69 posterior.
 
 ## RN-09 — Gestión de productos defectuosos y pérdidas
 
@@ -232,7 +232,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Backend responsable:** Django.
 - **Regla:** La utilidad se obtiene de los ingresos efectivos atribuibles a las operaciones menos sus costos y devoluciones correspondientes, sin depender de los precios actuales ni duplicar conceptos.
 - **Validación en backend:** Agregar ingresos válidos, deducir reembolsos y costos históricos de productos y fabricación una sola vez; registrar el costo de laboratorio a nivel de pedido, sin duplicarlo en los costos unitarios. La ubicación exacta de ese costo es una propuesta del modelo pendiente de consolidar; separar anticipos de ventas completadas en los indicadores. Definir criterio temporal de reconocimiento antes de implementar.
-- **Ubicación de la validación (archivo, servicio y función):** Preparación SPEC-008: manufacturing registra manufacturing_cost externo total, separado de unit_cost histórico. Reporte y criterio económico global en Django todavía no implementados.
+- **Ubicación de la validación (archivo, servicio y función):** Preparación SPEC-008/009: manufacturing_cost externo separado de unit_cost; REFUND positivo por pedido, método y fecha, neto PAYMENT−REFUND. Reporte y criterio económico global en Django todavía no implementados; HU-59 CA-08 parcial.
 - **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
 - **Respuesta de API prevista:** 200 con ingresos, costos, reembolsos y utilidad; 422 si filtros inválidos; 403 sin autorización. Respuesta real: **FALTA IMPLEMENTAR**.
 - **Pruebas previstas:** Venta completada 1.000, costo 600, devolución 100 → utilidad 300; cambio de costo actual no altera cálculo; QR rechazado no es ingreso efectivo.
@@ -259,7 +259,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 
 - ENT-03: confirmar con propietarios el flujo de revisión de solicitudes web y reutilización de graduaciones; verificar evidencia y consentimiento.
 - RN-04/RN-05: SPEC-008 y HU-56 vigentes confirman QR comprobado externamente y registro exclusivo de dinero recibido. No existen pagos pendientes ni verificación bancaria en este modelo.
-- RN-06: tratamiento comercial si los costos comprometidos superan el anticipo; no se presume cobro adicional.
+- RN-06: SPEC-009 limita a cero el máximo si el costo supera el anticipo, sin cobro adicional. Los resultados económicos globales permanecen pendientes.
 - RN-12: campos y asociación a pedidos/fabricación integrados; sigue pendiente el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
 - RN-16: criterio temporal para ingresos, costos, cancelaciones y devoluciones; distinguir utilidad comercial de flujo de caja.
 - RN-17: procedimiento de registro de efectivo inicial y coordinación de movimientos posteriores al cierre.
@@ -279,8 +279,8 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 |---|---:|
 | Reglas vigentes especificadas | 13 |
 | Reglas fuera de alcance | 4 |
-| Reglas implementadas en el ciclo presencial actual (RN-02/RN-03/RN-04/RN-05/RN-07) | 5 |
+| Reglas implementadas en el ciclo presencial actual (RN-02/RN-03/RN-04/RN-05/RN-06/RN-07) | 6 |
 | Reglas parciales integradas (RN-08/RN-12), más otros incrementos documentados | 2 |
-| Pruebas automatizadas aprobadas en suites completas de SPEC-008 | 803 |
+| Pruebas automatizadas aprobadas en suites completas de SPEC-009 | 876 |
 
 Actualizar este archivo junto con cada PR funcional y completar la matriz entrevista → HU → regla/rol → issue → endpoint → prueba. No marcar una regla como implementada hasta verificar su comportamiento y su prueba.

@@ -140,3 +140,10 @@ clientes/productos y sucursales; read:promotions para seleccionar promociones.
 Estas consultas siguen paginadas en servidor. Configurar los permisos manualmente
 en Auth0 y renovar el token. read:costs solo corresponde a quienes estén autorizados.
 No se cambiaron permisos externos ni variables de entorno.
+
+## Integración de cancelaciones y reembolsos
+
+[SPEC-009](cancellations-refunds.md) incorpora las operaciones específicas cancel,
+cancellation-preview, refund-summary y refunds. No amplía PUT con un estado arbitrario.
+Las consultas conservan total/precios históricos y devuelven pending_amount cero
+para CANCELLED. El historial separado distingue PAYMENT/REFUND con read:payments.

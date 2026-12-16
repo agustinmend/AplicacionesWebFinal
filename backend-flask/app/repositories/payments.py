@@ -25,3 +25,9 @@ def add_payment(order_id, method, amount, created_at):
     payment = Payment(order_id=order_id, transaction_type="PAYMENT", payment_method=method, amount=amount, created_at=created_at)
     db.session.add(payment)
     return payment
+
+
+def add_refund(order_id, method, amount, created_at):
+    payment = Payment(order_id=order_id, transaction_type="REFUND", payment_method=method, amount=amount, created_at=created_at)
+    db.session.add(payment)
+    return payment

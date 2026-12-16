@@ -33,8 +33,8 @@ Cada componente genera su propia fila PAYMENT, con fecha del servidor. Si uno
 falla se revierte el conjunto completo, incluida la confirmación.
 
 Solo se admiten los campos anteriores. Se rechazan transaction_type, created_at,
-comprobantes, datos bancarios, estados o campos adicionales. REFUND está preparado
-en el modelo para SPEC-009 y no puede registrarse por este endpoint.
+comprobantes, datos bancarios, estados o campos adicionales. REFUND se registra
+mediante el endpoint específico de [SPEC-009](cancellations-refunds.md), no por este endpoint.
 
 Estados admitidos: REGISTERED, CONFIRMED, IN_MANUFACTURING y READY. Se rechazan
 PENDING_REVIEW, REJECTED, CANCELLED y DELIVERED. Efectivo significa importe aplicado
@@ -55,9 +55,9 @@ requiere read:payments; los endpoints read:orders no lo incorporan automáticame
 Los resúmenes y detalles de pedidos agregan:
 
 - paid_amount: suma SQL de PAYMENT.
-- refunded_amount: suma SQL de REFUND, preparada para el siguiente incremento.
+- refunded_amount: suma SQL de REFUND.
 - net_paid_amount: pagado menos reembolsado.
-- pending_amount: max(0, total menos neto).
+- pending_amount: max(0, total menos neto); cero para CANCELLED, sin deuda comercial.
 - paid_percentage: neto/total × 100, dos decimales; total cero se considera 100%.
 - minimum_deposit: total × porcentaje histórico / 100, también calculado en DIRECT.
 
