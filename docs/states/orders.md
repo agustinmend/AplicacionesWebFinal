@@ -1,8 +1,11 @@
-# Estados de pedidos — SPEC-009
+# Estados de pedidos — SPEC-012
 
 ```mermaid
 stateDiagram-v2
     [*] --> REGISTERED: Registro presencial
+    [*] --> PENDING_REVIEW: Solicitud ONLINE sin reservas ni descuentos
+    PENDING_REVIEW --> REGISTERED: Revisión autorizada, precios/política y reservas atómicas
+    PENDING_REVIEW --> REJECTED: Rechazo autorizado sin movimientos
     REGISTERED --> CONFIRMED: Anticipo histórico alcanzado o total cero
     CONFIRMED --> REGISTERED: Edición con anticipo insuficiente
     CONFIRMED --> IN_MANUFACTURING: CUSTOM, anticipo y reservas válidos
@@ -14,16 +17,13 @@ stateDiagram-v2
     CONFIRMED --> CANCELLED: Cancelación autorizada y liberación utilizable
     IN_MANUFACTURING --> CANCELLED: Conserva consumos y libera solo lo restante
     READY --> CANCELLED: Conserva consumos y libera solo lo restante
-    state "Pendientes de especificaciones posteriores" as Pending {
-      PENDING_REVIEW
-      REJECTED
-    }
 ```
 
 La creación presencial inicia en REGISTERED y se confirma sin pago ficticio si
 el total es cero. Los pagos recibidos y ediciones válidas actualizan la confirmación
-según el anticipo histórico. No inician fabricación automáticamente. ONLINE y
-PENDING_REVIEW siguen pendientes del futuro ingreso de solicitudes.
+según el anticipo histórico. No inician fabricación automáticamente. ONLINE inicia
+en PENDING_REVIEW y requiere revisión explícita; enviar no confirma ni reserva.
+La aceptación fija REGISTERED y reutiliza después el flujo de pagos existente.
 
 | Estado | Edición comercial ordinaria |
 |---|---|
@@ -50,3 +50,10 @@ No se cancela PENDING_REVIEW/REJECTED/DELIVERED; no hay reactivación.
 Antes de cancelar, IN_MANUFACTURING/READY identifican fabricación iniciada; después
 se recupera el costo material de los EXIT propios. El costo externo no se deduce.
 Un pedido cancelado conserva importes históricos y tiene saldo exigible cero.
+
+review:orders autoriza aceptar/rechazar/cotizar una solicitud, sin sustituir permisos
+de descuento. Ambas transiciones bloquean el pedido y rechazan repeticiones con 409.
+Aceptar revalida prescripciones propias, productos, cantidades, precios, políticas y
+stock; cualquier fallo conserva la solicitud y todas las existencias originales.
+Rechazar conserva detalles y no registra reservas, pagos o reembolsos; su saldo
+exigible también es cero. No hay reactivación de REJECTED ni notificaciones automáticas.

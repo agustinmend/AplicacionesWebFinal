@@ -9,6 +9,10 @@ export default function SessionNavigation() {
   return <header className="session-navigation">
     <nav className="session-navigation__links" aria-label="Navegación principal">
       <Link className="session-navigation__link" to="/">Inicio</Link>
+      <Link className="session-navigation__link" to="/catalogo">Catálogo</Link>
+      {session.permissions.includes('read:own-prescriptions') && <Link className="session-navigation__link" to="/mis-graduaciones">Mis graduaciones</Link>}
+      {session.permissions.includes('read:own-orders') && <Link className="session-navigation__link" to="/mis-pedidos">Mis pedidos</Link>}
+      {session.permissions.includes('create:own-orders') && <Link className="session-navigation__link" to="/solicitar-pedido">Solicitar pedido</Link>}
       {session.permissions.includes('read:orders') && <Link className="session-navigation__link" to="/pedidos">Pedidos</Link>}
       {session.permissions.includes('read:cash') && <Link className="session-navigation__link" to="/caja">Caja</Link>}
       {session.permissions.includes('read:profits') && <Link className="session-navigation__link" to="/reportes/utilidades">Utilidades</Link>}

@@ -9,7 +9,7 @@ import OrderSummary from './OrderSummary'
 import '../styles/ManagementForm.css'
 import './OrderForm.css'
 
-export default function OrderForm({ order, branches, onSave, onCancel }) {
+export default function OrderForm({ order, branches, onSave, onCancel, reviewing = false }) {
   const { permissions, getAccessToken } = useSession()
   const [customer, setCustomer] = useState(order ? { id: order.customer_id, full_name: order.customer_name, phone: order.customer_phone } : null)
   const [values, setValues] = useState({ branch_id: order?.branch_id || '', estimated_delivery_date: order?.estimated_delivery_date || '' })
@@ -91,7 +91,7 @@ export default function OrderForm({ order, branches, onSave, onCancel }) {
     try {
       const token = await getAccessToken()
       if (controller.signal.aborted) return
-      const data = await flaskApi.quoteOrder({ ...body(), ...(order ? { order_id: order.id } : {}) }, token, controller.signal)
+      const data = reviewing ? await flaskApi.quoteOrderReview(order.id, body(), token, controller.signal) : await flaskApi.quoteOrder({ ...body(), ...(order ? { order_id: order.id } : {}) }, token, controller.signal)
       if (!controller.signal.aborted) setQuote(data)
     } catch (error) { if (!controller.signal.aborted) { setError(error.message); setFields(error.fields || {}) } }
     finally { if (quoteRequest.current === controller) quoteRequest.current = null; if (!controller.signal.aborted) setQuoting(false) }
@@ -110,10 +110,10 @@ export default function OrderForm({ order, branches, onSave, onCancel }) {
     finally { saveRequest.current = null; if (!controller.signal.aborted) setSaving(false) }
   }
   return <form className="management-form order-form" noValidate onSubmit={submit} aria-labelledby="order-form-title">
-    <h2 className="management-form__title" id="order-form-title">{order ? `Editar pedido #${order.id}` : 'Registrar pedido'}</h2>
+    <h2 className="management-form__title" id="order-form-title">{reviewing ? `Revisar solicitud #${order.id}` : order ? `Editar pedido #${order.id}` : 'Registrar pedido'}</h2>
     {error && <p className="management-form__error" role="alert">{error}</p>}
     {Object.entries(fields).map(([field, message]) => <p key={field} className="management-form__error">{field}: {message}</p>)}
-    <CustomerPicker label="Cliente del pedido" customer={customer} disabled={saving} onChange={item => { invalidateQuote(); setCustomer(item); setReferencePage(1); setItems(previous => previous.map(row => ({ ...row, prescription_id: null }))) }} />
+    {reviewing ? <p>Cliente de la solicitud: {customer.full_name} · {customer.phone}</p> : <CustomerPicker label="Cliente del pedido" customer={customer} disabled={saving} onChange={item => { invalidateQuote(); setCustomer(item); setReferencePage(1); setItems(previous => previous.map(row => ({ ...row, prescription_id: null }))) }} />}
     <label className="management-form__field">Sucursal del pedido<select className="management-form__input" disabled={saving} value={values.branch_id} onChange={event => change('branch_id', event.target.value)}><option value="">Selecciona una sucursal</option>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
     <label className="management-form__field">Fecha estimada de entrega<input className="management-form__input" type="date" disabled={saving} value={values.estimated_delivery_date} onChange={event => change('estimated_delivery_date', event.target.value)} /></label>
     <h3>Productos</h3>
@@ -147,7 +147,7 @@ export default function OrderForm({ order, branches, onSave, onCancel }) {
       {promotions.status === 'success' && <>{promotions.items.length === 0 && <p>No hay promociones vigentes para esta búsqueda.</p>}<Pagination page={promotionQuery.page} pagination={promotions.pagination} noun="promociones" onChange={page => { if (!saving) setPromotionQuery(previous => ({ ...previous, page })) }} /></>}
     </section>}
     {discount.mode === 'NEGOTIATED' && <><label className="management-form__field">Importe negociado (Bs)<input className="management-form__input" type="number" min="0.01" step="0.01" disabled={saving} value={discount.amount} onChange={event => changeDiscount('amount', event.target.value)} /></label><label className="management-form__field">Motivo del descuento<textarea className="management-form__input" disabled={saving} value={discount.reason} onChange={event => changeDiscount('reason', event.target.value)} /></label></>}
-    <div className="management-form__actions"><Button disabled={saving || quoting} onClick={calculate}>{quoting ? 'Cotizando…' : 'Cotizar pedido'}</Button><Button type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar pedido'}</Button><Button disabled={saving} onClick={onCancel}>Cancelar</Button></div>
+    <div className="management-form__actions"><Button disabled={saving || quoting} onClick={calculate}>{quoting ? 'Cotizando…' : 'Cotizar pedido'}</Button><Button type="submit" disabled={saving}>{saving ? 'Guardando…' : reviewing ? 'Aceptar solicitud y reservar' : 'Guardar pedido'}</Button><Button disabled={saving} onClick={onCancel}>Cancelar</Button></div>
     {quote && <><p>La disponibilidad se verificará nuevamente al guardar.</p><OrderSummary order={quote} /><ul>{quote.items.filter(item => item.quantity > 0).map((item, index) => <li key={index}>{item.product_name}: {item.quantity} × Bs {item.unit_price} = Bs {item.line_total}</li>)}</ul></>}
   </form>
 }

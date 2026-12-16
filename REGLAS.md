@@ -1,7 +1,7 @@
 # REGLAS.md — Reglas de negocio de la óptica
 
 **Fecha de revisión:** 15/12/2026
-**Estado:** trazabilidad incremental; precios, promociones, inventario, pedidos, pagos, fabricación y entrega tienen implementación según alcance. Cancelaciones y reportes siguen pendientes.
+**Estado:** trazabilidad incremental; módulos comerciales, cancelaciones, caja y reportes implementados según sus especificaciones. SPEC-012 integra catálogo, recursos propios y revisión de solicitudes; quedan verificaciones externas/manuales documentadas.
 **Alcance:** 13 reglas de negocio vigentes y 31 HU previstas tras el recorte de alcance. ENT-03 (cliente) realizada; conservar evidencia y consentimiento. Las reglas descartadas mantienen su identificador histórico.
 
 ## Convenciones y trazabilidad
@@ -23,6 +23,10 @@ Decisiones confirmadas: ambos backends utilizarán la misma base PostgreSQL y el
 | Ambos | HU-71, HU-73 | Autenticación y autorización compartidas |
 
 Cada vista consume los endpoints de su backend responsable. Las tres vistas administrativas personalizadas permanecen en React y consumen Django. Django Admin es complementario; no debe permitir escrituras que eludan reglas de Flask. Django consulta los datos operativos sin duplicar su lógica y escribe únicamente egresos y cierres dentro de su dominio. Las operaciones transaccionales de pedidos, reservas y pagos permanecen en Flask. No se requieren tablas de estadísticas.
+
+El catálogo público, el portal del cliente y la inicialización explícita de sus
+asociaciones pertenecen a Flask. Django crea y migra sus tablas compartidas, pero
+no implementa esas operaciones. El comando de demostración utiliza Flask CLI.
 
 **Fuera de alcance:** compras a proveedores y conciliación de mercadería esperada, consultas clínicas completas (se conservan graduaciones), seguimiento individual de laboratorio y reprocesamientos, reclamos internos y del cliente, reembolsos asociados a reclamos. HU-22, HU-50, HU-64, HU-65 y HU-79 quedan fuera de alcance; HU-79 ya estaba descartada antes de esta revisión. Los cambios de issues todavía deben aplicarse en GitHub. 
 
@@ -60,7 +64,7 @@ HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recur
 - **Pruebas previstas:** Promoción vigente aceptada; futura, vencida o inactiva rechazada; segundo descuento rechazado; histórico intacto.
 - **Pruebas ejecutadas:** Las pruebas anteriores de SPEC-004 se complementan con test_orders.py, OrdersPage.test.jsx y test_shared_token.py. Suites completas SPEC-007: 477 Flask, 108 Django, 111 React y 7 integración; evidencia en docs/verification/SPEC-007.md.
 - **Issue real / PR:** HU-11 #11, PR #82; HU-17 #17/HU-41 #41 integradas en SPEC-007 local, sin push ni PR.
-- **Estado:** IMPLEMENTADA EN EL ALCANCE COMERCIAL ACTUAL: gestión, aplicación, vigencia, no acumulación e históricos probados. Ver docs/rules/orders-and-discounts.md.
+- **Estado:** IMPLEMENTADA EN EL ALCANCE COMERCIAL ACTUAL: gestión, aplicación, vigencia, no acumulación e históricos probados. SPEC-012 muestra promociones solo informativas en público; únicamente el personal aplica descuentos al aceptar, conservando sus permisos específicos. Ver docs/rules/orders-and-discounts.md.
 
 ## RN-03 — Límites y autorización de descuentos de recepción
 
@@ -74,7 +78,7 @@ probados. SPEC-007 incorpora aplicación del límite exclusivo y descuentos por 
 - **Regla:** Recepción puede descontar hasta Bs 20 en operaciones inferiores a Bs 1.000, según la política inicial. Fuera de esos límites interviene el administrador desde su propia cuenta. No se acumulan descuentos.
 - **Validación en backend:** Leer límites configurados y autorización mediante permisos Auth0. SPEC-007 exige subtotal estrictamente inferior al umbral para apply:discounts; fuera del alcance estándar requiere apply:special-discounts. Actor autenticado, sin asignaciones locales por rol.
 - **Ubicación de la validación (archivo, servicio y función):** order_discounts.calculate_discount y helpers decorados en api/orders.py. Parámetros desde commercial_policies.get_policy.
-- **Endpoint (método y ruta):** POST/PUT /api/orders y POST /api/orders/quote, con permiso comercial y permiso adicional de descuento.
+- **Endpoint (método y ruta):** POST/PUT /api/orders y POST /api/orders/quote; SPEC-012 añade accept/review-quote para solicitudes. Permiso comercial y permiso adicional de descuento, sin concesión implícita desde review:orders.
 - **Respuesta de API prevista:** 200/201 comprobados; 403 por exceso de alcance estándar; 400/422 por contrato o importe inválido.
 - **Pruebas previstas:** 800/20 y 999.99/20 aceptados; 800/21 y 1000/20 rechazados para alcance estándar; especial autorizado y políticas modificadas comprobados.
 - **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_orders.py, test_rn03_configured_limits y test_special_discounts_and_changed_policies; resultados reales en docs/verification/SPEC-007.md.
@@ -152,7 +156,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Backend responsable:** Flask.
 - **Regla:** Las unidades reservadas para un pedido no están disponibles para otros clientes. Se conserva historial de reserva, liberación y salida; las unidades reutilizables vuelven al stock al cancelar.
 - **Validación en backend:** Verificar disponibilidad por producto y sucursal dentro de una transacción con bloqueo de filas o actualización condicional. Evitar cantidades negativas, doble reserva, doble liberación y doble salida.
-- **Ubicación de la validación (archivo, servicio y función):** inventory.adjust_order_reservations, lock_order_stock_balances, lock_order_stock, consume_order_stock y release_order_stock. Saldo propio RESERVE−RELEASE−EXIT−DEFECT/LOSS reservados; las unidades inutilizables identificadas no se liberan. Coordinación de pedidos/manufacturing/deliveries/cancellations sin commits internos.
+- **Ubicación de la validación (archivo, servicio y función):** inventory.adjust_order_reservations, lock_order_stock_balances, lock_order_stock, consume_order_stock y release_order_stock. Saldo propio RESERVE−RELEASE−EXIT−DEFECT/LOSS reservados; las unidades inutilizables identificadas no se liberan. Coordinación de pedidos/manufacturing/deliveries/cancellations sin commits internos. SPEC-012 reserva únicamente al aceptar la solicitud, bajo el mismo bloqueo/transacción; crear PENDING_REVIEW no reserva.
 - **Endpoint (método y ruta):** POST/PUT /api/orders y operaciones específicas manufacturing/start, manufacturing/complete, deliver y cancel. No hay reserva/salida arbitraria del navegador.
 - **Respuesta de API prevista:** 200/201; 409 por estado o reservas inconsistentes. EXIT desde reservas mantiene disponible, conserva costo y no repite materiales ya consumidos.
 - **Pruebas previstas:** Dos solicitudes simultáneas por última unidad: solo una prospera; cancelar libera una vez; entregar no descuenta dos veces.
@@ -202,13 +206,13 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Backend responsable:** Flask.
 - **Regla:** Los pedidos de lentes graduados requieren una prescripción interna o externa válida del mismo paciente. Productos sin graduación no la requieren. Las especificaciones utilizadas en fabricación no cambian retroactivamente.
 - **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Los 17 campos están aprobados en SPEC-006, asociados a pedidos en SPEC-007 y revalidados al fabricar en SPEC-008. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
-- **Ubicación de la validación (archivo, servicio y función):** prescriptions.get_prescription_for_customer reutilizado al registrar/editar y en manufacturing.start_manufacturing. Sin caducidad automática ni modificación de prescripciones históricas.
+- **Ubicación de la validación (archivo, servicio y función):** prescriptions.get_prescription_for_customer reutilizado al registrar/editar y en manufacturing.start_manufacturing. SPEC-012 resuelve el cliente por sub/user_id, consulta recetas propias y revalida RN-12 antes de aceptar. Sin caducidad automática ni modificación de prescripciones históricas.
 - **Endpoint (método y ruta):** Rutas clínicas existentes; POST/PUT /api/orders y POST /api/orders/quote validan prescripciones. GET /api/orders/customer-prescriptions proyecta solo referencias con permisos comerciales.
 - **Respuesta de API prevista:** 201 al registrar receta/pedido válido; 422 si falta receta o no corresponde al paciente; 403 si operación clínica no autorizada. Respuestas reales del incremento: 201 al registrar, 400 por campos inválidos, 401/403 por autenticación/permisos y 404 por referencias inexistentes; la pertenencia ajena lanza BusinessRuleError (422) desde el servicio preparado.
 - **Pruebas previstas:** Graduado sin receta rechazado; receta de otro paciente rechazada; receta interna/externa válida aceptada; accesorio sin receta aceptado; corrección no altera fabricación iniciada.
 - **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_prescriptions.py, test_rn12_customer_membership_no_expiry_and_missing_prescription y casos de registro, historial y permisos; backend-django/tests/test_prescriptions.py y tests/integration/test_shared_token.py. Suites completas aprobadas en SPEC-006: 420 Flask, 97 Django, 96 React y 4 integración; evidencia en docs/verification/SPEC-006.md.
 - **Issue real / PR:** HU-32 #32/HU-33 #33/HU-37 #37 en PR #84 hacia main; HU-41 #41/HU-44 #44 en SPEC-007 local, sin PR.
-- **Estado:** PARCIAL: asociación y pertenencia revalidadas antes de fabricar; edición posterior bloqueada y medidas históricas conservadas. Portal/solicitudes web pendientes.
+- **Estado:** Asociación y pertenencia revalidadas al solicitar, aceptar y fabricar; edición posterior bloqueada y medidas históricas conservadas. Portal técnico implementado en SPEC-012. Pendiente validación operativa con responsables y cuentas reales, sin inventar expiración clínica.
 
 ## RN-13 — Reprocesamiento por error de laboratorio sin costo adicional
 
@@ -237,7 +241,7 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 - **Respuesta comprobada:** 200 con componentes, resultados negativos y margen null si ingreso no positivo; 400 por filtros, 401/403 diferenciados y 404 por referencias inexistentes. No hay costos actuales en utilidades ni nuevas columnas.
 - **Pruebas previstas:** Venta completada 1.000, costo 600, devolución 100 → utilidad 300; cambios de catálogo no alteran históricos; pagos múltiples/detalles no multiplican importes; cancelados y anticipos separados.
 - **Archivo, identificador y resultado de prueba automatizada:** test_reports.py, Reports.test.jsx y test_reports_integration.py; verificaciones completas de SPEC-011: 1012 aprobadas. [Evidencia](docs/verification/SPEC-011.md).
-- **Issue real / PR:** HU-68 #68, HU-69 #69 y HU-70 #70, SPEC-011 local sin push/PR, desde PR #88. HU-59 CA-08 se integra en resultados comerciales/caja, sin cerrar issues.
+- **Issue real / PR:** HU-68 #68, HU-69 #69 y HU-70 #70, [PR #89](https://github.com/agustinmend/AplicacionesWebFinal/pull/89) en borrador hacia main, desde PR #88. HU-59 CA-08 se integra en resultados comerciales/caja, sin cerrar issues.
 - **Estado:** IMPLEMENTADA como resultado comercial operativo con límites del modelo explícitos. No se presenta contabilidad exacta, fecha real de cancelación ni valoración histórica por lotes. [Regla](docs/rules/RN-16.md).
 
 ## RN-17 — Conciliación diaria de caja
@@ -259,8 +263,8 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 
 - ENT-03: confirmar con propietarios el flujo de revisión de solicitudes web y reutilización de graduaciones; verificar evidencia y consentimiento.
 - RN-04/RN-05: SPEC-008 y HU-56 vigentes confirman QR comprobado externamente y registro exclusivo de dinero recibido. No existen pagos pendientes ni verificación bancaria en este modelo.
-- RN-06: SPEC-009 limita a cero el máximo si el costo supera el anticipo, sin cobro adicional. Los resultados económicos globales permanecen pendientes.
-- RN-12: campos y asociación a pedidos/fabricación integrados; sigue pendiente el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
+- RN-06: SPEC-009 limita a cero el máximo si el costo supera el anticipo, sin cobro adicional. SPEC-011 consulta el resultado comercial con las limitaciones de reconocimiento documentadas.
+- RN-12: SPEC-012 concreta técnicamente la solicitud/revisión de graduaciones propias, sin plazo automático. Falta validar el recorrido operativo con responsables y cuentas confirmadas; [trazabilidad](docs/traceability/HU-75-HU-76-HU-77-HU-78-HU-73.md).
 - RN-16: SPEC-011 define entrega para ventas, registro para cancelados/activos y transacción para flujo financiero; conserva la limitación de no conocer la fecha de cancelación ni clasificar contablemente egresos.
 - RN-17: SPEC-010 registra el efectivo inicial durante el cierre, conserva la instantánea histórica y advierte nuevos movimientos sin bloquearlos ni reabrir.
 - Contratos de API, modelo de datos, propiedad detallada de tablas, implementación, pruebas y referencias exactas de entrevistas. La distribución de dominios está aprobada (opción D).
@@ -282,6 +286,6 @@ pagos y confirmación implementados en SPEC-008 con porcentaje histórico por pe
 | Reglas implementadas en el ciclo presencial actual (RN-02/RN-03/RN-04/RN-05/RN-06/RN-07) | 6 |
 | Reglas de control económico implementadas en Django (RN-16/RN-17) | 2 |
 | Reglas parciales integradas (RN-08/RN-12), más otros incrementos documentados | 2 |
-| Pruebas automatizadas aprobadas en verificaciones finales de SPEC-011 | 1012 |
+| Pruebas automatizadas aprobadas en verificaciones completas de SPEC-012 | 1080 |
 
 Actualizar este archivo junto con cada PR funcional y completar la matriz entrevista → HU → regla/rol → issue → endpoint → prueba. No marcar una regla como implementada hasta verificar su comportamiento y su prueba.

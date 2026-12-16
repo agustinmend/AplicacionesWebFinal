@@ -14,6 +14,8 @@ con pagos, fabricación y entrega de [SPEC-008, HU-56/46/53](docs/specs/SPEC-008
 y cancelaciones/reembolsos de [SPEC-009, HU-54/59](docs/specs/SPEC-009-cancellations-refunds.md),
 además de caja en Django de [SPEC-010, HU-61](docs/specs/SPEC-010-cash-management.md)
 y las tres vistas administrativas de [SPEC-011, HU-68/69/70](docs/specs/SPEC-011-administrative-reports.md).
+Incluye el [catálogo y portal de SPEC-012](docs/specs/SPEC-012-customer-portal.md),
+con pertenencia y revisión comercial de solicitudes.
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
@@ -1117,7 +1119,8 @@ migraciones, dependencias ni variables de entorno. No guarda reportes calculados
 
 Rama local `feature/administrative-reports`, desde 19353cc de SPEC-010 sin integrar.
 Dependencias: #79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 → #87 → #88 →
-SPEC-011. Todos los PR hacia main. SPEC-011 no tiene push ni PR.
+SPEC-011. Todos los PR hacia main. Su publicación posterior está en
+[PR #89](https://github.com/agustinmend/AplicacionesWebFinal/pull/89), todavía en borrador.
 
 | Vista | Ruta React | Permiso existente |
 |---|---|---|
@@ -1183,3 +1186,79 @@ sintéticos definitivos. Los límites temporales/contables se explican en cada v
 - [Arquitectura de las tres vistas](docs/architecture/administrative-reports.md).
 - [Criterios por HU y especificación](docs/traceability/HU-68-HU-69-HU-70.md).
 - [Archivos, commits, comandos, pruebas y problemas](docs/verification/SPEC-011.md).
+
+## Catálogo y portal del cliente — SPEC-012
+
+SPEC-011 está publicada como [PR #89](https://github.com/agustinmend/AplicacionesWebFinal/pull/89),
+en borrador hacia main, conservando sus 13 commits y Refs #68/#69/#70.
+`feature/customer-portal` parte de b158e31 todavía sin integrar. Dependencias:
+#79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 → #87 → #88 → #89 → SPEC-012.
+Todos los PR tienen main como destino. SPEC-012 está publicada como
+[PR #90](https://github.com/agustinmend/AplicacionesWebFinal/pull/90), en borrador,
+sin aprobar ni integrar. [Evidencia de corrección y PR](docs/verification/SPEC-012-backend-distribution.md).
+
+| Página React | Acceso |
+|---|---|
+| /catalogo | Público, sin sesión |
+| /mis-graduaciones | read:own-prescriptions |
+| /mis-pedidos | read:own-orders |
+| /solicitar-pedido | create:own-orders |
+| /pedidos, revisión de solicitudes | Lectura operativa y review:orders; descuentos con permisos específicos |
+
+Flask implementa las operaciones del portal. El catálogo muestra productos activos,
+características existentes, imagen, **precio normal** y disponibilidad por sucursal
+sin cantidades privadas. Promociones vigentes únicamente informativas: nombre,
+descripción y fechas. No hay precios promocionales automáticos ni descuentos
+seleccionables por el cliente. Búsqueda/filtros/orden/paginación se ejecutan en SQL.
+
+La identidad privada se resuelve desde el sub validado, users.auth0_sub y
+customers.user_id. Las consultas filtran por cliente en backend; un recurso ajeno
+responde el mismo 404 que uno inexistente. Sin asociación devuelve 403, sin token 401.
+No se vincula por correo ni se almacenan roles/permisos o contraseñas en PostgreSQL.
+Se conservan las cuentas, roles, conexiones y sincronización Auth0 ya existentes.
+
+Mis graduaciones muestra medidas propias de solo lectura y referencias a pedidos.
+Mis pedidos incluye estado, importes históricos, medidas propias y fechas existentes;
+READY significa listo para recoger. Cancelados/rechazados no muestran deuda exigible.
+El modelo guarda precios históricos, pero las características descriptivas provienen
+del catálogo actual; no se inventan snapshots o fechas no disponibles.
+
+La solicitud usa únicamente sucursal/productos/cantidades/prescripciones propias.
+El servidor determina cliente, creador, tipo, precios y costos; guarda
+ONLINE/PENDING_REVIEW, descuento cero y referencias de descuento NULL. No reserva,
+cobra ni fabrica. Una referencia anterior reconsulta precios vigentes y permite
+cambiar cantidades; no copia descuentos, pagos o estados. El importe visual es
+preliminar y no se envía como precio o total autorizado.
+
+El personal revisa desde Pedidos y acepta hacia REGISTERED o rechaza hacia REJECTED.
+Aceptar revalida precios, políticas, recetas y disponibilidad y reserva en una sola
+transacción. Rechazar conserva detalles sin movimientos. Bloqueos evitan doble
+aceptación, aceptación/rechazo simultáneos y stock negativo. Después de aceptar se
+reutilizan pagos, fabricación, entrega y cancelaciones existentes.
+
+Único cambio de esquema: **0013_promotion_description**, TEXT nullable; ningún campo
+o tabla adicional. La descripción se puede editar en el formulario de promociones.
+El comando Flask `associate-demo-customer` asocia clientes/identidades existentes mediante
+valores explícitos confirmados y rechaza reemplazos. Procedimiento reproducible:
+[clientes de demostración](docs/setup/customer-demo.md). Su ejecución en la base
+principal sigue pendiente de los dos sub e IDs confirmados; no se inventaron cuentas.
+
+Verificaciones reales: **623 Flask + 207 Django + 220 React + 30 integración = 1080
+pruebas aprobadas**. Flask, Django e integración se repitieron tras mover el inicializador
+a Flask; React/build corresponden a la verificación previa, sin cambios de frontend.
+React completo con `--maxWorkers=1`; cuatro servicios healthy,
+ambas conexiones PostgreSQL correctas, build aprobado y migraciones aplicadas.
+Dos identidades CUSTOMER controladas verifican pertenencia; concurrencia y rollback
+se probaron con PostgreSQL. No se validó el tenant Auth0 real ni un volumen masivo.
+
+Pendientes manuales: asociaciones confirmadas, acceso real con Google/GitHub/clave,
+recorrido operativo con responsables, revisión completa móvil/teclado y benchmark.
+Se conserva el aviso de bundle mayor a 500 kB. No se implementaron registro de
+cuentas, asignación automática de roles, pagos en línea, carrito persistente,
+vinculación desde UI, envíos, notificaciones, reclamos ni refactorizaciones generales.
+
+- [Contrato y trece endpoints](docs/api/customer-portal.md).
+- [Arquitectura y reutilización](docs/architecture/customer-portal.md).
+- [Estados de pedidos](docs/states/orders.md).
+- [Criterios por HU e issues reales](docs/traceability/HU-75-HU-76-HU-77-HU-78-HU-73.md).
+- [Archivos, comandos, commits y resultados](docs/verification/SPEC-012.md).

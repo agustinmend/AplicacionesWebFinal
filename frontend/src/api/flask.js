@@ -1,6 +1,19 @@
 import { requestHealth, requestJson } from './api'
 
 export const flaskApi = {
+  getCatalogProducts: (query, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/catalog/products?${new URLSearchParams(query)}`, { signal }),
+  getCatalogProduct: (id, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/catalog/products/${id}`, { signal }),
+  getCatalogCategories: (signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/catalog/categories', { signal }),
+  getCatalogBranches: (signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/catalog/branches', { signal }),
+  getCatalogPromotions: (query, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/catalog/promotions?${new URLSearchParams(query)}`, { signal }),
+  getOwnPrescriptions: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/me/prescriptions?${new URLSearchParams(query)}`, { token, signal }),
+  getOwnPrescription: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/me/prescriptions/${id}`, { token, signal }),
+  getOwnOrders: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/me/orders?${new URLSearchParams(query)}`, { token, signal }),
+  getOwnOrder: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/me/orders/${id}`, { token, signal }),
+  createOwnOrder: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/me/orders', { token, signal, method: 'POST', body }),
+  acceptOrder: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/accept`, { token, signal, method: 'POST', body }),
+  rejectOrder: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/reject`, { token, signal, method: 'POST', body: {} }),
+  quoteOrderReview: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/review-quote`, { token, signal, method: 'POST', body }),
   getCancellationPreview: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/cancellation-preview`, { token, signal }),
   cancelOrder: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/cancel`, { token, signal, method: 'POST', body: {} }),
   getRefundSummary: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/refund-summary`, { token, signal }),

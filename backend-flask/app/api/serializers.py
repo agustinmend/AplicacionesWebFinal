@@ -93,6 +93,7 @@ def promotion_to_dict(promotion, current_at):
     return {
         "id": promotion.id,
         "name": promotion.name,
+        "description": promotion.description,
         "discount_type": promotion.discount_type,
         "discount_value": format(promotion.discount_value, ".2f"),
         "starts_at": promotion.starts_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),

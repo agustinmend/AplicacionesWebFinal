@@ -11,9 +11,12 @@ El desarrollo se realiza incrementalmente mediante especificaciones e historias 
 - Frontend: React con JavaScript y Vite.
 - Backend operativo: Flask y SQLAlchemy.
 - Backend administrativo: Django y Django REST Framework.
+- Flask implementa clientes, productos, promociones, inventario, prescripciones, pedidos, pagos, fabricación, catálogo público y portal del cliente, incluida su inicialización de asociaciones.
+- Django implementa caja, cierres diarios, reporte de utilidades, resumen de inventario y resumen financiero.
 - Base de datos compartida: PostgreSQL.
 - Esquema de dominio: content.
 - Django es el único responsable de las migraciones.
+- La responsabilidad de las migraciones de Django abarca todas las tablas, aunque la funcionalidad correspondiente esté implementada en Flask.
 - Autenticación compartida prevista mediante Auth0.
 
 ## Reglas de desarrollo

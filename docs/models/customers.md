@@ -22,6 +22,12 @@ se define para respetar el modelo aprobado, pero la API no permite establecerla
 ni modificarla. La actualización conserva cualquier relación que ya exista.
 Compartir correo no crea una asociación. No se vincula con Auth0 en esta etapa.
 
+SPEC-012 utiliza esta relación existente para el portal, sin alterar columnas ni
+añadir tablas: sub validado → users.auth0_sub → customers.user_id. La asociación
+de demostración se inicializa únicamente con IDs/sub confirmados mediante el
+[comando explícito](../setup/customer-demo.md). No hay endpoint de vinculación ni
+cambios en la sincronización de identidades. Las consultas propias filtran en SQL.
+
 ## Migración e índices
 
 core/0003_create_customers depende de core/0002_explicit_user_schema. Activa

@@ -5,7 +5,7 @@ import '../styles/ManagementForm.css'
 
 export default function PromotionForm({ promotion, onSave, onCancel }) {
   const [values, setValues] = useState({
-    name: promotion?.name || '', discount_type: promotion?.discount_type || 'PERCENTAGE',
+    name: promotion?.name || '', description: promotion?.description || '', discount_type: promotion?.discount_type || 'PERCENTAGE',
     discount_value: promotion?.discount_value || '', starts_at: toDateTimeInput(promotion?.starts_at),
     ends_at: toDateTimeInput(promotion?.ends_at), is_active: promotion?.is_active ?? true,
   })
@@ -53,6 +53,11 @@ export default function PromotionForm({ promotion, onSave, onCancel }) {
       <label htmlFor="promotion-name">Nombre</label>
       <input className="management-form__input" id="promotion-name" maxLength={150} autoFocus disabled={saving} value={values.name} onChange={event => change('name', event.target.value)} aria-invalid={Boolean(fields.name)} />
       {fields.name && <span className="management-form__error">{fields.name}</span>}
+    </div>
+    <div className="management-form__field">
+      <label htmlFor="promotion-description">Descripción y condiciones informativas</label>
+      <textarea className="management-form__input" id="promotion-description" disabled={saving} value={values.description} onChange={event => change('description', event.target.value)} aria-invalid={Boolean(fields.description)} />
+      {fields.description && <span className="management-form__error">{fields.description}</span>}
     </div>
     <div className="management-form__field">
       <label htmlFor="promotion-type">Tipo de descuento</label>

@@ -58,10 +58,45 @@ def quote_order(payload):
 def customer_prescriptions(payload):
     if "create:orders" in payload["permissions"]:
         _creating_permission()
+    elif "review:orders" in payload["permissions"]:
+        _review_permission()
     else:
         _editing_permission()
     items, total, page, limit = orders.list_customer_prescriptions(request.args.get("customer_id"), request.args.get("page", "1"), request.args.get("limit", "20"))
     return jsonify(customer_prescription_page_to_dict(items, total, page, limit))
+
+
+@orders_bp.post("/<int:order_id>/accept")
+@requires_auth("review:orders")
+def accept_request(order_id, payload):
+    data = request.get_json(silent=True) if request.data else {}
+    authority = _discount_authority(data, payload)
+    order = orders.accept_request(order_id, data, _user_id(payload), authority)
+    return jsonify(order_to_dict(order, include_costs="read:costs" in payload["permissions"]))
+
+
+@orders_bp.post("/<int:order_id>/reject")
+@requires_auth("review:orders")
+def reject_request(order_id, payload):
+    order = orders.reject_request(order_id, request.get_json(silent=True) if request.data else {})
+    return jsonify(order_to_dict(order, include_costs="read:costs" in payload["permissions"]))
+
+
+@orders_bp.post("/<int:order_id>/review-quote")
+@requires_auth("review:orders")
+def review_quote(order_id, payload):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        from ..services.errors import ValidationError
+        raise ValidationError("Envía los datos de la revisión comercial.")
+    authority = _discount_authority(data, payload)
+    order = orders.quote_order({**data, "order_id": order_id}, _user_id(payload), authority, review=True)
+    return jsonify(order_to_dict(order, include_costs="read:costs" in payload["permissions"]))
+
+
+@requires_auth("review:orders")
+def _review_permission(payload):
+    return True
 
 
 @orders_bp.post("/<int:order_id>/manufacturing/start")
