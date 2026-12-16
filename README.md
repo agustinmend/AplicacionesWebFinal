@@ -275,9 +275,40 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml logs migrate
 ```
 
 No usar `down -v`: elimina la persistencia. No se generan datos masivos al arrancar.
-**No existe un generador masivo en el repositorio actual**, por lo que no hay un
-comando de generación que ejecutar todavía. Sí existe la asociación explícita de
-clientes ya registrados, tras confirmar ID y sub según [su guía](docs/setup/customer-demo.md):
+SPEC-013 incorpora el comando Django `seed_data`. Su ejecución es manual y agrega
+datos identificados como sintéticos, sin borrar datos ni modificar asociaciones
+existentes. Preparar primero `.seed-identities.json` con las seis identidades
+confirmadas, siguiendo la [guía de generación](docs/setup/data-seeding.md).
+
+Generación de desarrollo, sobre la base seleccionada en `.env`:
+
+```bash
+docker compose run --rm migrate
+docker compose run --rm --no-deps --volume "${PWD}/.seed-identities.json:/tmp/seed-identities.json:ro" django python manage.py seed_data --count 100000 --seed 42 --batch-size 1000
+```
+
+Generación de producción, únicamente después de la revisión y autorización:
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml build django
+docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm migrate
+docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm --no-deps --user 0 --volume "${PWD}/.seed-identities.json:/tmp/seed-identities.json:ro" django python manage.py seed_data --count 100000 --seed 42 --batch-size 1000
+```
+
+El usuario root del contenedor efímero permite leer el archivo local de identidades
+si tiene permisos 600; las API siguen utilizando su usuario habitual. No se monta
+código ni se instala una herramienta adicional en el servidor. La carga de EC2
+**no se ha ejecutado**. Primero se realizaron cargas locales aisladas, incluida la
+[carga completa verificada](docs/verification/SPEC-013.md).
+
+Para una carga pequeña usar `--count 64 --branches 4`; para comprobar una carga
+existente sin escribir, añadir `--validate-only` con su semilla, cantidad y sucursales.
+`--start-date` y `--end-date` permiten fijar el período histórico. Repetir una carga
+detectada solo ejecuta las verificaciones; no la duplica. No hay opción de borrado.
+La guía explica las cantidades adicionales y las condiciones de reproducibilidad.
+
+Se conserva también la asociación explícita de clientes ya registrados, tras
+confirmar ID y sub según [su guía](docs/setup/customer-demo.md):
 
 ```bash
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T flask flask --app wsgi:app associate-demo-customer --customer-id ID_CONFIRMADO --auth0-sub 'SUB_CONFIRMADO'

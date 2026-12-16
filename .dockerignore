@@ -1,6 +1,7 @@
 .git
 .env
 .env.*
+.seed-identities.json
 **/.env
 **/.env.*
 **/*.pem
