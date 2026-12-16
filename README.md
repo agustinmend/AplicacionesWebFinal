@@ -104,7 +104,7 @@ que será la rama desplegada. Los dos Compose son independientes y tienen volúm
 de PostgreSQL diferentes. No combinarlos con `-f` como archivos de override.
 
 Desarrollo conserva Flask/Vite y `runserver`, recarga automática y código montado.
-El acceso habitual es **http://localhost:8088**. `nginx/nginx.conf` reenvía `/` a Vite,
+El acceso habitual es **http://localhost**. `nginx/nginx.conf` reenvía `/` a Vite,
 `/flask/api/...` a Flask, `/django/api/...` a Django y `/admin/`/`/static/` a Django.
 El WebSocket de Vite también atraviesa Nginx. Para una instalación nueva:
 
@@ -119,8 +119,22 @@ docker compose ps
 Para una instalación existente, conservar `.env`. Se recomiendan
 `VITE_FLASK_API_URL=/flask/api` y `VITE_DJANGO_API_URL=/django/api` al entrar por Nginx.
 Los valores anteriores con puertos 8001/8000 continúan funcionando. Añadir
-`http://localhost:8088` a Callback URLs, Logout URLs y Web Origins de la SPA Auth0
+`http://localhost` y `http://127.0.0.1` a Callback URLs, Logout URLs y Web Origins de la SPA Auth0
 si todavía no está autorizado. No cambiar roles, client ID o audiencia.
+
+### Datos en el entorno local
+
+Los servicios locales de esta instalación mantienen `POSTGRES_DB=optica_rio`.
+Se ejecutó en esa base el comando existente `seed_data`, preservando los nueve
+usuarios previos y sin cambiar de base. La carga terminó en 257,14 s y validó su
+coherencia antes de confirmar. Flask y Django comprobaron 110000 productos,
+100000 clientes y 100000 pedidos; el catálogo público devuelve 104736 productos
+activos paginados desde **http://127.0.0.1/catalogo**.
+
+Para poblar una instalación local vacía, revisar primero la base de `.env` y el
+archivo privado de identidades; usar el comando documentado en
+[la guía de generación](docs/setup/data-seeding.md). La carga no se ejecuta al
+arrancar Docker y no borra datos existentes. No se versionan credenciales.
 
 Producción conserva seis servicios: PostgreSQL, `migrate`, Django, Flask, `frontend`
 y Nginx. `frontend` contiene React compilado y un Nginx interno que solo sirve sus
@@ -359,7 +373,7 @@ vacíos. `.env` está ignorado por Git; no se deben versionar sus valores.
 Los contenedores se comunican por nombres de servicio. El navegador utiliza
 `localhost`, porque no puede resolver los nombres internos `flask` y `django`.
 Las URL de Vite son públicas y nunca deben contener secretos. CORS permite por
-defecto los orígenes locales de Vite; Compose añade los dos orígenes del proxy en 8088.
+defecto los orígenes locales de Vite; Compose añade los dos orígenes del proxy en el puerto 80.
 
 En `DATABASE_URL`, `${POSTGRES_USER}` y las otras referencias se sustituyen con
 las variables anteriores de `.env`. Si el usuario o la contraseña incluyen
@@ -395,9 +409,9 @@ entornos virtuales. El frontend conserva su contexto independiente.
 
 | Acceso | URL |
 |---|---|
-| React mediante Nginx | http://localhost:8088 |
-| Flask mediante Nginx | http://localhost:8088/flask/api/health |
-| Django mediante Nginx | http://localhost:8088/django/api/health |
+| React mediante Nginx | http://localhost |
+| Flask mediante Nginx | http://localhost/flask/api/health |
+| Django mediante Nginx | http://localhost/django/api/health |
 | Vite directo, si se configuran URLs API directas | http://localhost:5173 |
 | Flask health | http://localhost:8001/api/health |
 | Django health | http://localhost:8000/api/health |

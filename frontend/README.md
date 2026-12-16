@@ -6,7 +6,7 @@ Rediseño del 16/12/2026 en **refactor/frontend-ui**, a partir de **2d91b3f**. S
 
 Cambios de presentación y experiencia de uso en los 18 componentes de página existentes: portada, catálogo, cuatro espacios por rol mediante RolePage, clientes, productos, políticas, promociones, inventario, graduaciones, pedidos, caja, los tres reportes, pedidos/graduaciones propios, solicitud en línea y página no encontrada. Los estados de acceso también comparten la identidad visual.
 
-Se conservan rutas, guards, permisos, campos, acciones, filtros, cálculos, estados, carga de datos y contratos API. No se incorporan funciones comerciales ni correcciones de reglas de la auditoría anterior. Flask, Django, base de datos, migraciones, archivos de infraestructura y variables guardadas no cambian.
+Se conservan rutas, guards, permisos, campos, acciones, filtros, cálculos, estados, carga de datos y contratos API. No se incorporan funciones comerciales ni correcciones de reglas de la auditoría anterior. El rediseño original conservó Flask, Django, base de datos, migraciones, infraestructura y variables. La corrección posterior del acceso local y población de la base habitual se documenta al final.
 
 La referencia comercial fue [Ópticas Pauker](https://opticaspauker.com/): encabezado claro, jerarquía de navegación, espacio para imágenes y grilla de productos. No se copiaron imágenes, marcas, productos, precios, servicios ni promociones de ese sitio. El único recurso de marca añadido es el PNG original aportado por el usuario, sin modificar sus bytes.
 
@@ -96,11 +96,11 @@ Las herramientas/capturas temporales se guardaron fuera del repositorio. Los ser
 
 ## Comprobaciones de alcance
 
-Se compararon rutas y props de RequireAccess con 2d91b3f, y los 14 permisos de navegación con SessionNavigation anterior. Se comprobó que transporte API, hooks, configuración de Auth0, backends e infraestructura no tienen diferencias. El hash del logo coincide con el adjunto original. fetch sigue exclusivamente en api/api.js.
+Se compararon rutas y props de RequireAccess con 2d91b3f, y los 14 permisos de navegación con SessionNavigation anterior. En la revisión original se comprobó que transporte API, hooks, configuración de Auth0, backends e infraestructura no tenían diferencias; el ajuste posterior del puerto local se registra abajo. El hash del logo coincide con el adjunto original. fetch sigue exclusivamente en api/api.js.
 
 No se verificó el despliegue remoto ni se ejecutaron operaciones comerciales reales. No se afirma haber recorrido manualmente todas las pantallas privadas; su comportamiento está cubierto por las suites existentes y la nueva navegación, y requiere revisión visual con cuentas reales.
 
-## Archivos de este incremento
+## Archivos del rediseño original
 
 Inventario completo de 62 archivos de frontend creados/modificados respecto de la base, incluida esta guía:
 
@@ -166,3 +166,23 @@ Inventario completo de 62 archivos de frontend creados/modificados respecto de l
 - [src/styles/ManagementPage.css](src/styles/ManagementPage.css)
 - [src/styles/base.css](src/styles/base.css)
 - [src/styles/tokens.css](src/styles/tokens.css)
+
+## Corrección del acceso local y población de la base habitual
+
+Por solicitud posterior del usuario, Nginx publica el puerto 80: http://127.0.0.1 y http://localhost. Las URL locales de React usan /flask/api y /django/api; CORS y CSRF contemplan ambos orígenes sin 8088. La portada deja de mostrar el estado de los servicios y de consultar su salud.
+
+Los dos backends conservan **optica_rio**. Se ejecutó allí el comando seed_data existente, sin cambiar de base ni copiar la de ensayo. No se modificó el generador ni se borraron datos. Los nueve usuarios previos conservaron exactamente id, auth0_sub, nombre y correo, comprobado mediante huella antes/después.
+
+Comando ejecutado en PowerShell:
+
+```powershell
+docker compose run --rm --no-deps -T --env POSTGRES_DB=optica_rio --volume "${PWD}/.seed-identities.json:/tmp/seed-identities.json:ro" django python manage.py seed_data --count 100000 --seed 42 --batch-size 1000 --branches 100 --start-date 2023-01-01 --end-date 2026-12-01
+```
+
+Resultado: 110000 productos, 100000 clientes y 100000 pedidos en optica_rio, confirmados desde Flask y Django. También se generaron sus registros relacionados y pasaron las validaciones de coherencia del comando. Tiempo: 257,14 s; RSS máximo: 244,9 MiB. Hay 101 sucursales en total: 100 generadas y una previa.
+
+El catálogo público por Nginx devuelve HTTP 200, 20 productos por página y 104736 resultados activos, tanto en 127.0.0.1 como en localhost. Los demás productos conservan el estado de inactividad previsto por la generación.
+
+Verificación posterior: 230 pruebas frontend aprobadas en 39,71 s; build correcto (128 módulos, 3,14 s); nginx -t correcto; frontend, ambas API, Nginx y PostgreSQL sanos. Se conservó la advertencia de Vite por tamaño del bundle. El cambio de origen requiere autorizar las URL sin 8088 en Auth0 si todavía no lo están; no se alteró el tenant.
+
+La corrección posterior también modifica frontend/index.html para usar el logo como icono de pestaña y eliminar el 404 de favicon. La portada y el catálogo en el puerto 80 se comprobaron en Chrome sin errores de consola. Los archivos locales de configuración privados siguen ignorados por Git.
