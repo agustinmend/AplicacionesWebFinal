@@ -38,7 +38,7 @@ def own_order_to_dict(order):
               "estimated_delivery_date": order.estimated_delivery_date.isoformat() if order.estimated_delivery_date else None,
               "delivered_at": order.delivered_at.astimezone(timezone.utc).isoformat() if order.delivered_at else None,
               "discount_amount": format(order.discount_amount, ".2f")}
-    for field in ("subtotal", "total", "paid_amount", "refunded_amount", "net_paid_amount", "pending_amount"):
+    for field in ("subtotal", "total", "paid_amount", "refunded_amount", "net_paid_amount", "pending_amount", "paid_percentage"):
         result[field] = format(order.finances[field], ".2f")
     if hasattr(order, "own_prescriptions"):
         result["items"] = []
