@@ -1,10 +1,11 @@
 import { Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import SessionNavigation from './components/SessionNavigation'
-import RequireRole from './auth/RequireRole'
+import RequireAccess from './auth/RequireAccess'
 import { rolePages } from './auth/roles'
 import RolePage from './pages/RolePage'
 import NotFoundPage from './pages/NotFoundPage'
+import CustomersPage from './pages/CustomersPage'
 
 export default function App() {
   return (
@@ -14,9 +15,10 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       {rolePages.map(page => (
         <Route key={page.role} path={page.path} element={
-          <RequireRole role={page.role}><RolePage title={page.title} /></RequireRole>
+          <RequireAccess role={page.role}><RolePage title={page.title} /></RequireAccess>
         } />
       ))}
+      <Route path="/clientes" element={<RequireAccess permission="read:customers"><CustomersPage /></RequireAccess>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </>

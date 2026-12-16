@@ -65,3 +65,24 @@ it('adjunta Bearer únicamente a la solicitud privada', async () => {
     signal: undefined, headers: { Authorization: 'Bearer test-access-token' },
   })
 })
+
+it('envía JSON con método y Access Token para guardar un cliente', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 2 }) })
+  vi.stubGlobal('fetch', fetchMock)
+  const body = { full_name: 'Ana Pérez', phone: '70012345', email: null }
+  await requestJson('http://localhost:8001/api', '/customers', { token: 'access-token', method: 'POST', body })
+  expect(fetchMock).toHaveBeenCalledWith('http://localhost:8001/api/customers', {
+    signal: undefined, method: 'POST', body: JSON.stringify(body),
+    headers: { Authorization: 'Bearer access-token', 'Content-Type': 'application/json' },
+  })
+})
+
+it('conserva los errores asociados a campos para el formulario', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: false, status: 400,
+    json: async () => ({ error: { code: 'VALIDATION_ERROR', message: 'Revisa los datos.', fields: { phone: 'Teléfono obligatorio.' } } }),
+  }))
+  await expect(requestJson('http://localhost:8001/api', '/customers')).rejects.toMatchObject({
+    status: 400, fields: { phone: 'Teléfono obligatorio.' },
+  })
+})

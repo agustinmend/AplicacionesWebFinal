@@ -26,8 +26,9 @@ locales de roles/permisos. La interfaz exigida es `@requires_auth(*permissions)`
 - Seguir el estilo del docente con `AuthError(error, status_code)`,
   `get_token_auth_header`, `verify_decode_jwt`, `check_permissions` y
   `requires_auth`. Las carpetas `app/auth` y `core/auth` contienen los decoradores;
-  `common/auth` reúne JWT, permisos, Bearer y UserInfo, y `api/errors.py` conserva
-  los handlers de cada framework. Las vistas reciben el payload explícitamente; la adaptación
+  `common/auth` reúne JWT, permisos, Bearer y UserInfo. `app/api/error_handlers.py`
+  en Flask y `core/api/errors.py` en Django conservan los handlers. Las vistas
+  reciben el payload explícitamente; la adaptación
   Django conserva request como primer argumento. Las funciones compartidas evitan
   duplicar la criptografía y no requieren un objeto validador en los servicios.
 - Mantener UserInfo en `common/auth/profile.py`. Los servicios solo sincronizan

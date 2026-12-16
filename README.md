@@ -1,14 +1,15 @@
 # Óptica Río
 
 Proyecto académico de Aplicaciones Web I. Incluye la infraestructura de
-[SPEC-000](docs/specs/SPEC-000-project-bootstrap.md) y la implementación de
-[SPEC-001, HU-71 y HU-73](docs/specs/SPEC-001-authentication-authorization.md):
-autenticación con Auth0 y autorización por permisos RBAC.
+[SPEC-000](docs/specs/SPEC-000-project-bootstrap.md), la autenticación de
+[SPEC-001, HU-71 y HU-73](docs/specs/SPEC-001-authentication-authorization.md) y
+la gestión de clientes de [SPEC-002, HU-01](docs/specs/SPEC-002-customer-management.md).
 
-El entorno contiene React, dos API y una base PostgreSQL compartida. La única
-tabla de dominio implementada es `users`. No hay funcionalidades comerciales.
-Las pruebas automatizadas están verificadas; el login y logout reales están
-pendientes de resolver la autorización externa de la SPA ante la API de Auth0.
+El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
+implementadas son `users` y `customers`. La gestión de clientes permite registrar,
+consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
+La configuración externa de roles/permisos y las comprobaciones con cuentas
+reales de Auth0 siguen siendo manuales.
 
 ## Stack y arquitectura
 
@@ -50,6 +51,8 @@ base de datos, plantillas, middleware y aplicaciones instaladas.
 ```text
 backend-flask/
   app/{api,services,repositories,models}/
+  app/api/{customers,serializers,error_handlers}.py
+  app/services/errors.py
   app/{__init__,config,extensions}.py
   tests/  requirements.txt  pytest.ini  Dockerfile  wsgi.py
 backend-django/
@@ -68,6 +71,7 @@ docs/
   adr/ADR-001-auth0-rbac.md
   interviews/
   verification/
+  api/customers.md  models/customers.md  traceability/HU-01.md
 common/auth/{errors,decorators,tokens,profile}.py
 common/serializers.py
 test_support/auth.py
@@ -171,7 +175,7 @@ Las clases CSS siguen BEM: bloque (`connection-status`), elemento
 Django Admin está configurado con los componentes propios de Django; no se crea
 un superusuario. Sus sesiones no autorizan las API: estas requieren Access Token.
 
-Los componentes consultan `flaskApi` o `djangoApi`. Solo `src/api/http.js` usa
+Los componentes consultan `flaskApi` o `djangoApi`. Solo `src/api/api.js` usa
 `fetch`; convierte errores de red, HTTP y respuestas inválidas a `ApiError`, con
 `message`, `status` y `code`. La cancelación conserva `AbortError`. El CSS base
 está en `src/styles/base.css`; cada página y componente importa su propio CSS.
@@ -217,6 +221,12 @@ común entre varios modelos que justifique esa herencia.
 `python manage.py ensure_schema`. Crea el esquema antes de `migrate`, incluso
 antes de la tabla interna `django_migrations`. Es una operación de infraestructura
 de SPEC-000; no es un endpoint ni un servicio de negocio.
+
+SPEC-002 añade `core/0003_create_customers`: crea `content.customers` y la extensión
+PostgreSQL `pg_trgm` para sus índices de búsqueda. Los seis campos aprobados y los
+índices se detallan en el [modelo de clientes](docs/models/customers.md). La FK
+opcional a users es única; la API crea clientes con user_id NULL y no permite
+establecer ni cambiar esa relación. No se modifican columnas de users.
 
 ```bash
 docker compose exec django python manage.py showmigrations
@@ -395,7 +405,7 @@ La organización sigue el ejemplo del docente:
 app/auth/ (Flask) o core/auth/ (Django)
   __init__.py     exporta AuthError y las funciones de autenticación
   decorators.py  get_token_auth_header → verify_decode_jwt → check_permissions
-app/api/errors.py o core/api/errors.py
+app/api/error_handlers.py o core/api/errors.py
                  traduce excepciones a estado HTTP y cabeceras
 common/auth/
   errors.py      AuthError(error, status_code)
@@ -479,3 +489,91 @@ La adaptación al estilo del docente y sus pruebas se detallan en el
 [informe de correcciones de autenticación](docs/verification/SPEC-001-auth-style.md).
 La revisión posterior de capas, modelos y frontend se detalla en el
 [informe de separación de responsabilidades](docs/verification/SPEC-001-layering-corrections.md).
+
+## Gestión de clientes — HU-01
+
+Historia oficial: [issue #1](https://github.com/agustinmend/AplicacionesWebFinal/issues/1).
+Se consultó con GitHub CLI antes de implementar y se contrastaron sus ocho
+criterios con AGENTS.md, SPEC-002 y REGLAS.md. No se modificó ni cerró el issue.
+
+| Método Flask | Endpoint | Permiso |
+|---|---|---|
+| GET | /api/customers | read:customers |
+| GET | /api/customers/{id} | read:customers |
+| POST | /api/customers | create:customers |
+| PUT | /api/customers/{id} | update:customers |
+
+La página [Clientes](http://localhost:5173/clientes) aparece en la navegación con
+read:customers. Configurar manualmente en Auth0 esos tres permisos en la API
+compartida y asignarlos al rol de recepción según las operaciones autorizadas;
+para otros roles, asignarlos explícitamente cuando corresponda. No hay permisos
+implícitos para ADMIN. CUSTOMER no debe tener permisos generales de clientes.
+Obtener un token nuevo después de cambiar las asignaciones.
+
+El backend usa el requires_auth existente. Los servicios validan nombre, teléfono,
+correo y parámetros; los repositorios ejecutan las consultas; los serializadores
+preparan las respuestas. No hay acceso ORM en las rutas. Los campos de validación
+viajan en error.fields y ApiError.fields para identificarlos en el formulario.
+
+El código de clientes sigue el estilo del examen aportado: api/customers.py lee
+los parámetros e invoca customer_service; services/customers.py valida, calcula
+el desplazamiento de página y asigna los atributos al modificar. El repositorio
+usa Customer.query, db.session.get, add y commit, y devuelve objetos Customer.
+El conteo, filtro y orden SQL permanecen en el repositorio. Teléfono y correo se
+validan con funciones de cadenas y condiciones simples, sin expresiones regulares.
+
+api/serializers.py reúne customer_to_dict, customers_to_list y la respuesta
+paginada. services/errors.py define BusinessRuleError, ValidationError y
+NotFoundError; api/error_handlers.py conserva su traducción al contrato HTTP.
+Cada operación de escritura actual de clientes guarda un solo objeto, con commit
+en el repositorio, como en el examen. El frontend utiliza las mismas respuestas.
+
+La búsqueda parcial por nombre/apellido o teléfono, el orden y la paginación se
+resuelven en PostgreSQL. El tamaño máximo es 100. Se usa id como desempate estable,
+dos consultas por listado e índices B-tree/GIN. No se descargan todos los clientes
+para filtrarlos en React ni se generan 100.000 registros definitivos en esta etapa.
+
+CustomersPage y CustomerForm comparten alta y edición. RequireAccess reemplaza
+el nombre RequireRole para reutilizar la misma protección por rol o permiso.
+La sesión expone los permisos del perfil validado por las API; no los deduce de
+roles locales. La interfaz incluye debounce de 300 ms, cancelación de solicitudes,
+carga, error, reintento, lista vacía y búsqueda sin resultados. Conserva el formulario
+ante errores y evita envíos simultáneos; después de guardar vuelve a consultar
+el listado sin recargar la aplicación. Los estilos permanecen separados y usan BEM.
+
+Pruebas, con los servicios levantados mediante Docker Compose:
+
+```powershell
+docker compose up --build -d --wait
+docker compose exec -T flask pytest -q -p no:cacheprovider
+docker compose exec -T django pytest -q -p no:cacheprovider
+docker compose exec -T frontend npm test -- --run
+docker compose exec -T frontend npm run build
+docker compose exec -T django python manage.py makemigrations --check --dry-run
+docker compose exec -T django python manage.py migrate --check
+```
+
+La prueba cruzada se ejecuta con el comando de la sección Pruebas reproducibles.
+Ahora también registra y actualiza customers desde Flask y comprueba la misma
+fila mediante el modelo Django sobre la base de pruebas aislada.
+
+Resultado real de la implementación inicial: **110 pruebas Flask, 49 Django, 43 React y
+1 de integración: 203 aprobadas**. Los cuatro servicios están healthy, la migración
+0003 está aplicada y la compilación termina correctamente. Vite mantiene el aviso
+del bundle superior a 500 kB. No se añadieron dependencias Python o JavaScript.
+
+En el navegador se comprobó la protección de /clientes sin sesión y la conexión
+pública con ambas API. El CRUD con una cuenta real, la revisión visual móvil y la
+navegación por teclado completas siguen pendientes de comprobación manual; los
+flujos de listado y formulario están cubiertos por pruebas automatizadas.
+
+- [Contrato API](docs/api/customers.md).
+- [Modelo y justificación de índices](docs/models/customers.md).
+- [Matriz de HU-01 y criterios de SPEC-002](docs/traceability/HU-01.md).
+- [Archivos, comandos, resultados y pendientes](docs/verification/SPEC-002.md).
+- [Corrección de capas al estilo del examen](docs/verification/SPEC-002-layer-style.md):
+  110 pruebas Flask, 43 React y 1 de integración aprobadas en esta revisión.
+
+El [PR #79](https://github.com/agustinmend/AplicacionesWebFinal/pull/79) contiene
+solo la autenticación previa. HU-01 se conserva en la rama local
+feature/spec-002-customer-management, sin push ni PR, para revisión del usuario.

@@ -1,0 +1,40 @@
+.customer-form {
+  margin: 24px 0;
+  padding: 24px;
+  background: white;
+  border: 1px solid #d7e3df;
+  border-radius: 12px;
+}
+
+.customer-form__title {
+  margin-top: 0;
+}
+
+.customer-form__field {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+
+.customer-form__input {
+  width: 100%;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid #526c70;
+  border-radius: 6px;
+}
+
+.customer-form__input:focus-visible {
+  outline: 3px solid #d49828;
+  outline-offset: 3px;
+}
+
+.customer-form__error {
+  color: #a02d2d;
+}
+
+.customer-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

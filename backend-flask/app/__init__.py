@@ -1,9 +1,10 @@
 from flask import Flask
 from flask_cors import CORS
 
-from app.api.errors import register_error_handlers
+from app.api.error_handlers import register_error_handlers
 from app.api.auth import auth_blueprint
 from app.api.health import health_blueprint
+from app.api.customers import customers_bp
 from app.config import Config
 from app.extensions import db
 
@@ -18,5 +19,6 @@ def create_app(test_config=None):
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
     app.register_blueprint(health_blueprint, url_prefix="/api")
     app.register_blueprint(auth_blueprint, url_prefix="/api/auth")
+    app.register_blueprint(customers_bp)
     register_error_handlers(app)
     return app

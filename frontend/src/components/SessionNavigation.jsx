@@ -9,6 +9,7 @@ export default function SessionNavigation() {
   return <header className="session-navigation">
     <nav className="session-navigation__links" aria-label="Navegación principal">
       <Link className="session-navigation__link" to="/">Inicio</Link>
+      {session.permissions.includes('read:customers') && <Link className="session-navigation__link" to="/clientes">Clientes</Link>}
       {rolePages.filter(page => session.roles.includes(page.role)).map(page => (
         <Link className="session-navigation__link" key={page.role} to={page.path}>{page.title}</Link>
       ))}
