@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ session: {}, list: vi.fn(), detail: vi.fn(), c
 vi.mock('../auth/SessionProvider', () => ({ useSession: () => mocks.session }))
 vi.mock('../api/flask', () => ({ flaskApi: {
   getPrescriptions: (...args) => mocks.list(...args), getPrescription: (...args) => mocks.detail(...args),
-  createPrescription: (...args) => mocks.create(...args), getCustomers: (...args) => mocks.customers(...args), getBranches: (...args) => mocks.branches(...args),
+  createPrescription: (...args) => mocks.create(...args), getCustomers: (...args) => mocks.customers(...args), getCatalogBranches: (...args) => mocks.branches(...args),
 } }))
 const customer = { id: 7, full_name: 'Ana Pérez', phone: '70012345' }
 const prescription = { id: 9, customer_id: 7, customer_name: customer.full_name, customer_phone: customer.phone, registered_by_name: 'Optometrista', branch_name: 'Central', origin: 'INTERNAL', external_professional: null, prescribed_at: '2026-12-15', right_sphere: '-1.50', left_sphere: '0.00', right_axis: 0 }
@@ -41,6 +41,10 @@ it('consulta con token y muestra fecha sin desplazamiento de zona horaria', asyn
   expect(screen.getByText('Cargando graduaciones…')).toBeTruthy()
   await screen.findByText('2026-12-15')
   expect(mocks.list.mock.lastCall.slice(0, 2)).toEqual([expect.objectContaining({ sort_by: 'prescribed_at', sort_order: 'desc', page: 1 }), 'access-token'])
+  expect(mocks.branches.mock.lastCall).toEqual([expect.any(AbortSignal)])
+  expect(screen.getByLabelText('Sucursal').options.length).toBe(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar prescripción' }))
+  expect(screen.getByRole('dialog', { name: 'Nueva prescripción' })).toBeTruthy()
 })
 
 it('envía filtros, orden y paginación al servidor', async () => {

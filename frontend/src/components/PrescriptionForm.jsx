@@ -37,7 +37,7 @@ export default function PrescriptionForm({ initialCustomer, branches, onSave, on
     }
   }
 
-  return <form className="management-form prescription-form" onSubmit={submit} noValidate aria-labelledby="prescription-form-title">
+  return <form className="management-form prescription-form" onSubmit={submit} noValidate aria-labelledby="prescription-form-title" aria-busy={saving}>
     <h2 id="prescription-form-title" className="management-form__title">Registrar prescripción</h2>
     {error && <p className="management-form__error" role="alert">{error}</p>}
     <CustomerPicker label="Cliente de la prescripción" customer={customer} onChange={setCustomer} disabled={saving} />

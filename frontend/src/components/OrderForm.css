@@ -4,6 +4,14 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 
+.order-form {
+  grid-template-columns: 1fr;
+}
+
+.order-form__item > .management-form__field + .management-form__field {
+  margin-top: 0.75rem;
+}
+
 .order-form__item {
   min-width: 0;
   padding: 1.25rem;

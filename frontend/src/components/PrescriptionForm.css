@@ -4,6 +4,10 @@
   gap: 1.5rem;
 }
 
+.prescription-form > .management-form__field {
+  align-self: start;
+}
+
 .prescription-form__eye {
   display: grid;
   align-content: start;

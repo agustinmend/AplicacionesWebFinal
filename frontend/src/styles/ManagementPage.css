@@ -62,6 +62,17 @@
   border-radius: var(--radius-md);
 }
 
+.management-page__filters > section {
+  grid-column: 1 / -1;
+}
+
+.management-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
 .management-page__filter {
   display: grid;
   align-content: start;

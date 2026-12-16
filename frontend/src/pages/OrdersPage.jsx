@@ -4,6 +4,7 @@ import { useSession } from '../auth/SessionProvider'
 import Button from '../components/Button'
 import Pagination from '../components/Pagination'
 import CustomerPicker from '../components/CustomerPicker'
+import Dialog from '../components/Dialog'
 import OrderForm from '../components/OrderForm'
 import OrderSummary from '../components/OrderSummary'
 import OrderPayments from '../components/OrderPayments'
@@ -101,7 +102,7 @@ export default function OrdersPage() {
     <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Atención y seguimiento</p><h1>Pedidos</h1><p className="management-page__description">Ventas, solicitudes y seguimiento de cada operación.</p></div>{permissions.includes('create:orders') && <Button disabled={Boolean(form) || result.status !== 'success'} onClick={() => { detailRequest.current?.abort(); setDetail(null); setForm({ order: null }); setNotice('') }}>Registrar pedido</Button>}</header>
     {notice && <p role="status" className="management-page__notice">{notice}</p>}
     {reviewError && <p role="alert">{reviewError}</p>}
-    {form && <OrderForm key={form.order?.id || 'new'} order={form.order} branches={branches} reviewing={form.reviewing} onSave={save} onCancel={() => setForm(null)} />}
+    {form && <Dialog title={form.reviewing ? 'Revisión comercial' : 'Formulario de pedido'} onClose={() => setForm(null)}><OrderForm key={form.order?.id || 'new'} order={form.order} branches={branches} reviewing={form.reviewing} onSave={save} onCancel={() => setForm(null)} /></Dialog>}
     <section className="management-page__filters" aria-label="Filtros de pedidos">
       <label className="management-page__filter">Buscar pedido, cliente o teléfono<input className="management-page__input" type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
       <CustomerPicker label="Cliente del historial comercial" customer={customer} onChange={item => { setCustomer(item); filter('customer_id', item?.id || '') }} />
@@ -123,18 +124,18 @@ export default function OrdersPage() {
       </tr>)}</tbody></table></div>}
       <Pagination page={query.page} pagination={result.pagination} noun="pedidos" onChange={page => setQuery(previous => ({ ...previous, page }))} />
     </>}
-    {detail && <section aria-label="Detalle de pedido"><h2>Pedido #{detail.id}</h2>
+    {detail && <Dialog title="Consulta del pedido" onClose={() => { detailRequest.current?.abort(); setDetail(null) }}><section aria-label="Detalle de pedido"><h2>Pedido #{detail.id}</h2>
       {detail.status === 'loading' && <p role="status">Cargando detalle…</p>}
       {detail.status === 'error' && <p role="alert">{detail.error} <Button onClick={() => loadOrder(detail.id, detail.editing)}>Reintentar detalle</Button></p>}
       {detail.status === 'success' && <><p>{detail.item.customer_name} · {detail.item.branch_name} · {detail.item.status}</p><p>Registrado por: {detail.item.created_by_name}</p><p>Entrega estimada: {detail.item.estimated_delivery_date || 'Sin fecha'}</p><p>Descuento: {detail.item.promotion_id ? `Promoción #${detail.item.promotion_id}` : detail.item.discount_reason || 'Sin descuento'} · Responsable: {detail.item.discount_applied_by_id || 'No aplica'}</p><OrderSummary order={detail.item} />
         {detail.item.delivered_at && <p>Entregado: {formatDateTime(detail.item.delivered_at)}</p>}
         <div className="management-page__table-container"><table className="management-page__table"><thead><tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio histórico</th><th scope="col">Importe</th><th scope="col">Prescripción</th>{permissions.includes('read:costs') && <th scope="col">Costo histórico</th>}</tr></thead><tbody>{detail.item.items.map(item => <tr key={item.id}><td>{item.product_name}{item.quantity === 0 ? ' (retirado)' : ''}</td><td>{item.quantity}</td><td>Bs {item.unit_price}</td><td>Bs {item.line_total}</td><td>{item.prescription_id ? `#${item.prescription_id}` : 'No aplica'}</td>{permissions.includes('read:costs') && <td>Bs {item.unit_cost}</td>}</tr>)}</tbody></table></div>
-        {detail.item.status === 'PENDING_REVIEW' && permissions.includes('review:orders') && <section aria-label="Revisión de solicitud"><p>Revalida disponibilidad, prescripciones, precios y condiciones. El permiso de revisión no concede permisos de descuento.</p><Button disabled={rejecting || Boolean(form)} onClick={() => loadOrder(detail.id, 'review')}>Revisar y aceptar solicitud</Button><Button disabled={rejecting || Boolean(form)} onClick={() => rejectRequest(detail.id)}>{rejecting ? 'Rechazando…' : 'Rechazar solicitud'}</Button></section>}
+        {detail.item.status === 'PENDING_REVIEW' && permissions.includes('review:orders') && <section aria-label="Revisión de solicitud"><p>Revisa los productos, cantidades y condiciones antes de aceptar y reservar. También puedes rechazar la solicitud sin generar reservas.</p><div className="management-page__actions"><Button disabled={rejecting || Boolean(form)} onClick={() => loadOrder(detail.id, 'review')}>Revisar y aceptar solicitud</Button><Button variant="secondary" disabled={rejecting || Boolean(form)} onClick={() => rejectRequest(detail.id)}>{rejecting ? 'Rechazando…' : 'Rechazar solicitud'}</Button></div></section>}
         <OrderWorkflow key={`workflow-${detail.id}`} order={detail.item} onUpdated={updateDetail} />
         {(permissions.includes('cancel:orders') || permissions.includes('create:refunds')) && <OrderReversals key={`reversals-${detail.id}`} order={detail.item} onUpdated={updateDetail} />}
         {(permissions.includes('read:payments') || permissions.includes('create:payments')) && <OrderPayments key={`payments-${detail.id}`} order={detail.item} onUpdated={updateDetail} />}
       </>}
       <Button onClick={() => { detailRequest.current?.abort(); setDetail(null) }}>Cerrar detalle</Button>
-    </section>}
+    </section></Dialog>}
   </main>
 }
