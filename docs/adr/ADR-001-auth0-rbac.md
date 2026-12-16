@@ -71,6 +71,15 @@ de propiedad se incorporarán cuando existan pedidos y prescripciones.
 
 ## Referencias
 
+Actualización del 16/12/2026: la propiedad de pedidos y prescripciones ya está
+implementada en los servicios del portal; ver [contrato](../api/customer-portal.md)
+y [pruebas](../../backend-flask/tests/test_customer_portal.py). La referencia
+anterior a su incorporación futura corresponde al incremento original.
+La descarga JWKS conserva caché de 300 segundos y reintenta una vez exclusivamente
+un fallo de conexión, con timeout de tres segundos por intento. La indisponibilidad
+persistente responde 503; no se omite la verificación criptográfica ni se autoriza
+por roles locales. Esta corrección no acredita por sí sola los tres login reales.
+
 - [Auth0 React Quickstart](https://auth0.com/docs/quickstart/spa/react).
 - [Validación de Access Tokens](https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens).
 - [PyJWT y JWKS](https://pyjwt.readthedocs.io/en/stable/api.html).
