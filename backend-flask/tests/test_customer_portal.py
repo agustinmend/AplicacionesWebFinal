@@ -229,6 +229,20 @@ def test_review_quote_has_its_own_decorator_and_no_writes(portal):
     assert connection.execute(select(Order.status).where(Order.id == order["id"])).scalar_one() == "PENDING_REVIEW"
 
 
+def test_review_quote_can_recover_after_reducing_quantity_without_removing_product(portal):
+    client, connection, ids, _, _, reviewer = portal
+    order = submit(portal)
+    body = {**request_body(ids), "customer_id": ids["customer_id"], "discount": {"mode": "NONE"}}
+    path = f"/api/orders/{order['id']}/review-quote"
+    body["items"][0]["quantity"] = 1000
+    assert client.post(path, headers=reviewer, json=body).status_code == 409
+    body["items"][0]["quantity"] = 1
+    response = client.post(path, headers=reviewer, json=body)
+    assert response.status_code == 200 and response.json["items"][0]["quantity"] == 1
+    assert connection.execute(select(InventoryMovement.id)).all() == []
+    assert connection.execute(select(Order.status).where(Order.id == order["id"])).scalar_one() == "PENDING_REVIEW"
+
+
 def test_own_order_filters_are_paginated_on_server(portal):
     client, _, ids, first, second, _ = portal
     submit(portal)
