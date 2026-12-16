@@ -10,6 +10,7 @@ import { formatCents, toCents } from '../utils/money'
 import '../styles/ManagementPage.css'
 import '../styles/ManagementForm.css'
 import '../components/OrderForm.css'
+import './PortalPage.css'
 
 export default function OrderRequestPage() {
   const { getAccessToken } = useSession()
@@ -72,7 +73,7 @@ export default function OrderRequestPage() {
     } catch (error) { if (!controller.signal.aborted) setError(error.message) }
     finally { if (pending.current === controller) pending.current = null; if (!controller.signal.aborted) setSaving(false) }
   }
-  return <main className="management-page"><h1>Solicitar pedido en línea</h1><p>La óptica revisará disponibilidad, graduaciones y condiciones comerciales. Enviar no reserva productos, registra pagos ni inicia fabricación.</p>
+  return <main className="management-page portal-page"><header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Mi espacio · Una nueva solicitud</p><h1>Solicitar pedido en línea</h1></div></header><p>La óptica revisará disponibilidad, graduaciones y condiciones comerciales. Enviar no reserva productos, registra pagos ni inicia fabricación.</p>
     {loading && <p role="status">Preparando solicitud…</p>}{initialError && <p role="alert">No se pudo preparar la referencia o las sucursales: {initialError} <Button onClick={() => setAttempt(value => value + 1)}>Reintentar preparación</Button></p>}
     <form className="management-form order-form" onSubmit={submit} noValidate aria-label="Solicitud de pedido">
       {error && <p role="alert">{error}</p>}

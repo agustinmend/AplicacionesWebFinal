@@ -137,7 +137,7 @@ export default function CashPage() {
   const busy = Boolean(saving) || Boolean(uncertain)
   const ready = summary.status === 'success' && summary.key === summaryKey
   return <main className="management-page cash-page">
-    <h1>Gestión y cierre de caja</h1>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Control diario</p><h1>Gestión y cierre de caja</h1></div></header>
     <p>Jornadas según la hora de Bolivia. Los cierres históricos no bloquean operaciones posteriores.</p>
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert" className="management-form__error">{error}</p>}

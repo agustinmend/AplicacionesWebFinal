@@ -4,6 +4,7 @@ import { useSession } from '../auth/SessionProvider'
 import Button from '../components/Button'
 import Pagination from '../components/Pagination'
 import CustomerPicker from '../components/CustomerPicker'
+import Dialog from '../components/Dialog'
 import PrescriptionForm, { eyes, eyeFields } from '../components/PrescriptionForm'
 import '../styles/ManagementPage.css'
 
@@ -32,7 +33,7 @@ export default function PrescriptionsPage() {
       try {
         const token = await getAccessToken()
         if (controller.signal.aborted) return
-        const [data, catalog] = await Promise.all([flaskApi.getPrescriptions(query, token, controller.signal), flaskApi.getBranches(token, controller.signal)])
+        const [data, catalog] = await Promise.all([flaskApi.getPrescriptions(query, token, controller.signal), flaskApi.getCatalogBranches(controller.signal)])
         if (controller.signal.aborted) return
         setBranches(catalog)
         const lastPage = Math.max(1, data.pagination.total_pages)
@@ -67,9 +68,9 @@ export default function PrescriptionsPage() {
     }
   }
   return <main className="management-page">
-    <header className="management-page__header"><h1>Graduaciones</h1>{permissions.includes('create:prescriptions') && <Button disabled={form || result.status !== 'success'} onClick={() => { setForm(true); setNotice('') }}>Registrar prescripción</Button>}</header>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Área clínica</p><h1>Graduaciones</h1><p className="management-page__description">Prescripciones internas, externas y medidas históricas de cada cliente.</p></div>{permissions.includes('create:prescriptions') && <Button disabled={form || result.status !== 'success'} onClick={() => { setForm(true); setNotice('') }}>Registrar prescripción</Button>}</header>
     {notice && <p className="management-page__notice" role="status">{notice}</p>}
-    {form && <PrescriptionForm initialCustomer={customer} branches={branches} onSave={save} onCancel={() => setForm(false)} />}
+    {form && <Dialog title="Nueva prescripción" onClose={() => setForm(false)}><PrescriptionForm initialCustomer={customer} branches={branches} onSave={save} onCancel={() => setForm(false)} /></Dialog>}
     <section aria-label="Filtros de graduaciones" className="management-page__filters">
       <CustomerPicker label="Cliente del historial" customer={customer} onChange={item => { setCustomer(item); changeQuery('customer_id', item?.id || '') }} />
       <label className="management-page__filter">Buscar nombre o teléfono<input className="management-page__input" type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
@@ -89,13 +90,13 @@ export default function PrescriptionsPage() {
       </table></div>}
       <Pagination page={query.page} pagination={result.pagination} noun="graduaciones" onChange={page => setQuery(previous => ({ ...previous, page }))} />
     </>}
-    {detail && <section aria-label="Detalle de prescripción">
+    {detail && <Dialog title="Medidas registradas" onClose={() => { detailRequest.current?.abort(); setDetail(null) }}><section aria-label="Detalle de prescripción">
       <h2>Medidas de la prescripción #{detail.id}</h2>
       {detail.status === 'loading' && <p role="status">Cargando medidas…</p>}
       {detail.status === 'error' && <p role="alert">{detail.error} <Button onClick={() => showDetail(detail.id)}>Reintentar detalle</Button></p>}
       {detail.status === 'success' && <><p>{detail.item.customer_name} · {detail.item.prescribed_at} · {detail.item.origin === 'INTERNAL' ? 'Interna' : 'Externa'}</p><p>Registrado por: {detail.item.registered_by_name} · Sucursal: {detail.item.branch_name}</p><p>Profesional externo: {detail.item.external_professional || 'Sin dato'}</p>
         <div className="management-page__table-container"><table className="management-page__table"><thead><tr><th scope="col">Medición</th>{eyes.map(([eye, label]) => <th scope="col" key={eye}>{label}</th>)}</tr></thead><tbody>{eyeFields.map(([field, label]) => <tr key={field}><th scope="row">{label}</th>{eyes.map(([eye]) => <td key={eye}>{detail.item[`${eye}_${field}`] ?? 'Sin dato'}</td>)}</tr>)}</tbody></table></div></>}
       <Button onClick={() => { detailRequest.current?.abort(); setDetail(null) }}>Cerrar detalle</Button>
-    </section>}
+    </section></Dialog>}
   </main>
 }

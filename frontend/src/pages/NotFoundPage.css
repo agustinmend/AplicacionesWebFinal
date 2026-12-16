@@ -1,15 +1,27 @@
 .not-found-page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 64px 24px;
+  width: min(100% - 2rem, 48rem);
+  margin: 3rem auto;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.not-found-page__code {
+  margin: 0;
+  color: var(--color-brand);
+  font-family: var(--font-editorial);
+  font-size: 7rem;
+  line-height: 1;
+  letter-spacing: -0.08em;
 }
 
 .not-found-page__title {
-  font-size: 2.8rem;
-  margin: 8px 0;
+  margin: 1.5rem 0;
+  font-size: 2rem;
 }
 
-.not-found-page__link:focus-visible {
-  outline: 3px solid #d49828;
-  outline-offset: 3px;
+.not-found-page__link {
+  display: inline-block;
+  padding: 0.75rem 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
 }

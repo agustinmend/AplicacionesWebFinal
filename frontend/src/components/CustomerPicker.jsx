@@ -39,7 +39,7 @@ export default function CustomerPicker({ customer, onChange, label = 'Cliente', 
       <input className="management-form__input" type="search" disabled={disabled} value={search} onChange={event => setSearch(event.target.value)} />
     </label>
     <label className="management-form__field">{label}
-      <select className="management-form__input" disabled={disabled} value={customer?.id || ''} onChange={event => onChange(options.find(item => String(item.id) === event.target.value) || null)}>
+      <select className="management-form__input" size={5} disabled={disabled} value={customer?.id || ''} onChange={event => onChange(options.find(item => String(item.id) === event.target.value) || null)}>
         <option value="">Selecciona un cliente</option>{options.map(item => <option key={item.id} value={item.id}>{item.full_name} · {item.phone}</option>)}
       </select>
     </label>

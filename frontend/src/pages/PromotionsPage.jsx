@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flaskApi } from '../api/flask'
 import { useSession } from '../auth/SessionProvider'
 import Button from '../components/Button'
+import StatusBadge from '../components/StatusBadge'
 import Pagination from '../components/Pagination'
 import PromotionForm from '../components/PromotionForm'
 import { formatDateTime } from '../utils/dates'
@@ -84,7 +85,7 @@ export default function PromotionsPage() {
   }
 
   return <main className="management-page">
-    <header className="management-page__header"><h1>Promociones</h1>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Condiciones comerciales</p><h1>Promociones</h1><p className="management-page__description">Consulta descuentos, fechas y condiciones de vigencia.</p></div>
       {permissions.includes('create:promotions') && <Button disabled={Boolean(form) || changingStatus} onClick={() => { setForm({ promotion: null }); setNotice('') }}>Registrar promoción</Button>}
     </header>
     {notice && <p className="management-page__notice" role="status">{notice}</p>}
@@ -137,7 +138,7 @@ export default function PromotionsPage() {
             <td>{promotion.name}</td><td>{promotion.discount_type === 'PERCENTAGE' ? 'Porcentaje' : 'Importe fijo'}</td>
             <td>{promotion.discount_type === 'PERCENTAGE' ? `${promotion.discount_value} %` : `Bs ${promotion.discount_value}`}</td>
             <td>{formatDateTime(promotion.starts_at)}</td><td>{formatDateTime(promotion.ends_at)}</td>
-            <td>{promotion.is_current ? 'Vigente' : promotion.is_active ? 'No vigente' : 'Deshabilitada'}</td>
+            <td><StatusBadge tone={promotion.is_current ? 'success' : promotion.is_active ? 'warning' : 'neutral'}>{promotion.is_current ? 'Vigente' : promotion.is_active ? 'No vigente' : 'Deshabilitada'}</StatusBadge></td>
             {permissions.includes('update:promotions') && <td>
               <Button disabled={Boolean(form) || changingStatus} onClick={() => { setForm({ promotion }); setNotice('') }} aria-label={`Editar ${promotion.name}`}>Editar</Button>
               <Button disabled={Boolean(form) || changingStatus} onClick={() => changeStatus(promotion)} aria-label={`${promotion.is_active ? 'Deshabilitar' : 'Habilitar'} ${promotion.name}`}>{promotion.is_active ? 'Deshabilitar' : 'Habilitar'}</Button>

@@ -107,6 +107,10 @@ it('muestra medidas propias de solo lectura y pedidos relacionados', async () =>
   const detail = await screen.findByRole('region', { name: 'Detalle de graduación propia' })
   await waitFor(() => expect(within(detail).getByRole('link', { name: 'Pedido #9' }).getAttribute('href')).toBe('/mis-pedidos?order=9'))
   expect(mocks.api.getOwnPrescription.mock.lastCall.slice(0, 2)).toEqual([8, 'same-access-token'])
+  expect(document.activeElement).toBe(detail)
+  fireEvent.click(within(detail).getByText('Cerrar graduación'))
+  expect(screen.queryByRole('region', { name: 'Detalle de graduación propia' })).toBeNull()
+  expect(document.activeElement).toBe(screen.getByText('Ver graduación #8'))
 })
 
 it('consulta filtros cronológicos de graduaciones desde el servidor', async () => {
@@ -162,6 +166,33 @@ async function prepareRequest() {
   fireEvent.click(screen.getByText('Agregar a solicitud'))
   return within(screen.getByRole('form', { name: 'Solicitud de pedido' }))
 }
+
+it('muestra los resultados de búsqueda públicos en la solicitud sin permisos del personal', async () => {
+  mocks.api.getCatalogProducts.mockImplementation(async query => page(query.search === 'Titanio' ? [{ ...product, id: 12, name: 'Montura de titanio' }] : [product]))
+  mount(<OrderRequestPage />)
+  await screen.findByRole('option', { name: 'Montura pública · Bs 200.00' })
+  fireEvent.change(screen.getByLabelText('Sucursal de la solicitud'), { target: { value: '3' } })
+  fireEvent.change(screen.getByLabelText('Buscar producto'), { target: { value: 'Titanio' } })
+  await screen.findByRole('option', { name: 'Montura de titanio · Bs 200.00' })
+  expect(screen.queryByRole('option', { name: 'Montura pública · Bs 200.00' })).toBeNull()
+  expect(screen.getByLabelText('Producto').size).toBe(6)
+  expect(screen.getByText(/1 producto encontrado/)).toBeTruthy()
+  expect(mocks.api.getCatalogProducts.mock.lastCall[0]).toMatchObject({ search: 'Titanio', page: 1, branch_id: '3' })
+  expect(mocks.api.getProducts).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Producto'), { target: { value: '12' } })
+  fireEvent.click(screen.getByText('Agregar a solicitud'))
+  expect(screen.getByLabelText('Cantidad de Montura de titanio').value).toBe('1')
+})
+
+it('muestra el estado vacío al buscar un producto que no existe en la solicitud', async () => {
+  mocks.api.getCatalogProducts.mockImplementation(async query => page(query.search ? [] : [product]))
+  mount(<OrderRequestPage />)
+  await screen.findByRole('option', { name: 'Montura pública · Bs 200.00' })
+  fireEvent.change(screen.getByLabelText('Buscar producto'), { target: { value: 'Inexistente' } })
+  await screen.findByText('No hay productos para esta búsqueda.')
+  expect(screen.getByText(/0 productos encontrados/)).toBeTruthy()
+  expect(screen.getByText('Agregar a solicitud').disabled).toBe(true)
+})
 
 it('envía solo sucursal productos cantidades y prescripción, conservando el formulario tras error', async () => {
   mocks.api.createOwnOrder.mockRejectedValue(new Error('Producto no disponible'))

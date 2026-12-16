@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import insert, select, update
+from sqlalchemy import delete, insert, select, update
 
 from app.models.commercial_policy import CommercialPolicy
 from app.models.customer import Customer
@@ -79,6 +79,22 @@ def test_public_filters_search_pagination_and_missing_inventory(portal):
     assert client.get("/api/catalog/products?sort_by=cost").status_code == 400
 
 
+def test_catalog_branch_filters_products_before_counting_and_paging(portal):
+    client, connection, ids, *_ = portal
+    connection.execute(update(Inventory).where(Inventory.product_id == ids["products"][0], Inventory.branch_id == ids["branch_id"]).values(available_quantity=0, reserved_quantity=20, defective_quantity=5))
+    connection.execute(delete(Inventory).where(Inventory.product_id == ids["products"][4], Inventory.branch_id == ids["branch_id"]))
+    params = {"search": "Producto pedidos", "branch_id": ids["branch_id"], "limit": 1}
+    first = client.get("/api/catalog/products", query_string=params).json
+    second = client.get("/api/catalog/products", query_string={**params, "page": 2}).json
+    assert first["pagination"]["total"] == second["pagination"]["total"] == 3
+    assert first["pagination"]["total_pages"] == 3
+    assert [first["items"][0]["id"], second["items"][0]["id"]] == ids["products"][1:3]
+    other = client.get("/api/catalog/products", query_string={**params, "branch_id": ids["other_branch"], "limit": 20}).json
+    assert other["pagination"]["total"] == 5
+    assert {item["id"] for item in other["items"]} == set(ids["products"])
+    assert all(len(item["availability"]) == 1 for item in other["items"])
+
+
 def test_online_request_identity_prices_and_absence_of_side_effects(portal):
     client, connection, ids, first, second, _ = portal
     order = submit(portal)
@@ -130,6 +146,23 @@ def test_two_identities_prescriptions_related_orders_and_same_not_found_response
     assert client.get(f"/api/me/prescriptions/{ids['prescription']}", headers=first).json["order_ids"] == [order.json["id"]]
     assert order.json["items"][0]["prescription"]["id"] == ids["prescription"]
     assert client.patch(f"/api/me/prescriptions/{ids['prescription']}", headers=first, json={}).status_code == 405
+
+
+@pytest.mark.parametrize("roles", [["CUSTOMER"], [], ["ADMIN"]])
+def test_own_prescription_requires_only_its_permission_not_staff_permissions_or_roles(portal, token_factory, roles):
+    client, _, ids, *_ = portal
+    headers = {"Authorization": "Bearer " + token_factory(permissions=["read:own-prescriptions"], **{ROLES_CLAIM: roles})}
+    assert client.get(f"/api/me/prescriptions/{ids['prescription']}", headers=headers).status_code == 200
+    assert client.get(f"/api/prescriptions/{ids['prescription']}", headers=headers).status_code == 403
+    assert client.get("/api/products", headers=headers).status_code == 403
+
+
+def test_customer_role_does_not_replace_the_own_prescription_permission(portal, token_factory):
+    client, _, ids, *_ = portal
+    path = f"/api/me/prescriptions/{ids['prescription']}"
+    headers = {"Authorization": "Bearer " + token_factory(permissions=[], **{ROLES_CLAIM: ["CUSTOMER"]})}
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=headers).status_code == 403
 
 
 @pytest.mark.parametrize("permission,path", [("read:own-orders", "/api/me/orders"), ("read:own-prescriptions", "/api/me/prescriptions")])
@@ -192,6 +225,20 @@ def test_review_quote_has_its_own_decorator_and_no_writes(portal):
     path = f"/api/orders/{order['id']}/review-quote"
     assert client.post(path, headers=first, json=body).status_code == 403
     assert client.post(path, headers=reviewer, json=body).status_code == 200
+    assert connection.execute(select(InventoryMovement.id)).all() == []
+    assert connection.execute(select(Order.status).where(Order.id == order["id"])).scalar_one() == "PENDING_REVIEW"
+
+
+def test_review_quote_can_recover_after_reducing_quantity_without_removing_product(portal):
+    client, connection, ids, _, _, reviewer = portal
+    order = submit(portal)
+    body = {**request_body(ids), "customer_id": ids["customer_id"], "discount": {"mode": "NONE"}}
+    path = f"/api/orders/{order['id']}/review-quote"
+    body["items"][0]["quantity"] = 1000
+    assert client.post(path, headers=reviewer, json=body).status_code == 409
+    body["items"][0]["quantity"] = 1
+    response = client.post(path, headers=reviewer, json=body)
+    assert response.status_code == 200 and response.json["items"][0]["quantity"] == 1
     assert connection.execute(select(InventoryMovement.id)).all() == []
     assert connection.execute(select(Order.status).where(Order.id == order["id"])).scalar_one() == "PENDING_REVIEW"
 

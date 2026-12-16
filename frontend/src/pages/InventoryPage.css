@@ -1,3 +1,7 @@
 .inventory-page__row--low-stock {
-  background: #fff2ce;
+  background: var(--color-warning-soft);
+}
+
+.inventory-page__row--low-stock > td:first-child {
+  border-left: 3px solid var(--color-warning);
 }

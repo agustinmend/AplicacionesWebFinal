@@ -1,15 +1,23 @@
 .product-image {
   display: block;
-  width: 80px;
-  height: 64px;
+  width: 5rem;
+  height: 4rem;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .product-image--placeholder {
-  display: grid;
-  place-items: center;
-  background: #edf3f0;
-  color: #526c70;
-  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: 0.65rem;
+}
+
+.product-image__icon {
+  width: 1.75rem;
+  height: 1.75rem;
 }

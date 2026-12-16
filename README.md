@@ -1,5 +1,10 @@
 # Óptica Río
 
+Documentación de entrega: [índice y evidencias](docs/README.md).
+Para preparar la defensa: [casos de uso por rol](docs/defense/CASOS-DE-USO.md),
+[informe de entrega](docs/report/INFORME-FINAL.md) e
+[informe de problemas](docs/report/INFORME-PROBLEMAS.md).
+
 Proyecto académico de Aplicaciones Web I. Incluye la infraestructura de
 [SPEC-000](docs/specs/SPEC-000-project-bootstrap.md), la autenticación de
 [SPEC-001, HU-71 y HU-73](docs/specs/SPEC-001-authentication-authorization.md) y
@@ -104,7 +109,7 @@ que será la rama desplegada. Los dos Compose son independientes y tienen volúm
 de PostgreSQL diferentes. No combinarlos con `-f` como archivos de override.
 
 Desarrollo conserva Flask/Vite y `runserver`, recarga automática y código montado.
-El acceso habitual es **http://localhost:8088**. `nginx/nginx.conf` reenvía `/` a Vite,
+El acceso habitual es **http://localhost**. `nginx/nginx.conf` reenvía `/` a Vite,
 `/flask/api/...` a Flask, `/django/api/...` a Django y `/admin/`/`/static/` a Django.
 El WebSocket de Vite también atraviesa Nginx. Para una instalación nueva:
 
@@ -118,9 +123,24 @@ docker compose ps
 
 Para una instalación existente, conservar `.env`. Se recomiendan
 `VITE_FLASK_API_URL=/flask/api` y `VITE_DJANGO_API_URL=/django/api` al entrar por Nginx.
-Los valores anteriores con puertos 8001/8000 continúan funcionando. Añadir
-`http://localhost:8088` a Callback URLs, Logout URLs y Web Origins de la SPA Auth0
+Flask, Django, Vite y PostgreSQL no publican puertos en el anfitrión; únicamente
+Nginx publica el puerto 80. Sustituir las antiguas URLs directas por esas rutas. Añadir
+`http://localhost` y `http://127.0.0.1` a Callback URLs, Logout URLs y Web Origins de la SPA Auth0
 si todavía no está autorizado. No cambiar roles, client ID o audiencia.
+
+### Datos en el entorno local
+
+Los servicios locales de esta instalación mantienen `POSTGRES_DB=optica_rio`.
+Se ejecutó en esa base el comando existente `seed_data`, preservando los nueve
+usuarios previos y sin cambiar de base. La carga terminó en 257,14 s y validó su
+coherencia antes de confirmar. Flask y Django comprobaron 110000 productos,
+100000 clientes y 100000 pedidos; el catálogo público devuelve 104736 productos
+activos paginados desde **http://127.0.0.1/catalogo**.
+
+Para poblar una instalación local vacía, revisar primero la base de `.env` y el
+archivo privado de identidades; usar el comando documentado en
+[la guía de generación](docs/setup/data-seeding.md). La carga no se ejecuta al
+arrancar Docker y no borra datos existentes. No se versionan credenciales.
 
 Producción conserva seis servicios: PostgreSQL, `migrate`, Django, Flask, `frontend`
 y Nginx. `frontend` contiene React compilado y un Nginx interno que solo sirve sus
@@ -321,7 +341,7 @@ deben comprobarse en EC2.
 
 - Git, Docker Engine y Docker Compose v2; en Windows, Docker Desktop con
   contenedores Linux iniciado.
-- Puertos locales 5173, 8000 y 8001 disponibles.
+- Puerto local 80 disponible para Nginx.
 - Acceso a Internet para descargar imágenes y dependencias en la primera ejecución.
 - No es necesario instalar Python, Node o PostgreSQL en el anfitrión.
 
@@ -347,8 +367,8 @@ vacíos. `.env` está ignorado por Git; no se deben versionar sus valores.
 | `DEBUG` | Modo de desarrollo Django: solo el texto exacto `True` lo activa |
 | `DJANGO_ALLOWED_HOSTS` | Hosts aceptados, separados por comas |
 | `CORS_ALLOWED_ORIGINS` | Orígenes del navegador autorizados, separados por comas |
-| `VITE_FLASK_API_URL` | `/flask/api` desde Nginx; admite la URL directa `http://localhost:8001/api` |
-| `VITE_DJANGO_API_URL` | `/django/api` desde Nginx; admite la URL directa `http://localhost:8000/api` |
+| `VITE_FLASK_API_URL` | `/flask/api`, mediante Nginx |
+| `VITE_DJANGO_API_URL` | `/django/api`, mediante Nginx |
 | `AUTH0_DOMAIN` | Dominio del tenant Auth0 |
 | `AUTH0_AUDIENCE` | Identifier de una sola API compartida |
 | `AUTH0_ROLES_CLAIM` | Claim de roles del Access Token; por defecto `https://api.optica-rio.com/roles` |
@@ -359,7 +379,7 @@ vacíos. `.env` está ignorado por Git; no se deben versionar sus valores.
 Los contenedores se comunican por nombres de servicio. El navegador utiliza
 `localhost`, porque no puede resolver los nombres internos `flask` y `django`.
 Las URL de Vite son públicas y nunca deben contener secretos. CORS permite por
-defecto los orígenes locales de Vite; Compose añade los dos orígenes del proxy en 8088.
+defecto los orígenes locales de Vite; Compose añade los dos orígenes del proxy en el puerto 80.
 
 En `DATABASE_URL`, `${POSTGRES_USER}` y las otras referencias se sustituyen con
 las variables anteriores de `.env`. Si el usuario o la contraseña incluyen
@@ -395,20 +415,16 @@ entornos virtuales. El frontend conserva su contexto independiente.
 
 | Acceso | URL |
 |---|---|
-| React mediante Nginx | http://localhost:8088 |
-| Flask mediante Nginx | http://localhost:8088/flask/api/health |
-| Django mediante Nginx | http://localhost:8088/django/api/health |
-| Vite directo, si se configuran URLs API directas | http://localhost:5173 |
-| Flask health | http://localhost:8001/api/health |
-| Django health | http://localhost:8000/api/health |
-| Perfil Flask | http://localhost:8001/api/auth/me |
-| Perfil Django | http://localhost:8000/api/auth/me |
-| Django Admin | http://localhost:8000/admin/ |
+| React mediante Nginx | http://localhost |
+| Flask mediante Nginx | http://localhost/flask/api/health |
+| Django mediante Nginx | http://localhost/django/api/health |
+| Perfil Flask | http://localhost/flask/api/auth/me |
+| Perfil Django | http://localhost/django/api/auth/me |
+| Django Admin | http://localhost/admin/ |
 
-La página inicial muestra carga, éxito o error de cada API y permite reintentar
-independientemente. Cada solicitud tiene un tiempo límite de ocho segundos.
-Las clases CSS siguen BEM: bloque (`connection-status`), elemento
-(`connection-status__state`) y modificador (`connection-status__state--error`).
+La portada presenta información para el cliente; el diagnóstico de servicios se
+consulta mediante Docker Compose y los endpoints de salud. Las solicitudes de
+la interfaz tienen un tiempo límite de ocho segundos y sus clases CSS siguen BEM.
 Django Admin está configurado con los componentes propios de Django; no se crea
 un superusuario. Sus sesiones no autorizan las API: estas requieren Access Token.
 
@@ -533,6 +549,16 @@ Si un backend devuelve `503`, comprobar PostgreSQL y el esquema `content`. Si la
 API responde fuera del navegador pero React falla, revisar las URL `VITE_*` y el
 origen permitido por CORS. El detalle técnico queda en los logs del backend.
 
+Comprobaciones locales del 16/12/2026 tras retirar los puertos directos:
+`docker compose config --quiet` y `nginx -t` sin errores; los cinco servicios
+saludables; ambas rutas de salud mediante Nginx devuelven 200, y los puertos
+8000/8001/5173 no aceptan conexiones. Flask: **624 pruebas aprobadas en 41,53 s**,
+incluida la regresión de filtrado antes del conteo y paginación, ejecutadas en
+`optica_audit_flask_20261216`, separada de la base utilizada por los servicios.
+En Chrome, el selector de sucursal del catálogo cambió tanto las tarjetas como
+el total: 10.789 y 10.948 para dos sucursales de demostración. Los productos sin
+control de stock siguen visibles en todas las sucursales.
+
 La evidencia histórica de infraestructura está en el
 [informe de verificación](docs/verification/SPEC-000.md).
 La adaptación al estilo solicitado y sus comprobaciones están en el
@@ -545,9 +571,19 @@ algoritmo **RS256**. El Identifier de esa API será la audiencia usada por Flask
 Django y React. Completar las siete variables `AUTH0_*` y `VITE_AUTH0_*` de la
 plantilla y reconstruir los servicios. Se conservaron los valores reales locales.
 
-En la SPA, registrar el origen utilizado, por ejemplo `http://localhost:5173`, en
-**Allowed Callback URLs**, **Allowed Logout URLs** y **Allowed Web Origins**.
-El callback y el retorno del logout usan `window.location.origin`.
+En la SPA, registrar `http://localhost` y `http://127.0.0.1` en
+**Allowed Callback URLs**, **Allowed Logout URLs** y **Allowed Web Origins**,
+y guardar los cambios. El callback y el retorno del logout usan
+`window.location.origin`: el navegador omite el puerto HTTP predeterminado 80.
+Los dos nombres son orígenes diferentes y deben autorizarse por separado si se
+usan ambos. Verificar que se edite la aplicación cuyo Client ID coincide con
+`VITE_AUTH0_CLIENT_ID`. Un `Callback URL mismatch` se corrige autorizando el
+`redirect_uri` exacto, sin cambiar el proveedor ni los permisos.
+
+Verificación local del 16/12/2026: desde ambos orígenes, Chrome envió el callback
+esperado a la aplicación configurada y alcanzó el formulario de Auth0 sin error
+de callback. No se introdujeron credenciales; esta comprobación no acredita un
+inicio de sesión completo ni una autorización de API con una cuenta real.
 
 En la API, habilitar **RBAC** y **Add Permissions in the Access Token**. Si se usa
 autorización por aplicación, autorizar expresamente la SPA en **Application
@@ -740,7 +776,7 @@ criterios con AGENTS.md, SPEC-002 y REGLAS.md. No se modificó ni cerró el issu
 | POST | /api/customers | create:customers |
 | PUT | /api/customers/{id} | update:customers |
 
-La página [Clientes](http://localhost:5173/clientes) aparece en la navegación con
+La página [Clientes](http://localhost/clientes) aparece en la navegación con
 read:customers. Configurar manualmente en Auth0 esos tres permisos en la API
 compartida y asignarlos al rol de recepción según las operaciones autorizadas;
 para otros roles, asignarlos explícitamente cuando corresponda. No hay permisos
@@ -834,8 +870,8 @@ Bs 20 de descuento máximo y 50 % de anticipo. El **markup inicial de 30 % es de
 demostración**, editable; no representa una política confirmada por los dueños.
 La migración es idempotente, conserva ediciones y no crea productos de ejemplo.
 
-React incorpora [Productos](http://localhost:5173/productos) y
-[Políticas comerciales](http://localhost:5173/politicas-comerciales).
+React incorpora [Productos](http://localhost/productos) y
+[Políticas comerciales](http://localhost/politicas-comerciales).
 Un formulario de productos sirve para alta/edición y reúne las tres modalidades
 de precio. Consulta el cálculo en Flask, muestra sugerencia/ganancia y permite
 guardar por debajo del costo tras confirmar el aviso. La página de políticas
@@ -903,7 +939,7 @@ La migración Django `0006_create_promotions` crea únicamente content.promotion
 con los ocho campos aprobados y restricciones de descuento/fechas. Flask mapea
 la misma tabla. No se generan promociones de ejemplo ni se eliminan físicamente.
 
-La página [Promociones](http://localhost:5173/promociones) reutiliza Button,
+La página [Promociones](http://localhost/promociones) reutiliza Button,
 Pagination y los estilos BEM de gestión. Un formulario sirve para alta y edición
 de descuentos porcentuales o fijos. Las fechas se muestran y capturan en
 America/La_Paz, hora de Bolivia, y la API trabaja en UTC con zona explícita.
@@ -965,7 +1001,7 @@ inventory e inventory_movements dentro de content. La sucursal inicial se llama
 **Sucursal de demostración** y su dirección indica explícitamente que no está
 confirmada; teléfono NULL. No se inventaron datos reales ni se precargó stock.
 
-La página [Inventario](http://localhost:5173/inventario) reúne consulta, entradas,
+La página [Inventario](http://localhost/inventario) reúne consulta, entradas,
 ajustes DEFECT/LOSS, configuración de mínimos e historial. El selector de productos
 busca y pagina desde el servidor. Se reutilizan estilos BEM, formularios, botones,
 fechas y paginación existentes. La página Productos añade sucursal y disponibilidad.
@@ -1022,7 +1058,7 @@ en borrador, sin aprobación ni merge. Orden de integración:
 SPEC-001 (#79), SPEC-002 (#80), SPEC-003 (#81), SPEC-004 (#82), SPEC-005 (#83) y
 después SPEC-006; todos con destino main.
 
-La página [Graduaciones](http://localhost:5173/graduaciones) permite consultar
+La página [Graduaciones](http://localhost/graduaciones) permite consultar
 historial y detalle y registrar medidas internas o externas con un solo formulario.
 Django crea únicamente content.prescriptions con los 17 campos aprobados mediante
 0009_create_prescriptions. Flask reutiliza la tabla y conserva cada registro
@@ -1062,7 +1098,7 @@ integrar. Se publicó su [PR #85 hacia main](https://github.com/agustinmend/Apli
 en borrador, sin aprobación ni merge. Orden: SPEC-001 #79 → SPEC-002 #80 →
 SPEC-003 #81 → SPEC-004 #82 → SPEC-005 #83 → SPEC-006 #84 → SPEC-007; todos a main.
 
-La página [Pedidos](http://localhost:5173/pedidos) reúne listado, detalle, creación,
+La página [Pedidos](http://localhost/pedidos) reúne listado, detalle, creación,
 edición y cotización con el mismo formulario. Se reutilizan clientes, catálogo,
 disponibilidad por sucursal y promociones vigentes mediante consultas paginadas.
 La referencia de prescripción comercial expone solo id, fecha y origen, sin
@@ -1130,7 +1166,7 @@ Se registran únicamente pagos efectivamente recibidos; QR se comprueba fuera de
 sistema. Efectivo y QR pueden registrarse juntos, una fila por componente dentro
 de la misma transacción. No se permiten sobrepagos ni pagos arbitrarios REFUND.
 
-El detalle de [Pedidos](http://localhost:5173/pedidos) permite registrar pagos,
+El detalle de [Pedidos](http://localhost/pedidos) permite registrar pagos,
 consultar historial autorizado, iniciar/finalizar fabricación y entregar o finalizar
 ventas directas. Las operaciones definitivas requieren confirmación. Los importes,
 saldo y estado se actualizan tras operar; los costos siguen bajo read:costs.
@@ -1198,7 +1234,7 @@ Sin tablas, campos ni migraciones nuevas: se reutilizan CANCELLED, REFUND y el
 historial de inventario. Django conserva 0001..0011 aplicadas; SQLAlchemy mapea
 las mismas tablas del esquema content. No se añadieron dependencias ni variables.
 
-En el detalle de [Pedidos](http://localhost:5173/pedidos), el personal autorizado
+En el detalle de [Pedidos](http://localhost/pedidos), el personal autorizado
 consulta las consecuencias y confirma una cancelación definitiva. Se admite
 REGISTERED, CONFIRMED, IN_MANUFACTURING o READY. Se liberan solo reservas propias
 utilizables mediante RELEASE; consumos, pérdidas y defectos no regresan al stock.
@@ -1270,7 +1306,7 @@ La migración **0012_create_cash_expenses_and_closings** crea solo cash_expenses
 sucursal/fecha, restricciones monetarias e índices de fecha/sucursal; Payment
 añade un índice de fecha sin nuevos campos. No cambian dependencias ni variables.
 
-En [Caja](http://localhost:5173/caja), selecciona sucursal y jornada. El resumen
+En [Caja](http://localhost/caja), selecciona sucursal y jornada. El resumen
 usa America/La_Paz y la fecha de cada transacción, incluso para pedidos anteriores
 o cancelados. Se distinguen pagos, reembolsos y egresos; los costos de productos
 y fabricación no se registran automáticamente como salidas de efectivo.
@@ -1482,3 +1518,27 @@ vinculación desde UI, envíos, notificaciones, reclamos ni refactorizaciones ge
 - [Estados de pedidos](docs/states/orders.md).
 - [Criterios por HU e issues reales](docs/traceability/HU-75-HU-76-HU-77-HU-78-HU-73.md).
 - [Archivos, comandos, commits y resultados](docs/verification/SPEC-012.md).
+
+### Correcciones del portal del 16/12/2026
+
+«Ver graduación» lleva el foco y desplaza la pantalla al detalle, que antes
+quedaba después de toda la lista. Al cerrar, el foco vuelve al botón utilizado.
+En las solicitudes, los resultados de «Buscar producto» se muestran en una lista
+visible con precio normal y total de coincidencias; la búsqueda y paginación
+siguen realizándose desde el catálogo público de Flask, sin `read:products`.
+
+Los 39 permisos distintos usados por los decoradores de ambos backends coinciden
+con la lista de permisos proporcionada. El portal utiliza exclusivamente sus
+permisos `read:own-prescriptions`, `read:own-orders` y `create:own-orders`.
+Los decoradores autorizan mediante `permissions`; los servicios verifican
+pertenencia mediante `auth0_sub` y `customers.user_id`. No se añaden asignaciones
+locales de permisos a roles ni cambios en Auth0.
+
+Verificación: 232 pruebas de React, 628 de Flask en la base aislada y compilación
+de Vite aprobadas. Las pruebas nuevas comprueban apertura/cierre y foco del
+detalle, búsqueda/selección pública y ausencia de resultados. En Flask comprueban
+que el permiso propio permite consultar la graduación sin permisos del personal,
+que el rol por sí solo no autoriza y que las rutas clínicas del personal siguen
+respondiendo 403. Chrome verificó la búsqueda con el catálogo local real y el
+desplazamiento/foco del detalle con 20 graduaciones sintéticas y sesión simulada
+solo en esa pestaña; no se inició sesión con cuentas reales durante esta revisión.

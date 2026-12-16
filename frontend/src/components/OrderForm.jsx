@@ -72,6 +72,8 @@ export default function OrderForm({ order, branches, onSave, onCancel, reviewing
     quoteRequest.current = null
     setQuoting(false)
     setQuote(null)
+    setError('')
+    setFields({})
   }
   function change(field, value) { invalidateQuote(); setValues(previous => ({ ...previous, [field]: value })); if (field === 'branch_id') setProduct(null) }
   function changeItem(index, field, value) { invalidateQuote(); setItems(previous => previous.map((item, position) => position === index ? { ...item, [field]: value } : item)) }
@@ -109,7 +111,7 @@ export default function OrderForm({ order, branches, onSave, onCancel, reviewing
     catch (error) { if (!controller.signal.aborted) { setError(error.message); setFields(error.fields || {}) } }
     finally { saveRequest.current = null; if (!controller.signal.aborted) setSaving(false) }
   }
-  return <form className="management-form order-form" noValidate onSubmit={submit} aria-labelledby="order-form-title">
+  return <form className="management-form order-form" noValidate onSubmit={submit} aria-labelledby="order-form-title" aria-busy={saving || quoting}>
     <h2 className="management-form__title" id="order-form-title">{reviewing ? `Revisar solicitud #${order.id}` : order ? `Editar pedido #${order.id}` : 'Registrar pedido'}</h2>
     {error && <p className="management-form__error" role="alert">{error}</p>}
     {Object.entries(fields).map(([field, message]) => <p key={field} className="management-form__error">{field}: {message}</p>)}

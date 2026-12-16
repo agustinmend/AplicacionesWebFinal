@@ -1,6 +1,6 @@
 # Catálogo y portal — SPEC-012
 
-API operativa Flask, puerto 8001. Reutiliza JWT/permissions, excepciones y formato
+API operativa Flask, puerto interno 8001, accesible localmente por Nginx en /flask/api. Reutiliza JWT/permissions, excepciones y formato
 de errores existentes. También es de Flask el inicializador explícito de asociaciones.
 Django incorpora promotions.description mediante su migración; no replica estas rutas.
 
@@ -31,8 +31,12 @@ El permiso de revisión nunca concede esos permisos ni permisos clínicos.
 Productos: search, category_id, branch_id, brand, material, color, size, page,
 limit, sort_by=name/sale_price y sort_order=asc/desc. PostgreSQL ejecuta ILIKE,
 filtros, conteo y página; page=1/limit=20, máximo 100. Desempate estable por id.
-Los detalles aceptan branch_id opcional. La sucursal acota la disponibilidad,
-sin ocultar productos que aún no tienen fila de inventario en esa sucursal.
+Los detalles aceptan branch_id opcional. En el listado, seleccionar sucursal filtra
+en SQL los productos con stock disponible mayor que cero en esa sucursal antes
+del conteo y la paginación. Se excluyen los que no tienen inventario o solo tienen
+unidades reservadas/defectuosas. Los productos sin control de stock se mantienen
+porque no tienen existencias físicas que asignar a una sucursal. La disponibilidad
+devuelta también se acota a la sucursal seleccionada.
 
 Solo productos activos. Cada producto devuelve id/nombre, categoría, descripción,
 marca/material/color/tamaño, image_url, sale_price normal, requires_prescription

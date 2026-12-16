@@ -1,14 +1,22 @@
 .cash-page__closing-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1.25rem;
 }
 
 .cash-page__confirmation {
-  border: 1px solid #9b6137;
-  border-radius: 0.5rem;
-  padding: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-warning);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
 }
 
-.cash-page__movement--income { color: #185a32; }
-.cash-page__movement--outgoing { color: #9b2c20; }
+.cash-page__movement--income {
+  color: var(--color-success);
+}
+
+.cash-page__movement--outgoing {
+  color: var(--color-danger);
+}

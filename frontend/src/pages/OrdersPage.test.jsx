@@ -182,6 +182,7 @@ it('reutiliza el formulario de edición y conserva identificadores de detalles',
   await screen.findByRole('button', { name: 'Editar pedido 9' })
   fireEvent.click(screen.getByRole('button', { name: 'Editar pedido 9' }))
   await screen.findByRole('form', { name: 'Editar pedido #9' })
+  expect(screen.getByRole('dialog', { name: 'Formulario de pedido' })).toBeTruthy()
   const form = within(screen.getByRole('form'))
   fireEvent.click(form.getByText('Cotizar pedido'))
   await waitFor(() => expect(mocks.quote.mock.lastCall[0].order_id).toBe(9))
@@ -190,6 +191,22 @@ it('reutiliza el formulario de edición y conserva identificadores de detalles',
   await screen.findByText('Pedido guardado.')
   expect(mocks.update.mock.lastCall[0]).toBe(9)
   expect(mocks.update.mock.lastCall[1].items[0]).toEqual({ id: 11, product_id: 10, quantity: '1', prescription_id: 8 })
+})
+
+it('permite corregir una cantidad y volver a cotizar después de un error de stock', async () => {
+  mocks.quote.mockRejectedValueOnce(new ApiError('Stock insuficiente')).mockResolvedValue(order)
+  render(<OrdersPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar pedido 9' }))
+  const form = within(await screen.findByRole('form', { name: 'Editar pedido #9' }))
+  fireEvent.change(form.getByLabelText('Cantidad de Lente comercial'), { target: { value: '1000' } })
+  fireEvent.click(form.getByText('Cotizar pedido'))
+  await screen.findByText('Stock insuficiente')
+  fireEvent.change(form.getByLabelText('Cantidad de Lente comercial'), { target: { value: '1' } })
+  expect(screen.queryByText('Stock insuficiente')).toBeNull()
+  fireEvent.click(form.getByText('Cotizar pedido'))
+  await waitFor(() => expect(mocks.quote).toHaveBeenCalledTimes(2))
+  expect(mocks.quote.mock.lastCall[0].items[0].quantity).toBe('1')
+  expect(screen.queryByText('Stock insuficiente')).toBeNull()
 })
 
 it('muestra detalle comercial con reintento sin datos clínicos ni costos', async () => {

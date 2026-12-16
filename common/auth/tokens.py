@@ -14,7 +14,7 @@ def jwks_client(domain):
         f"https://{domain}/.well-known/jwks.json",
         cache_jwk_set=True,
         lifespan=300,
-        timeout=5,
+        timeout=3,
     )
 
 
@@ -29,7 +29,13 @@ def verify_decode_jwt(token, domain, audience, roles_claim):
         header = jwt.get_unverified_header(token)
         if header.get("alg") != "RS256" or not isinstance(header.get("kid"), str) or not header["kid"]:
             raise AuthError({"code": "UNAUTHORIZED", "description": "Cabecera JWT inválida."}, 401)
-        signing_key = jwks_client(domain).get_signing_key_from_jwt(token)
+        for attempt in range(2):
+            try:
+                signing_key = jwks_client(domain).get_signing_key_from_jwt(token)
+                break
+            except jwt.PyJWKClientConnectionError:
+                if attempt == 1:
+                    raise
         payload = jwt.decode(
             token,
             signing_key.key,

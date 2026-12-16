@@ -1,5 +1,30 @@
 .auth-state {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 48px 24px;
+  width: min(100% - 2rem, 36rem);
+  margin: 5rem auto;
+  padding: 3rem;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-brand);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.auth-state__title {
+  margin: 0 0 1.25rem;
+  font-size: 1.8rem;
+}
+
+.auth-state__message {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.auth-state .button {
+  margin-top: 1rem;
+}
+
+@media (max-width: 600px) {
+  .auth-state {
+    margin-block: 2rem;
+    padding: 2rem 1.5rem;
+  }
 }

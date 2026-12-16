@@ -26,7 +26,7 @@ def list_products(search="", category_id=None, branch_id=None, brand="", materia
     page, limit = pagination(page, limit, sort_by, sort_order, ("name", "sale_price"))
     category_id, branch_id = _references(category_id, branch_id)
     characteristics = {field: search_pattern(value) for field, value in (("brand", brand), ("material", material), ("color", color), ("size", size))}
-    items, total = catalog.list_products(search_pattern(search), category_id, characteristics, (page - 1) * limit, limit, sort_by, sort_order)
+    items, total = catalog.list_products(search_pattern(search), category_id, characteristics, (page - 1) * limit, limit, sort_by, sort_order, branch_id=branch_id)
     return load_availability(items, branch_id), total, page, limit
 
 

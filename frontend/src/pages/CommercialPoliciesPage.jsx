@@ -67,7 +67,7 @@ export default function CommercialPoliciesPage() {
   }
 
   return <main className="management-page">
-    <h1>Políticas comerciales</h1>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Configuración</p><h1>Políticas comerciales</h1><p className="management-page__description">Parámetros compartidos de precios, descuentos y anticipos.</p></div></header>
     {status === 'loading' && <p role="status">Cargando políticas comerciales…</p>}
     {error && <p className="management-form__error" role="alert">{error}</p>}
     {status === 'error' && <Button onClick={() => setAttempt(previous => previous + 1)}>Reintentar consulta</Button>}

@@ -32,7 +32,7 @@ export default function FinancialReportPage() {
       if (!controller.signal.aborted) setDetail({ id, status: 'success', data })
     } catch (error) { if (!controller.signal.aborted) setDetail({ id, status: 'error', error: error.message }) }
   }
-  return <main className="management-page"><h1>Resumen financiero</h1>
+  return <main className="management-page"><header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Reportes · Movimientos y conciliación</p><h1>Resumen financiero</h1></div></header>
     <p>Movimientos por fecha de la transacción en Bolivia. El flujo monetario no equivale a utilidad; los efectivos iniciales de cierres no se suman como ingresos.</p>
     <ReportFilters query={query} branches={result.summary?.branches || []} onChange={filter}>
       <label className="management-page__filter">Detalle financiero<select className="management-page__input" value={query.view} onChange={event => setQuery(previous => ({ ...previous, view: event.target.value, sort_by: event.target.value === 'closings' ? 'closing_date' : 'created_at', page: 1 }))}><option value="movements">Movimientos</option><option value="closings">Cierres históricos</option></select></label>

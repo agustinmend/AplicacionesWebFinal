@@ -34,7 +34,7 @@ no implementa esas operaciones. El comando de demostración utiliza Flask CLI.
 
 Las políticas modificables (margen sugerido, límite de venta y descuento de recepción, porcentaje de anticipo, mínimos de stock, promociones) se almacenarán centralmente en el backend. Los servicios serán la fuente de validación; restricciones de base de datos complementarán la integridad. Importes monetarios se manejarán con precisión decimal.
 
-HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recurso inexistente, 422 para incumplimiento de una regla y 409 para conflicto de estado o concurrencia. Las respuestas de éxito utilizarán 200 o 201 según la operación. Contrato definitivo: **FALTA IMPLEMENTAR**.
+HTTP 401 para falta de autenticación, 403 para falta de permiso, 404 para recurso inexistente, 422 para incumplimiento de una regla y 409 para conflicto de estado o concurrencia. Las respuestas de éxito utilizan 200 o 201 según la operación. Contratos implementados: [inventario general y contratos por módulo](docs/api/CONTRATO-API.md). Esto no elimina las brechas de reglas expresamente marcadas como parciales.
 
 ## RN-01 — Determinación flexible del precio de venta
 

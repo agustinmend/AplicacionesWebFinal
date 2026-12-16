@@ -5,6 +5,7 @@ import Button from '../components/Button'
 import Pagination from '../components/Pagination'
 import ProductForm from '../components/ProductForm'
 import ProductImage from '../components/ProductImage'
+import StatusBadge from '../components/StatusBadge'
 import '../styles/ManagementPage.css'
 
 export default function ProductsPage() {
@@ -109,7 +110,7 @@ export default function ProductsPage() {
   }
 
   return <main className="management-page">
-    <header className="management-page__header"><h1>Productos</h1>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Catálogo y precios</p><h1>Productos</h1><p className="management-page__description">Productos, características y disponibilidad por sucursal.</p></div>
       {permissions.includes('create:products') && permissions.includes('update:prices') && <Button disabled={Boolean(form) || result.status !== 'success' || changingStatus} onClick={() => { setForm({ product: null }); setNotice('') }}>Registrar producto</Button>}
     </header>
     {notice && <p className="management-page__notice" role="status">{notice}</p>}
@@ -160,7 +161,7 @@ export default function ProductsPage() {
           <tbody>{result.items.map(product => <tr key={product.id}>
             <td><ProductImage url={product.image_url} name={product.name} /></td><td>{product.name}</td>
             <td>{[product.category_name, product.brand, product.material, product.color, product.size].filter(Boolean).join(' · ')}</td>
-            <td>{product.sale_price}</td>{canReadInventory && <td>{!product.tracks_stock ? 'No aplica' : product.availability ? product.availability.available_quantity : 'Selecciona una sucursal'}</td>}{canReadCosts && <td>{product.cost}</td>}{canManage && <td>{product.is_active ? 'Activo' : 'Inactivo'}</td>}
+            <td>{product.sale_price}</td>{canReadInventory && <td>{!product.tracks_stock ? 'No aplica' : product.availability ? product.availability.available_quantity : 'Selecciona una sucursal'}</td>}{canReadCosts && <td>{product.cost}</td>}{canManage && <td><StatusBadge tone={product.is_active ? 'success' : 'neutral'}>{product.is_active ? 'Activo' : 'Inactivo'}</StatusBadge></td>}
             {permissions.includes('update:products') && <td>
               <Button disabled={Boolean(form) || changingStatus} onClick={() => { setForm({ product }); setNotice('') }} aria-label={`Editar ${product.name}`}>Editar</Button>
               <Button disabled={Boolean(form) || changingStatus} onClick={() => changeStatus(product)} aria-label={`${product.is_active ? 'Desactivar' : 'Reactivar'} ${product.name}`}>{product.is_active ? 'Desactivar' : 'Reactivar'}</Button>

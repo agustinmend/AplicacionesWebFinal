@@ -13,7 +13,7 @@ export default function InventoryReportPage() {
   const movementView = query.view === 'movements'
   const result = useReport(djangoApi.getInventoryReport, movementView ? djangoApi.getInventoryReportMovements : djangoApi.getInventoryReportDetails, query)
   function filter(field, value) { setQuery(previous => ({ ...previous, [field]: value, page: 1 })) }
-  return <main className="management-page"><h1>Resumen administrativo de inventario</h1>
+  return <main className="management-page"><header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Reportes · Existencias</p><h1>Resumen administrativo de inventario</h1></div></header>
     <p>Las existencias son actuales. El período y el tipo de movimiento filtran únicamente el historial; la condición de stock filtra las existencias.</p>
     <p>Con todas las sucursales se consolida cada producto. El mínimo se acumula, pero la alerta detecta sucursales bajas o sin registro aunque otras tengan disponibilidad.</p>
     <ReportFilters query={query} branches={result.summary?.branches || []} onChange={filter}>

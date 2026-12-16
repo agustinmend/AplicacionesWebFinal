@@ -1,0 +1,10 @@
+.product-picker__hint,
+.product-picker__summary {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.product-picker__options--expanded {
+  height: auto;
+  min-height: 12rem;
+}

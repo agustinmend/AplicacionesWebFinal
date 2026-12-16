@@ -1,24 +1,213 @@
 .home-page {
-  max-width: 960px;
+  max-width: var(--content-width);
   margin: 0 auto;
-  padding: 64px 24px;
+  padding: 2rem 1.5rem 0;
 }
 
-.home-page__title {
-  font-size: 2.8rem;
-  margin: 8px 0;
+.home-page__hero {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  min-height: 34rem;
+  background: var(--color-editorial);
+  overflow: hidden;
+}
+
+.home-page__header {
+  padding: clamp(2rem, 5vw, 5rem);
+  align-self: center;
 }
 
 .home-page__eyebrow {
-  color: #526c70;
+  margin: 0 0 1.75rem;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: .12em;
-  font-size: .8rem;
+  letter-spacing: 0.18em;
 }
 
-.home-page__connections {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px;
-  margin-top: 40px;
+.home-page__title {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(3.6rem, 6.5vw, 6.5rem);
+  line-height: 1.02;
+  font-weight: 400;
+  letter-spacing: -0.065em;
 }
+
+.home-page__title span {
+  color: var(--color-brand);
+  font-style: italic;
+}
+
+.home-page__description {
+  max-width: 25rem;
+  margin: 1.75rem 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+.home-page__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  min-height: 3rem;
+  padding: 0.85rem 1.25rem;
+  background: var(--color-brand);
+  border: 1px solid var(--color-brand);
+  color: white;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-page__cta:hover {
+  background: var(--color-brand-hover);
+  color: white;
+}
+
+.home-page__caption {
+  margin: 0.9rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+
+.home-page__identity {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 2rem;
+  padding: 2.5rem;
+  background: var(--color-surface);
+}
+
+.home-page__logo {
+  display: block;
+  width: min(100%, 21rem);
+  height: auto;
+}
+
+.home-page__identity-caption {
+  color: var(--color-muted);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  text-align: center;
+}
+
+.home-page__journey {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 2.25rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.home-page__journey-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0 1.5rem;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.home-page__journey-link + .home-page__journey-link {
+  border-left: 1px solid var(--color-border);
+}
+
+.home-page__journey-link h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.home-page__journey-link p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.home-page__journey-icon {
+  flex-shrink: 0;
+  width: 1.65rem;
+  height: 1.65rem;
+  color: var(--color-brand);
+}
+
+.home-page__journey-arrow {
+  flex-shrink: 0;
+  width: 1rem;
+  margin-left: auto;
+}
+
+.home-page__journey-link:hover h2 {
+  color: var(--color-brand);
+}
+
+@media (max-width: 850px) {
+  .home-page__hero {
+    grid-template-columns: 1fr 0.8fr;
+    min-height: 28rem;
+  }
+  .home-page__header {
+    padding: 2.5rem;
+  }
+  .home-page__identity {
+    margin: 1.25rem;
+    padding: 1.5rem;
+  }
+  .home-page__journey-link {
+    padding-inline: 1rem;
+  }
+  .home-page__journey-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-page {
+    padding: 1rem 1rem 0;
+  }
+  .home-page__hero {
+    grid-template-columns: 1fr;
+  }
+  .home-page__header {
+    padding: 2.75rem 1.5rem 2rem;
+  }
+  .home-page__title {
+    font-size: 3.75rem;
+  }
+  .home-page__eyebrow {
+    font-size: 0.6rem;
+    margin-bottom: 1.5rem;
+  }
+  .home-page__identity {
+    margin: 0 1.5rem 1.5rem;
+    padding: 1.5rem;
+  }
+  .home-page__logo {
+    width: 13rem;
+  }
+  .home-page__identity-caption {
+    font-size: 0.55rem;
+  }
+  .home-page__journey {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 1rem 0;
+  }
+  .home-page__journey-link {
+    padding: 1.25rem 0;
+  }
+  .home-page__journey-link + .home-page__journey-link {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .home-page__journey-icon {
+    display: block;
+  }
+  }

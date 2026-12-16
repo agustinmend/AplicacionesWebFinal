@@ -165,7 +165,11 @@ def check_order_availability(order, products):
     for product_id, amount in required.items():
         available = inventory_rules.available_for_product(products[product_id], stocks.get(product_id))
         if amount > available + own.get(product_id, 0):
-            raise ConflictError("La cantidad supera las existencias disponibles.")
+            raise ConflictError(
+                f"{products[product_id].name}: se solicitan {amount} unidades y hay "
+                f"{available + own.get(product_id, 0)} disponibles en esta sucursal. "
+                "Se suman todas las líneas del mismo producto."
+            )
 
 
 def lock_order_stock(order):

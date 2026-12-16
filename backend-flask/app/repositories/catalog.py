@@ -5,8 +5,15 @@ from ..models.inventory import Inventory
 from ..models.product import Product
 
 
-def list_products(search, category_id, characteristics, offset, limit, sort_by, sort_order):
+def list_products(search, category_id, characteristics, offset, limit, sort_by, sort_order, branch_id=None):
     query = Product.query.filter_by(is_active=True).options(joinedload(Product.category))
+    if branch_id is not None:
+        available = Inventory.query.filter(
+            Inventory.product_id == Product.id,
+            Inventory.branch_id == branch_id,
+            Inventory.available_quantity > 0,
+        ).exists()
+        query = query.filter(or_(Product.tracks_stock.is_(False), available))
     if category_id is not None:
         query = query.filter_by(category_id=category_id)
     if search:
