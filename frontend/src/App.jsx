@@ -16,6 +16,10 @@ import CashPage from './pages/CashPage'
 import ProfitsReportPage from './pages/ProfitsReportPage'
 import InventoryReportPage from './pages/InventoryReportPage'
 import FinancialReportPage from './pages/FinancialReportPage'
+import CatalogPage from './pages/CatalogPage'
+import MyPrescriptionsPage from './pages/MyPrescriptionsPage'
+import MyOrdersPage from './pages/MyOrdersPage'
+import OrderRequestPage from './pages/OrderRequestPage'
 
 export default function App() {
   return (
@@ -23,6 +27,10 @@ export default function App() {
     <SessionNavigation />
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/catalogo" element={<CatalogPage />} />
+      <Route path="/mis-graduaciones" element={<RequireAccess permission="read:own-prescriptions"><MyPrescriptionsPage /></RequireAccess>} />
+      <Route path="/mis-pedidos" element={<RequireAccess permission="read:own-orders"><MyOrdersPage /></RequireAccess>} />
+      <Route path="/solicitar-pedido" element={<RequireAccess permission="create:own-orders"><OrderRequestPage /></RequireAccess>} />
       {rolePages.map(page => (
         <Route key={page.role} path={page.path} element={
           <RequireAccess role={page.role}><RolePage title={page.title} /></RequireAccess>
