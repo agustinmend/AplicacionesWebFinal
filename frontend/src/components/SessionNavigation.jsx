@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useRef } from 'react'
 import { useSession } from '../auth/SessionProvider'
 import { rolePages } from '../auth/roles'
 import { personalLinks, workspaceGroups } from './navigation'
@@ -9,10 +10,15 @@ import './SessionNavigation.css'
 
 export default function SessionNavigation({ workspace = false, menuOpen = false, menuButton, onToggleMenu }) {
   const session = useSession()
+  const profileMenu = useRef(null)
   const staffPage = rolePages.find(page => page.role !== 'CUSTOMER' && session.roles.includes(page.role))
   const firstWorkLink = workspaceGroups.flatMap(group => group.items).find(item => session.permissions.includes(item.permission))
   const workPath = staffPage?.path || firstWorkLink?.path
   const linkClass = ({ isActive }) => `session-navigation__link${isActive ? ' session-navigation__link--active' : ''}`
+  function closeProfile() {
+    profileMenu.current.open = false
+    profileMenu.current.querySelector('summary').focus()
+  }
 
   return <header className={`session-navigation${workspace ? ' session-navigation--workspace' : ''}`}>
     <div className="session-navigation__identity">
@@ -27,10 +33,10 @@ export default function SessionNavigation({ workspace = false, menuOpen = false,
     </nav>
     <div className="session-navigation__account">
       {session.isLoading && <p className="session-navigation__message" role="status">Cargando sesión…</p>}
-      {session.profile && <details className="session-navigation__profile">
-        <summary className="session-navigation__profile-toggle"><Icon name="user" /><span className="session-navigation__name">{session.profile.full_name}</span></summary>
+      {session.profile && <details className="session-navigation__profile" ref={profileMenu} onKeyDown={event => { if (event.key === 'Escape') closeProfile() }}>
+        <summary className="session-navigation__profile-toggle" aria-label={`Mi cuenta: ${session.profile.full_name}`}><Icon name="user" /><span className="session-navigation__name">{session.profile.full_name}</span></summary>
         <div className="session-navigation__profile-menu"><p className="session-navigation__profile-label">Mi cuenta</p>
-          {rolePages.filter(page => session.roles.includes(page.role)).map(page => <NavLink className="session-navigation__profile-link" to={page.path} key={page.role}>{page.title}</NavLink>)}
+          {rolePages.filter(page => session.roles.includes(page.role)).map(page => <NavLink className="session-navigation__profile-link" to={page.path} key={page.role} onClick={closeProfile}>{page.title}</NavLink>)}
         </div>
       </details>}
       {(session.isAuthenticated || session.signingOut
