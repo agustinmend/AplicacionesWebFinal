@@ -1,88 +1,243 @@
 .management-page {
-  max-width: 1120px;
+  width: 100%;
+  max-width: var(--content-width);
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 2rem 2.25rem 3rem;
+  font-size: var(--font-size-sm);
 }
 
-.management-page__header,
-.management-page__pagination {
+.management-page > h1 {
+  margin: 0 0 1rem;
+}
+
+.management-page > p {
+  max-width: 78ch;
+  color: var(--color-muted);
+}
+
+.management-page__header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.management-page__header h1 {
+  margin: 0;
+}
+
+.management-page__heading {
+  min-width: min(100%, 13rem);
+  flex: 1;
+}
+
+.management-page__eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.management-page__description {
+  max-width: 65ch;
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
 }
 
 .management-page__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 24px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .management-page__filter {
   display: grid;
-  gap: 6px;
-  flex: 1 1 160px;
-}
-
-.management-page__filter:first-child {
-  flex-basis: 300px;
+  align-content: start;
+  gap: 0.4rem;
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .management-page__input {
+  display: block;
   width: 100%;
-  padding: 10px;
-  border: 1px solid #526c70;
-  border-radius: 6px;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
   font: inherit;
-  background: white;
+  font-size: var(--font-size-sm);
 }
 
-.management-page__input:focus-visible {
-  outline: 3px solid #d49828;
-  outline-offset: 3px;
+.management-page__input:hover:not(:disabled) {
+  border-color: var(--color-muted);
 }
 
 .management-page__table-container {
-  overflow-x: auto;
-  margin: 24px 0;
+  width: 100%;
+  overflow: auto;
+  margin: 1.5rem 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .management-page__table {
   width: 100%;
   border-collapse: collapse;
-  background: white;
+  font-size: 0.8rem;
+  text-align: left;
 }
 
-.management-page__table th,
-.management-page__table td {
-  padding: 14px;
+.management-page__table th, .management-page__table td {
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
-  border-bottom: 1px solid #d7e3df;
+  vertical-align: middle;
   overflow-wrap: anywhere;
 }
 
-.management-page__caption {
+.management-page__table thead th {
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.management-page__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.management-page__table tbody tr:hover {
+  background: var(--color-surface-muted);
+}
+
+.management-page__table td:first-child {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.management-page__table td .button {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.65rem;
+  margin: 0.15rem 0.25rem 0.15rem 0;
+  background: var(--color-surface);
+  color: var(--color-brand);
+  border-color: var(--color-border);
+  font-size: 0.75rem;
+}
+
+.management-page__table td .button:hover:not(:disabled) {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand);
+}
+
+.management-page__table caption, .management-page__caption {
+  padding: 1rem;
+  color: var(--color-ink);
   text-align: left;
-  font-weight: bold;
-  padding: 12px 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.management-page__message {
+  margin: 1.5rem 0;
 }
 
 .management-page__error {
-  color: #a02d2d;
+  color: var(--color-danger);
 }
 
 .management-page__notice {
-  color: #246341;
+  color: var(--color-success);
+}
+
+.management-page :where([role='alert']) {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.management-page > :where([role='status']) {
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.management-page > .management-page__notice {
+  border-left-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.management-page > section[aria-label^='Detalle'], .management-page > section[aria-label^='Graduación propia'] {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  scroll-margin-top: 1rem;
+}
+
+.management-page > section[aria-label^='Detalle'] > h2 {
+  margin-top: 0;
+}
+
+.management-page > section[aria-label^='Detalle'] > .button:last-child {
+  margin-top: 1rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-border-strong);
+}
+
+@media (max-width: 800px) {
+  .management-page {
+    padding: 1.5rem;
+  }
+  .management-page__filters {
+    gap: 0.85rem;
+    padding: 1rem;
+  }
 }
 
 @media (max-width: 600px) {
   .management-page {
-    padding: 24px 16px;
+    padding: 1.5rem 1rem 2rem;
   }
-
+  .management-page__header {
+    align-items: flex-start;
+  }
+  .management-page__filters {
+    grid-template-columns: 1fr;
+  }
   .management-page__table {
-    min-width: 540px;
+    min-width: 38rem;
+  }
+  .management-page > section[aria-label^='Detalle'] {
+    padding: 1rem;
   }
 }

@@ -1,8 +1,48 @@
-.report-indicators__values {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.75rem;
+.report-indicators {
+  margin-block: 2rem;
 }
 
-.report-indicators__amount { margin: 0.25rem 0 0; }
-.report-indicators__amount--negative { color: #9b2c20; }
+.report-indicators > h2 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+}
+
+.report-indicators__values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  margin: 0;
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.report-indicators__value {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.15rem;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.report-indicators__value dt {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.report-indicators__amount {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.report-indicators__amount--negative {
+  color: var(--color-danger);
+}
