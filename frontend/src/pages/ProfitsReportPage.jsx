@@ -14,7 +14,7 @@ export default function ProfitsReportPage() {
   const [query, setQuery] = useState(() => ({ ...initialReportQuery(), group: 'DELIVERED' }))
   const result = useReport(djangoApi.getProfitsReport, djangoApi.getProfitDetails, query)
   function filter(field, value) { setQuery(previous => ({ ...previous, [field]: value, page: 1 })) }
-  return <main className="management-page"><h1>Reporte de utilidades</h1>
+  return <main className="management-page"><header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Reportes · Resultados comerciales</p><h1>Reporte de utilidades</h1></div></header>
     <p>Entregados: período de entrega. Cancelados y activos: período de registro del pedido. Se consideran todos sus pagos y reembolsos, aunque tengan otras fechas.</p>
     <p>El modelo no registra la fecha de cancelación. Su resultado se muestra por fecha de registro y puede cambiar con reembolsos posteriores.</p>
     <ReportFilters query={query} branches={result.summary?.branches || []} onChange={filter}>
