@@ -1,5 +1,10 @@
 # Óptica Río
 
+Documentación de entrega: [índice y evidencias](docs/README.md).
+Para preparar la defensa: [casos de uso por rol](docs/defense/CASOS-DE-USO.md),
+[informe de entrega](docs/report/INFORME-FINAL.md) e
+[informe de problemas](docs/report/INFORME-PROBLEMAS.md).
+
 Proyecto académico de Aplicaciones Web I. Incluye la infraestructura de
 [SPEC-000](docs/specs/SPEC-000-project-bootstrap.md), la autenticación de
 [SPEC-001, HU-71 y HU-73](docs/specs/SPEC-001-authentication-authorization.md) y
