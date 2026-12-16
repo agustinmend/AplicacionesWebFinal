@@ -67,7 +67,7 @@ export default function PrescriptionsPage() {
     }
   }
   return <main className="management-page">
-    <header className="management-page__header"><h1>Graduaciones</h1>{permissions.includes('create:prescriptions') && <Button disabled={form || result.status !== 'success'} onClick={() => { setForm(true); setNotice('') }}>Registrar prescripción</Button>}</header>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Área clínica</p><h1>Graduaciones</h1><p className="management-page__description">Prescripciones internas, externas y medidas históricas de cada cliente.</p></div>{permissions.includes('create:prescriptions') && <Button disabled={form || result.status !== 'success'} onClick={() => { setForm(true); setNotice('') }}>Registrar prescripción</Button>}</header>
     {notice && <p className="management-page__notice" role="status">{notice}</p>}
     {form && <PrescriptionForm initialCustomer={customer} branches={branches} onSave={save} onCancel={() => setForm(false)} />}
     <section aria-label="Filtros de graduaciones" className="management-page__filters">

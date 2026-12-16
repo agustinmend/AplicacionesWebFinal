@@ -63,7 +63,7 @@ export default function CustomersPage() {
 
   return <main className="management-page">
     <header className="management-page__header">
-      <h1 className="management-page__title">Clientes</h1>
+      <div className="management-page__heading"><p className="management-page__eyebrow">Atención al cliente</p><h1 className="management-page__title">Clientes</h1><p className="management-page__description">Datos de contacto e historial comercial, siempre a mano.</p></div>
       {permissions.includes('create:customers') && <Button disabled={Boolean(form)} onClick={() => { setForm({ customer: null }); setNotice('') }}>Registrar cliente</Button>}
     </header>
     {notice && <p className="management-page__notice" role="status">{notice}</p>}

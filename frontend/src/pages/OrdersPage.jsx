@@ -9,6 +9,7 @@ import OrderSummary from '../components/OrderSummary'
 import OrderPayments from '../components/OrderPayments'
 import OrderWorkflow from '../components/OrderWorkflow'
 import OrderReversals from '../components/OrderReversals'
+import StatusBadge from '../components/StatusBadge'
 import { formatDateTime, fromDateTimeInput } from '../utils/dates'
 import '../styles/ManagementPage.css'
 
@@ -97,7 +98,7 @@ export default function OrdersPage() {
     finally { reviewRequest.current = null; if (!controller.signal.aborted) setRejecting(false) }
   }
   return <main className="management-page">
-    <header className="management-page__header"><h1>Pedidos</h1>{permissions.includes('create:orders') && <Button disabled={Boolean(form) || result.status !== 'success'} onClick={() => { detailRequest.current?.abort(); setDetail(null); setForm({ order: null }); setNotice('') }}>Registrar pedido</Button>}</header>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Atención y seguimiento</p><h1>Pedidos</h1><p className="management-page__description">Ventas, solicitudes y seguimiento de cada operación.</p></div>{permissions.includes('create:orders') && <Button disabled={Boolean(form) || result.status !== 'success'} onClick={() => { detailRequest.current?.abort(); setDetail(null); setForm({ order: null }); setNotice('') }}>Registrar pedido</Button>}</header>
     {notice && <p role="status" className="management-page__notice">{notice}</p>}
     {reviewError && <p role="alert">{reviewError}</p>}
     {form && <OrderForm key={form.order?.id || 'new'} order={form.order} branches={branches} reviewing={form.reviewing} onSave={save} onCancel={() => setForm(null)} />}
@@ -117,7 +118,7 @@ export default function OrdersPage() {
     {result.status === 'error' && <p className="management-page__error" role="alert">{result.error} <Button onClick={() => setAttempt(value => value + 1)}>Reintentar pedidos</Button></p>}
     {result.status === 'success' && <>
       {result.items.length === 0 ? <p>No hay pedidos para esta consulta.</p> : <div className="management-page__table-container"><table className="management-page__table"><caption>Pedidos registrados</caption><thead><tr>{['Pedido', 'Cliente', 'Sucursal', 'Tipo', 'Origen', 'Estado', 'Registro', 'Entrega estimada', 'Total', 'Pagado', 'Saldo', 'Acciones'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{result.items.map(item => <tr key={item.id}>
-        <td>#{item.id}</td><td>{item.customer_name} · {item.customer_phone}</td><td>{item.branch_name}</td><td>{item.order_type}</td><td>{item.origin}</td><td>{item.status}</td><td>{formatDateTime(item.created_at)}</td><td>{item.estimated_delivery_date || 'Sin fecha'}</td><td>Bs {item.total}</td><td>{item.net_paid_amount === undefined ? '—' : `Bs ${item.net_paid_amount}`}</td><td>{item.status === 'CANCELLED' ? 'Sin saldo exigible' : item.pending_amount === undefined ? '—' : `Bs ${item.pending_amount}`}</td>
+        <td>#{item.id}</td><td>{item.customer_name} · {item.customer_phone}</td><td>{item.branch_name}</td><td>{item.order_type}</td><td>{item.origin}</td><td><StatusBadge status={item.status} /></td><td>{formatDateTime(item.created_at)}</td><td>{item.estimated_delivery_date || 'Sin fecha'}</td><td>Bs {item.total}</td><td>{item.net_paid_amount === undefined ? '—' : `Bs ${item.net_paid_amount}`}</td><td>{item.status === 'CANCELLED' ? 'Sin saldo exigible' : item.pending_amount === undefined ? '—' : `Bs ${item.pending_amount}`}</td>
         <td><Button disabled={Boolean(form)} onClick={() => loadOrder(item.id)} aria-label={`Ver pedido ${item.id}`}>Ver detalle</Button>{permissions.includes('update:orders') && ['REGISTERED', 'CONFIRMED'].includes(item.status) && <Button disabled={Boolean(form)} onClick={() => loadOrder(item.id, true)} aria-label={`Editar pedido ${item.id}`}>Editar</Button>}</td>
       </tr>)}</tbody></table></div>}
       <Pagination page={query.page} pagination={result.pagination} noun="pedidos" onChange={page => setQuery(previous => ({ ...previous, page }))} />

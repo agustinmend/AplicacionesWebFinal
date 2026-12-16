@@ -59,7 +59,7 @@ export default function InventoryPage() {
   }
 
   return <main className="management-page inventory-page">
-    <header className="management-page__header"><h1>Inventario</h1>
+    <header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Existencias y movimientos</p><h1>Inventario</h1><p className="management-page__description">Consulta el stock y registra operaciones por sucursal.</p></div>
       <div className="management-form__actions">
         {canMove && <><Button disabled={Boolean(form) || result.status !== 'success'} onClick={() => open('entry')}>Registrar entrada</Button><Button disabled={Boolean(form) || result.status !== 'success'} onClick={() => { setHistory({ inventory: null }); setNotice('') }}>Consultar movimientos</Button></>}
         {canConfigure && <Button disabled={Boolean(form) || result.status !== 'success'} onClick={() => open('minimum')}>Configurar stock mínimo</Button>}
