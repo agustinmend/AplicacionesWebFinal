@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import insert, select, update
+from sqlalchemy import delete, insert, select, update
 
 from app.models.commercial_policy import CommercialPolicy
 from app.models.customer import Customer
@@ -77,6 +77,22 @@ def test_public_filters_search_pagination_and_missing_inventory(portal):
     assert client.get(f"/api/catalog/products/{ids['products'][0]}?branch_id={ids['other_branch']}").json["availability"][0]["available"] is False
     assert client.get("/api/catalog/products?limit=101").status_code == 400
     assert client.get("/api/catalog/products?sort_by=cost").status_code == 400
+
+
+def test_catalog_branch_filters_products_before_counting_and_paging(portal):
+    client, connection, ids, *_ = portal
+    connection.execute(update(Inventory).where(Inventory.product_id == ids["products"][0], Inventory.branch_id == ids["branch_id"]).values(available_quantity=0, reserved_quantity=20, defective_quantity=5))
+    connection.execute(delete(Inventory).where(Inventory.product_id == ids["products"][4], Inventory.branch_id == ids["branch_id"]))
+    params = {"search": "Producto pedidos", "branch_id": ids["branch_id"], "limit": 1}
+    first = client.get("/api/catalog/products", query_string=params).json
+    second = client.get("/api/catalog/products", query_string={**params, "page": 2}).json
+    assert first["pagination"]["total"] == second["pagination"]["total"] == 3
+    assert first["pagination"]["total_pages"] == 3
+    assert [first["items"][0]["id"], second["items"][0]["id"]] == ids["products"][1:3]
+    other = client.get("/api/catalog/products", query_string={**params, "branch_id": ids["other_branch"], "limit": 20}).json
+    assert other["pagination"]["total"] == 5
+    assert {item["id"] for item in other["items"]} == set(ids["products"])
+    assert all(len(item["availability"]) == 1 for item in other["items"])
 
 
 def test_online_request_identity_prices_and_absence_of_side_effects(portal):
