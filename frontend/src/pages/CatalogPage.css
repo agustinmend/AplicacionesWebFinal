@@ -1,0 +1,5 @@
+.catalog-page__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; }
+.catalog-page__product { background: white; border: 1px solid #d7e3df; border-radius: 8px; padding: 20px; overflow-wrap: anywhere; }
+.catalog-page__price { font-weight: bold; font-size: 1.2rem; }
+.catalog-page__characteristics { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.catalog-page__promotion { border-left: 4px solid #246341; padding: 12px 20px; margin: 16px 0; background: white; }
