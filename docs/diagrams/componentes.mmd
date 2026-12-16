@@ -1,0 +1,38 @@
+flowchart TB
+    U["Usuario<br/>ADMIN · RECEPTIONIST · OPTOMETRIST · CUSTOMER"]
+    subgraph Navegador["Navegador"]
+        SPA["React<br/>Vistas, formularios y navegación por rol"]
+        SDK["SDK Auth0<br/>Login, logout y token en memoria"]
+        API["flaskApi / djangoApi<br/>api.js realiza fetch y traduce errores"]
+        SPA --> API
+        SPA --> SDK
+    end
+    U --> SPA
+    A["Auth0<br/>Identidades, roles y permisos RBAC"]
+    SDK <-->|"Authorization Code + PKCE"| A
+    SDK -->|"El mismo Access Token para ambas API"| API
+    N["Nginx<br/>Entrada HTTP/HTTPS y reverse proxy"]
+    API -->|"JSON · Bearer en rutas privadas"| N
+    subgraph Operacion["Backend operativo · Flask"]
+        FA["API y serializadores<br/>requires_auth valida token y permissions"]
+        FS["Servicios<br/>Clientes, productos, promociones, inventario,<br/>graduaciones, pedidos, pagos, fabricación y portal"]
+        FR["Repositorios y modelos SQLAlchemy<br/>Acceso a datos"]
+        FA --> FS --> FR
+    end
+    subgraph Control["Backend administrativo · Django / DRF"]
+        DA["API y serializadores<br/>requires_auth valida token y permissions"]
+        DS["Servicios<br/>Caja, cierres, utilidades,<br/>resumen de inventario y resumen financiero"]
+        DR["Repositorios y modelos Django<br/>Acceso a datos"]
+        DA --> DS --> DR
+        M["Migraciones Django<br/>Única autoridad sobre todas las tablas"]
+    end
+    N --> FA
+    N --> DA
+    C["common/auth<br/>Verificación JWT RS256 y claves JWKS"]
+    FA -.-> C
+    DA -.-> C
+    C -. "Lectura de claves públicas con caché" .-> A
+    DB[("PostgreSQL compartido<br/>Esquema content · 15 tablas de dominio")]
+    FR --> DB
+    DR --> DB
+    M -. "Crea y evoluciona el esquema" .-> DB

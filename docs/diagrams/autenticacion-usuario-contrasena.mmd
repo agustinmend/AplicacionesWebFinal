@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant R as React y SDK Auth0
+    participant A as Auth0 Universal Login
+    participant C as Conexión de usuarios de Auth0
+    participant F as Flask
+    participant D as Django
+    U->>R: Iniciar sesión
+    R->>R: Prepara state, nonce y PKCE
+    R->>A: /authorize con audience y redirect_uri
+    A-->>U: Formulario de acceso de Auth0
+    U->>A: Usuario o correo y contraseña
+    A->>C: Validar las credenciales de la cuenta existente
+    C-->>A: Identidad autenticada
+    A->>A: Obtiene roles y permisos configurados
+    A-->>R: Callback autorizado con código y state
+    R->>R: SDK comprueba la transacción
+    R->>A: /oauth/token con código y code_verifier
+    A-->>R: ID Token y Access Token de la API compartida
+    R->>R: SDK procesa ID Token y conserva tokens en memoria
+    par Misma identidad en Flask
+        R->>F: GET /api/auth/me + Bearer Access Token
+        F->>F: Validar JWT y sincronizar identidad por sub
+        F-->>R: Perfil local y claims de permisos
+    and Misma identidad en Django
+        R->>D: GET /api/auth/me + el mismo Bearer
+        D->>D: Validar JWT y sincronizar identidad por sub
+        D-->>R: Mismo id local y claims de permisos
+    end
+    R->>R: Comparar identidad y mostrar navegación autorizada
+    Note over A,C: Las cuentas y asignaciones de roles se administran en Auth0.<br/>El proyecto no implementa registro ni asignación automática de roles.
+    Note over R,D: La contraseña se envía únicamente a Auth0.<br/>PostgreSQL content no almacena contraseñas, tokens, roles ni permisos.

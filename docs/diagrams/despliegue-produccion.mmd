@@ -1,0 +1,37 @@
+flowchart TB
+    B["Navegador<br/>React y SDK Auth0"]
+    DNS["DNS de producción<br/>appopticario.duckdns.org<br/>flaskopticario.duckdns.org<br/>djangoopticario.duckdns.org"]
+    AUTH["Auth0 externo<br/>Google · GitHub · usuario y contraseña"]
+    B <-->|"HTTPS · autorización y tokens"| AUTH
+    B -->|"Resuelve los dominios"| DNS
+    subgraph EC2["AWS EC2 · Ubuntu · configuración prevista"]
+        CB["Certbot en Ubuntu / Snap<br/>Temporizador y hooks de renovación"]
+        CERT["/etc/letsencrypt<br/>Certificado SAN de los tres dominios"]
+        subgraph DOCKER["Docker Compose de producción · red interna"]
+            N["Nginx reverse proxy<br/>Único servicio con puertos publicados: 80 y 443<br/>HTTP redirige a HTTPS"]
+            F["flask:8001<br/>Gunicorn + Flask / WSGI"]
+            D["django:8000<br/>Gunicorn + Django / WSGI"]
+            WEB["frontend:80<br/>Nginx interno sirve React compilado"]
+            MIG["migrate · tarea de inicio<br/>ensure_schema + migrate + collectstatic"]
+            P[("postgres:5432<br/>PostgreSQL · esquema content")]
+            PV["Volumen postgres_data<br/>Datos persistentes"]
+            STATIC["Volumen django_static<br/>Estáticos de Django"]
+            N -->|"Dominio de React"| WEB
+            N -->|"Dominio de Flask"| F
+            N -->|"Dominio de Django"| D
+            N -->|"/static/ del dominio Django"| STATIC
+            F --> P
+            D --> P
+            MIG --> P
+            MIG --> STATIC
+            P --- PV
+            F -. "Arranca después de migrate" .-> MIG
+            D -. "Arranca después de migrate" .-> MIG
+        end
+        CB -->|"Emite / renueva"| CERT
+        CERT -. "Montaje de solo lectura" .-> N
+        CB -. "Hooks: detener y reanudar proxy para standalone" .-> N
+    end
+    DNS -->|"IPv4 pública actual · HTTPS 443"| N
+    F -. "HTTPS · JWKS / UserInfo" .-> AUTH
+    D -. "HTTPS · JWKS / UserInfo" .-> AUTH

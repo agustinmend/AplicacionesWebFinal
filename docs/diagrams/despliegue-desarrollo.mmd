@@ -1,0 +1,24 @@
+flowchart TB
+    B["Navegador local<br/>http://localhost o http://127.0.0.1"]
+    A["Auth0 externo<br/>Orígenes locales autorizados"]
+    B <-->|"HTTPS · login y tokens"| A
+    subgraph DESKTOP["Equipo local · Docker Desktop"]
+        N["nginx:80<br/>Único puerto publicado: 127.0.0.1:80"]
+        WEB["frontend:5173<br/>React + Vite con recarga"]
+        F["flask:8001<br/>Servidor de desarrollo Flask"]
+        D["django:8000<br/>runserver de Django"]
+        M["migrate<br/>ensure_schema + migrate"]
+        P[("postgres:5432<br/>Base compartida · content")]
+        V["postgres_data<br/>Volumen persistente"]
+        N -->|"/ y WebSocket de Vite"| WEB
+        N -->|"/flask/api/* → /api/*"| F
+        N -->|"/django/api/* → /api/*"| D
+        N -->|"/admin/ y /static/"| D
+        F --> P
+        D --> P
+        M -->|"Antes de iniciar las API"| P
+        P --- V
+    end
+    B --> N
+    F -. "HTTPS · claves públicas y perfil" .-> A
+    D -. "HTTPS · claves públicas y perfil" .-> A

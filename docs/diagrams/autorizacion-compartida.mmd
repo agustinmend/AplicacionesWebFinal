@@ -1,0 +1,50 @@
+sequenceDiagram
+    autonumber
+    participant R as React / api.js
+    participant N as Nginx
+    participant API as Flask o Django
+    participant JWT as common/auth
+    participant A as Auth0 JWKS
+    participant S as Servicio del caso de uso
+    participant REP as Repositorio
+    participant DB as PostgreSQL / content
+    R->>N: Solicitud JSON con Bearer Access Token
+    N->>API: Reenvía a la API correspondiente
+    API->>JWT: requires_auth extrae y verifica el token
+    opt No hay claves vigentes en caché
+        JWT->>A: GET /.well-known/jwks.json
+        A-->>JWT: Claves públicas
+    end
+    JWT->>JWT: RS256, kid, firma, exp, iss, aud y sub
+    alt Token ausente o inválido
+        JWT-->>API: AuthError 401
+        API-->>R: 401 a través de Nginx
+    else Fallo persistente al obtener JWKS
+        JWT-->>API: AuthError 503 tras un reintento de conexión
+        API-->>R: 503, el caso de uso no se ejecuta
+    else Token válido
+        API->>API: Decorador exige todos los permisos indicados
+        alt Falta un permiso requerido
+            API-->>R: 403 a través de Nginx
+        else Permisos presentes
+            API->>S: Payload verificado y datos de entrada
+            opt Recurso propio del cliente
+                S->>REP: Resolver sub → users → customers.user_id
+                REP->>DB: Buscar asociación y limitar recurso por cliente
+                DB-->>REP: Recurso propio o ausencia
+                REP-->>S: Resultado
+                break Sin asociación o sin recurso propio
+                    S-->>API: Error de pertenencia
+                    API-->>R: 403 sin asociación o 404 para recurso ajeno
+                end
+            end
+            S->>S: Validaciones y reglas de negocio
+            S->>REP: Consultar o persistir dentro de la transacción necesaria
+            REP->>DB: ORM y SQL parametrizado
+            DB-->>REP: Datos
+            REP-->>S: Modelos
+            S-->>API: Resultado del caso de uso
+            API-->>R: JSON del serializador a través de Nginx
+        end
+    end
+    Note over R,API: El ID Token y los controles de React no autorizan las API.<br/>Los permisos proceden del Access Token validado, no del navegador.
