@@ -1193,9 +1193,9 @@ SPEC-011 está publicada como [PR #89](https://github.com/agustinmend/Aplicacion
 en borrador hacia main, conservando sus 13 commits y Refs #68/#69/#70.
 `feature/customer-portal` parte de b158e31 todavía sin integrar. Dependencias:
 #79 → #80 → #81 → #82 → #83 → #84 → #85 → #86 → #87 → #88 → #89 → SPEC-012.
-Todos los PR tienen main como destino. La publicación de SPEC-012 está autorizada;
-su [evidencia de corrección y PR](docs/verification/SPEC-012-backend-distribution.md)
-registra el resultado del flujo de publicación.
+Todos los PR tienen main como destino. SPEC-012 está publicada como
+[PR #90](https://github.com/agustinmend/AplicacionesWebFinal/pull/90), en borrador,
+sin aprobar ni integrar. [Evidencia de corrección y PR](docs/verification/SPEC-012-backend-distribution.md).
 
 | Página React | Acceso |
 |---|---|

@@ -80,5 +80,18 @@ recursos propios/ajenos, pagos/entrega, concurrencia y rollback en bases de prue
 El usuario autorizó publicar SPEC-012 y crear su PR hacia main. Se mantienen los
 16 commits originales y se añaden commits descriptivos de corrección/documentación.
 La rama conserva la base b158e31 de SPEC-011, PR #89, con sus dependencias previas.
-El PR utiliza Refs #74, #75, #76, #77 y #73; no Closes. No se aprueban PR,
-no se realiza merge ni se cierran issues. La URL real se registra tras crearlo.
+Se publicó mediante push de feature/customer-portal y se creó, sin duplicar,
+[PR #90](https://github.com/agustinmend/AplicacionesWebFinal/pull/90), en borrador
+hacia main, titulado feat: HU-75, HU-76, HU-77, HU-78, HU-73 - Catálogo y portal del cliente.
+Utiliza Refs #74, #75, #76, #77 y #73; no Closes. No se aprueban PR,
+no se realiza merge ni se cierran issues.
+
+Commits añadidos a los 16 originales:
+
+- 7d6e6ae fix: trasladar la inicialización de clientes de Django a Flask.
+- b310581 docs: precisar responsabilidades de Flask y Django.
+- docs: registrar publicación del portal hacia main (este cierre documental).
+
+Se comprobó que 888daac sigue siendo ancestro del HEAD, por lo que no se reescribió
+el historial existente. diff --check correcto. Revisión de los 56 archivos del
+incremento contra valores privados PASSWORD/SECRET de .env: cero coincidencias.
