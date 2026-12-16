@@ -11,6 +11,7 @@ import CommercialPoliciesPage from './pages/CommercialPoliciesPage'
 import PromotionsPage from './pages/PromotionsPage'
 import InventoryPage from './pages/InventoryPage'
 import PrescriptionsPage from './pages/PrescriptionsPage'
+import OrdersPage from './pages/OrdersPage'
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
       <Route path="/promociones" element={<RequireAccess permission="read:promotions"><PromotionsPage /></RequireAccess>} />
       <Route path="/inventario" element={<RequireAccess permission="read:inventory"><InventoryPage /></RequireAccess>} />
       <Route path="/graduaciones" element={<RequireAccess permission="read:prescriptions"><PrescriptionsPage /></RequireAccess>} />
+      <Route path="/pedidos" element={<RequireAccess permission="read:orders"><OrdersPage /></RequireAccess>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </>

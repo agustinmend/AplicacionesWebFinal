@@ -209,6 +209,7 @@ class InventoryMovement(models.Model):
 
     id = models.BigAutoField(primary_key=True)
     inventory = models.ForeignKey(Inventory, on_delete=models.PROTECT, related_name="movements")
+    order_item = models.ForeignKey("OrderItem", on_delete=models.PROTECT, related_name="inventory_movements", null=True, blank=True)
     movement_type = models.CharField(max_length=20, choices=MovementType.choices)
     from_reserved = models.BooleanField(default=False)
     quantity = models.IntegerField(validators=[MinValueValidator(1)])
@@ -286,3 +287,85 @@ class Prescription(models.Model):
 
     def __str__(self):
         return f"{self.origin} - {self.prescribed_at}"
+
+
+class Order(models.Model):
+    class OrderType(models.TextChoices):
+        DIRECT = "DIRECT", "Venta directa"
+        CUSTOM = "CUSTOM", "Pedido personalizado"
+
+    class Origin(models.TextChoices):
+        IN_STORE = "IN_STORE", "Presencial"
+        ONLINE = "ONLINE", "En línea"
+
+    class Status(models.TextChoices):
+        PENDING_REVIEW = "PENDING_REVIEW", "Pendiente de revisión"
+        REGISTERED = "REGISTERED", "Registrado"
+        CONFIRMED = "CONFIRMED", "Confirmado"
+        IN_MANUFACTURING = "IN_MANUFACTURING", "En fabricación"
+        READY = "READY", "Listo"
+        DELIVERED = "DELIVERED", "Entregado"
+        CANCELLED = "CANCELLED", "Cancelado"
+        REJECTED = "REJECTED", "Rechazado"
+
+    id = models.BigAutoField(primary_key=True)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="orders")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="orders")
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="created_orders")
+    promotion = models.ForeignKey(Promotion, on_delete=models.PROTECT, related_name="orders", null=True, blank=True)
+    order_type = models.CharField(max_length=20, choices=OrderType.choices)
+    origin = models.CharField(max_length=20, choices=Origin.choices)
+    status = models.CharField(max_length=30, choices=Status.choices)
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
+    discount_reason = models.TextField(null=True, blank=True)
+    discount_applied_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="discounted_orders", null=True, blank=True)
+    minimum_deposit_percentage = models.DecimalField(max_digits=5, decimal_places=2)
+    manufacturing_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
+    estimated_delivery_date = models.DateField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        db_table = 'content"."orders'
+        verbose_name = "Pedido"
+        verbose_name_plural = "Pedidos"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(order_type__in=["DIRECT", "CUSTOM"]), name="order_type_valid"),
+            models.CheckConstraint(condition=models.Q(origin__in=["IN_STORE", "ONLINE"]), name="order_origin_valid"),
+            models.CheckConstraint(condition=models.Q(status__in=["PENDING_REVIEW", "REGISTERED", "CONFIRMED", "IN_MANUFACTURING", "READY", "DELIVERED", "CANCELLED", "REJECTED"]), name="order_status_valid"),
+            models.CheckConstraint(condition=models.Q(discount_amount__gte=0), name="order_discount_nonnegative"),
+            models.CheckConstraint(condition=models.Q(manufacturing_cost__gte=0), name="order_manufacturing_nonnegative"),
+            models.CheckConstraint(condition=models.Q(minimum_deposit_percentage__gt=0, minimum_deposit_percentage__lte=100), name="order_deposit_percentage_valid"),
+        ]
+        indexes = [
+            models.Index(fields=["created_at", "id"], name="orders_date_order"),
+            models.Index(fields=["customer", "created_at", "id"], name="orders_customer_date"),
+            models.Index(fields=["branch", "status", "created_at", "id"], name="orders_branch_status_date"),
+            models.Index(fields=["estimated_delivery_date", "id"], name="orders_delivery_order"),
+        ]
+
+    def __str__(self):
+        return f"Pedido {self.id} - {self.status}"
+
+
+class OrderItem(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="items")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="order_items")
+    prescription = models.ForeignKey(Prescription, on_delete=models.PROTECT, related_name="order_items", null=True, blank=True)
+    quantity = models.IntegerField()
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        db_table = 'content"."order_items'
+        verbose_name = "Detalle de pedido"
+        verbose_name_plural = "Detalles de pedidos"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gte=0), name="order_item_quantity_nonnegative"),
+            models.CheckConstraint(condition=models.Q(unit_price__gte=0), name="order_item_price_nonnegative"),
+            models.CheckConstraint(condition=models.Q(unit_cost__gte=0), name="order_item_cost_nonnegative"),
+        ]
+
+    def __str__(self):
+        return f"{self.quantity} x {self.product}"

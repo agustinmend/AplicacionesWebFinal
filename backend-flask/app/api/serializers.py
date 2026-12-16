@@ -132,7 +132,7 @@ def inventory_page_to_dict(items, total, page, limit):
 
 def movement_to_dict(movement, include_costs=False):
     result = {
-        "id": movement.id, "inventory_id": movement.inventory_id,
+        "id": movement.id, "inventory_id": movement.inventory_id, "order_item_id": movement.order_item_id,
         "product_id": movement.inventory.product_id, "product_name": movement.inventory.product.name,
         "branch_id": movement.inventory.branch_id, "branch_name": movement.inventory.branch.name,
         "movement_type": movement.movement_type, "from_reserved": movement.from_reserved,
@@ -171,4 +171,51 @@ def prescription_to_dict(prescription):
 
 def prescription_page_to_dict(items, total, page, limit):
     return {"items": [prescription_to_dict(item) for item in items],
+            "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
+
+
+def order_summary_to_dict(order, include_costs=False):
+    from ..services.orders import amounts
+
+    subtotal, total, minimum_deposit = amounts(order)
+    result = {
+        "id": order.id, "customer_id": order.customer_id, "customer_name": order.customer.full_name,
+        "customer_phone": order.customer.phone, "branch_id": order.branch_id, "branch_name": order.branch.name,
+        "created_by_id": order.created_by_id, "promotion_id": order.promotion_id, "order_type": order.order_type,
+        "origin": order.origin, "status": order.status, "discount_amount": format(order.discount_amount, ".2f"),
+        "discount_reason": order.discount_reason, "discount_applied_by_id": order.discount_applied_by_id,
+        "minimum_deposit_percentage": format(order.minimum_deposit_percentage, ".2f"),
+        "estimated_delivery_date": order.estimated_delivery_date.isoformat() if order.estimated_delivery_date else None,
+        "created_at": order.created_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "delivered_at": order.delivered_at.isoformat() if order.delivered_at else None,
+        "subtotal": format(subtotal, ".2f"), "total": format(total, ".2f"),
+        "minimum_deposit": format(minimum_deposit, ".2f") if order.order_type == "CUSTOM" else None,
+    }
+    if include_costs:
+        result["manufacturing_cost"] = format(order.manufacturing_cost, ".2f")
+    return result
+
+
+def order_to_dict(order, include_costs=False):
+    result = order_summary_to_dict(order, include_costs)
+    result["created_by_name"] = order.created_by.full_name
+    result["items"] = []
+    for item in order.items:
+        row = {"id": item.id, "product_id": item.product_id, "product_name": item.product.name, "quantity": item.quantity,
+               "prescription_id": item.prescription_id, "unit_price": format(item.unit_price, ".2f"),
+               "requires_prescription": item.product.requires_prescription,
+               "line_total": format(item.quantity * item.unit_price, ".2f")}
+        if include_costs:
+            row["unit_cost"] = format(item.unit_cost, ".2f")
+        result["items"].append(row)
+    return result
+
+
+def order_page_to_dict(items, total, page, limit, include_costs=False):
+    return {"items": [order_summary_to_dict(item, include_costs) for item in items],
+            "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}
+
+
+def customer_prescription_page_to_dict(items, total, page, limit):
+    return {"items": [{"id": item.id, "prescribed_at": item.prescribed_at.isoformat(), "origin": item.origin} for item in items],
             "pagination": {"page": page, "limit": limit, "total": total, "total_pages": (total + limit - 1) // limit}}

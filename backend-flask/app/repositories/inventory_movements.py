@@ -1,9 +1,11 @@
+from sqlalchemy import case, func
 from sqlalchemy.orm import joinedload
 
 from ..extensions import db
 from ..models.inventory import Inventory
 from ..models.inventory_movement import InventoryMovement
 from ..models.product import Product
+from ..models.order import OrderItem
 
 
 def list_movements(product_id, branch_id, movement_type, starts_at, ends_at, offset, limit, sort_by, sort_order):
@@ -27,8 +29,15 @@ def list_movements(product_id, branch_id, movement_type, starts_at, ends_at, off
     return query.offset(offset).limit(limit).all(), total
 
 
-def add_movement(inventory, movement_type, quantity, unit_cost, reason, user_id, created_at):
-    movement = InventoryMovement(inventory_id=inventory.id, movement_type=movement_type, from_reserved=False,
+def add_movement(inventory, movement_type, quantity, unit_cost, reason, user_id, created_at, order_item_id=None, from_reserved=False):
+    movement = InventoryMovement(inventory_id=inventory.id, order_item_id=order_item_id, movement_type=movement_type, from_reserved=from_reserved,
                                  quantity=quantity, unit_cost=unit_cost, reason=reason, performed_by_id=user_id, created_at=created_at)
     db.session.add(movement)
     return movement
+
+
+def get_order_reservations(order_id):
+    balance = func.sum(case((InventoryMovement.movement_type == "RESERVE", InventoryMovement.quantity), else_=-InventoryMovement.quantity))
+    return db.session.query(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id, balance).join(InventoryMovement.inventory).join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
+        OrderItem.order_id == order_id, InventoryMovement.movement_type.in_(["RESERVE", "RELEASE"]),
+    ).group_by(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id).all()

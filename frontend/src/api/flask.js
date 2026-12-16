@@ -1,6 +1,12 @@
 import { requestHealth, requestJson } from './api'
 
 export const flaskApi = {
+  getOrders: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders?${new URLSearchParams(query)}`, { token, signal }),
+  getOrder: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}`, { token, signal }),
+  createOrder: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/orders', { token, signal, method: 'POST', body }),
+  updateOrder: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}`, { token, signal, method: 'PUT', body }),
+  quoteOrder: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/orders/quote', { token, signal, method: 'POST', body }),
+  getOrderPrescriptions: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/customer-prescriptions?${new URLSearchParams(query)}`, { token, signal }),
   getPrescriptions: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/prescriptions?${new URLSearchParams(query)}`, { token, signal }),
   getPrescription: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/prescriptions/${id}`, { token, signal }),
   createPrescription: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/prescriptions', { token, signal, method: 'POST', body }),

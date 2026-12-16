@@ -9,7 +9,7 @@ from ..repositories import inventory_movements as movement_repository
 from ..repositories import products as product_repository
 from ..repositories import users as user_repository
 from . import inventory_rules
-from .errors import BusinessRuleError, NotFoundError, ValidationError
+from .errors import BusinessRuleError, ConflictError, NotFoundError, ValidationError
 from .validation import MONEY_MAX, pagination, parse_decimal, parse_id, search_pattern
 
 
@@ -120,6 +120,52 @@ def get_product_availability(products, branch_id):
     inventories = inventory_repository.get_product_inventories([product.id for product in products], branch_id) if products else []
     by_product = {inventory.product_id: inventory for inventory in inventories}
     return {product.id: {"branch_id": branch_id, "available_quantity": inventory_rules.available_for_product(product, by_product.get(product.id))} for product in products}
+
+
+def adjust_order_reservations(order, products, user_id):
+    previous = {(item_id, product_id, branch_id): amount for item_id, product_id, branch_id, amount in movement_repository.get_order_reservations(order.id)}
+    desired = {(item.id, item.product_id, order.branch_id): item.quantity for item in order.items if item.quantity > 0 and products[item.product_id].tracks_stock}
+    keys = set(previous) | set(desired)
+    stocks = {(product_id, branch_id): inventory_repository.lock_inventory(product_id, branch_id) for product_id, branch_id in sorted({(key[1], key[2]) for key in keys})}
+    items = {item.id: item for item in order.items}
+    deltas = [(key, desired.get(key, 0) - previous.get(key, 0)) for key in sorted(keys)]
+    for key, delta in sorted(deltas, key=lambda entry: entry[1] > 0):
+        item_id, product_id, branch_id = key
+        if previous.get(key, 0) < 0:
+            raise ConflictError("El historial de reservas es inconsistente.")
+        if not delta:
+            continue
+        stock = stocks[(product_id, branch_id)]
+        item = items[item_id]
+        if item.product_id != product_id:
+            raise ConflictError("La reserva no corresponde al producto del detalle.")
+        if delta > 0:
+            inventory_rules.ensure_available(stock, delta)
+            stock.available_quantity -= delta
+            stock.reserved_quantity = inventory_rules.quantity(stock.reserved_quantity + delta, "reserved_quantity")
+        else:
+            if stock is None or stock.reserved_quantity < -delta:
+                raise ConflictError("No existen suficientes unidades reservadas para liberar.")
+            stock.reserved_quantity += delta
+            stock.available_quantity = inventory_rules.quantity(stock.available_quantity - delta, "available_quantity")
+        movement_repository.add_movement(stock, "RESERVE" if delta > 0 else "RELEASE", abs(delta), item.unit_cost, None, user_id, datetime.now(timezone.utc), order_item_id=item_id, from_reserved=delta < 0)
+
+
+def check_order_availability(order, products):
+    required = {}
+    for item in order.items:
+        if item.quantity > 0 and products[item.product_id].tracks_stock:
+            required[item.product_id] = inventory_rules.quantity(required.get(item.product_id, 0) + item.quantity, "quantity")
+    previous = movement_repository.get_order_reservations(order.id) if order.id is not None else []
+    own = {}
+    for _, product_id, branch_id, amount in previous:
+        if branch_id == order.branch_id:
+            own[product_id] = own.get(product_id, 0) + amount
+    stocks = {stock.product_id: stock for stock in inventory_repository.get_product_inventories(list(required), order.branch_id)}
+    for product_id, amount in required.items():
+        available = inventory_rules.available_for_product(products[product_id], stocks.get(product_id))
+        if amount > available + own.get(product_id, 0):
+            raise ConflictError("La cantidad supera las existencias disponibles.")
 
 
 def _validate_references(product_id, branch_id, user_id=None):
