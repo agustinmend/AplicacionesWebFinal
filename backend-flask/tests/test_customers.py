@@ -5,6 +5,7 @@ from sqlalchemy.orm import scoped_session, sessionmaker
 from app.extensions import db
 from app.models.customer import Customer
 from app.models.user import User
+from app.models.prescription import Prescription
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
 
@@ -14,6 +15,7 @@ def customers(app, auth_jwks):
     with app.app_context():
         connection = db.engine.connect()
     transaction = connection.begin()
+    connection.execute(delete(Prescription))
     connection.execute(delete(Customer))
     original_session = db.session
     db.session = scoped_session(sessionmaker(bind=connection, join_transaction_mode="create_savepoint"))

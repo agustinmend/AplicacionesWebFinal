@@ -1,6 +1,9 @@
 import { requestHealth, requestJson } from './api'
 
 export const flaskApi = {
+  getPrescriptions: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/prescriptions?${new URLSearchParams(query)}`, { token, signal }),
+  getPrescription: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/prescriptions/${id}`, { token, signal }),
+  createPrescription: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/prescriptions', { token, signal, method: 'POST', body }),
   getHealth: (signal) => requestHealth(import.meta.env.VITE_FLASK_API_URL, signal),
   getMe: (token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/auth/me', { token, signal }),
   getCustomers: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/customers?${new URLSearchParams(query)}`, { token, signal }),

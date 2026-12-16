@@ -234,3 +234,55 @@ class InventoryMovement(models.Model):
 
     def __str__(self):
         return f"{self.movement_type} - {self.quantity}"
+
+
+class Prescription(models.Model):
+    class Origin(models.TextChoices):
+        INTERNAL = "INTERNAL", "Interna"
+        EXTERNAL = "EXTERNAL", "Externa"
+
+    id = models.BigAutoField(primary_key=True)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="prescriptions")
+    registered_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="prescriptions")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="prescriptions")
+    origin = models.CharField(max_length=20, choices=Origin.choices)
+    external_professional = models.CharField(max_length=150, null=True, blank=True)
+    prescribed_at = models.DateField()
+    right_sphere = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    right_cylinder = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    right_axis = models.SmallIntegerField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(180)])
+    right_addition = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    right_pupillary_distance = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
+    left_sphere = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    left_cylinder = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    left_axis = models.SmallIntegerField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(180)])
+    left_addition = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    left_pupillary_distance = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
+
+    class Meta:
+        db_table = 'content"."prescriptions'
+        verbose_name = "Prescripción"
+        verbose_name_plural = "Prescripciones"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(origin__in=["INTERNAL", "EXTERNAL"]), name="prescription_origin_valid"),
+            models.CheckConstraint(condition=models.Q(origin="EXTERNAL") | models.Q(external_professional__isnull=True), name="prescription_internal_issuer"),
+            models.CheckConstraint(condition=models.Q(right_axis__isnull=True) | models.Q(right_axis__gte=0, right_axis__lte=180), name="prescription_right_axis_valid"),
+            models.CheckConstraint(condition=models.Q(left_axis__isnull=True) | models.Q(left_axis__gte=0, left_axis__lte=180), name="prescription_left_axis_valid"),
+            models.CheckConstraint(condition=models.Q(right_pupillary_distance__isnull=True) | models.Q(right_pupillary_distance__gt=0), name="prescription_right_pd_positive"),
+            models.CheckConstraint(condition=models.Q(left_pupillary_distance__isnull=True) | models.Q(left_pupillary_distance__gt=0), name="prescription_left_pd_positive"),
+            models.CheckConstraint(condition=(
+                models.Q(right_sphere__isnull=False) | models.Q(right_cylinder__isnull=False) | models.Q(right_axis__isnull=False)
+                | models.Q(right_addition__isnull=False) | models.Q(right_pupillary_distance__isnull=False)
+                | models.Q(left_sphere__isnull=False) | models.Q(left_cylinder__isnull=False) | models.Q(left_axis__isnull=False)
+                | models.Q(left_addition__isnull=False) | models.Q(left_pupillary_distance__isnull=False)
+            ), name="prescription_has_measurement"),
+        ]
+        indexes = [
+            models.Index(fields=["customer", "prescribed_at", "id"], name="prescriptions_customer_date"),
+            models.Index(fields=["prescribed_at", "id"], name="prescriptions_date_order"),
+            models.Index(fields=["branch", "prescribed_at", "id"], name="prescriptions_branch_date"),
+            models.Index(fields=["origin", "prescribed_at", "id"], name="prescriptions_origin_date"),
+        ]
+
+    def __str__(self):
+        return f"{self.origin} - {self.prescribed_at}"

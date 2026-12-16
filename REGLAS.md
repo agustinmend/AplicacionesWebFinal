@@ -203,14 +203,14 @@ Esta regla no se considera completada.
 - **Historias vigentes:** HU-32, HU-33, HU-37, HU-41, HU-44, HU-46, HU-76, HU-78.
 - **Backend responsable:** Flask.
 - **Regla:** Los pedidos de lentes graduados requieren una prescripción interna o externa válida del mismo paciente. Productos sin graduación no la requieren. Las especificaciones utilizadas en fabricación no cambian retroactivamente.
-- **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Campos exactos pendientes. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
-- **Ubicación de la validación (archivo, servicio y función):** **FALTA IMPLEMENTAR**.
-- **Endpoint (método y ruta):** **FALTA IMPLEMENTAR**.
-- **Respuesta de API prevista:** 201 al registrar receta/pedido válido; 422 si falta receta o no corresponde al paciente; 403 si operación clínica no autorizada. Respuesta real: **FALTA IMPLEMENTAR**.
+- **Validación en backend:** Flask registra medidas, origen, paciente y profesional autorizado y verifica existencia, pertenencia y campos requeridos antes de registrar/modificar/iniciar fabricación. Conservar las prescripciones utilizadas sin sobrescribir sus medidas históricas. Registrar origen interno o externo sin depender de una consulta clínica. Los 17 campos del registro están aprobados en SPEC-006; los pedidos y fabricación siguen pendientes. Para solicitudes web, verificar pertinencia de la graduación antes de autorizar el procesamiento; procedimiento pendiente de validación.
+- **Ubicación de la validación (archivo, servicio y función):** backend-flask/app/services/prescriptions.py, create_prescription y get_prescription_for_customer. El segundo servicio prepara existencia/pertenencia para futuros pedidos; no aplica vencimiento automático.
+- **Endpoint (método y ruta):** POST /api/prescriptions; GET /api/prescriptions y GET /api/prescriptions/{id} para historial y detalle. Sin endpoints de pedidos todavía.
+- **Respuesta de API prevista:** 201 al registrar receta/pedido válido; 422 si falta receta o no corresponde al paciente; 403 si operación clínica no autorizada. Respuestas reales del incremento: 201 al registrar, 400 por campos inválidos, 401/403 por autenticación/permisos y 404 por referencias inexistentes; la pertenencia ajena lanza BusinessRuleError (422) desde el servicio preparado.
 - **Pruebas previstas:** Graduado sin receta rechazado; receta de otro paciente rechazada; receta interna/externa válida aceptada; accesorio sin receta aceptado; corrección no altera fabricación iniciada.
-- **Archivo, identificador y resultado de prueba automatizada:** **FALTA IMPLEMENTAR**.
-- **Issue real / PR:** **FALTA VINCULAR** (las HU indicadas conservan sus identificadores originales).
-- **Estado:** **FALTA IMPLEMENTAR**.
+- **Archivo, identificador y resultado de prueba automatizada:** backend-flask/tests/test_prescriptions.py, test_rn12_customer_membership_no_expiry_and_missing_prescription y casos de registro, historial y permisos; backend-django/tests/test_prescriptions.py y tests/integration/test_shared_token.py. Suites completas aprobadas en SPEC-006: 420 Flask, 97 Django, 96 React y 4 integración; evidencia en docs/verification/SPEC-006.md.
+- **Issue real / PR:** HU-32 #32, HU-33 #33 y HU-37 #37, consultadas mediante GitHub CLI; rama local feature/prescription-management sin PR, dependiente del PR #83 de inventario hacia main.
+- **Estado:** **PARCIAL**: registro interno/externo y verificación reutilizable de pertenencia probados. Falta exigir y asociar prescripciones en pedidos/fabricación (HU-41 y posteriores) y comprobar su conservación en esos flujos. Ver docs/rules/RN-12.md.
 
 ## RN-13 — Reprocesamiento por error de laboratorio sin costo adicional
 
@@ -263,7 +263,7 @@ Esta regla no se considera completada.
 - RN-03: límite de recepción para ventas iguales o superiores a Bs 1.000; hasta confirmación, propuesta conservadora de intervención administrativa.
 - RN-04/RN-05: si los QR pendientes cuentan provisionalmente para anticipo y si pueden habilitar entrega. Propuesta: contar provisionalmente para confirmar, exigir verificación para entregar. Si un QR se rechaza después de fabricar, registrar alerta sin revertir automáticamente la fabricación; confirmar tratamiento con propietario.
 - RN-06: tratamiento comercial si los costos comprometidos superan el anticipo; no se presume cobro adicional.
-- RN-12: campos clínicos exactos según ficha física; no se presume plazo de caducidad de recetas.
+- RN-12: los 17 campos del registro están aprobados en SPEC-006; falta integrar pedidos/fabricación y validar el procedimiento de solicitudes web. No se presume plazo de caducidad de recetas.
 - RN-16: criterio temporal para ingresos, costos, cancelaciones y devoluciones; distinguir utilidad comercial de flujo de caja.
 - RN-17: procedimiento de registro de efectivo inicial y coordinación de movimientos posteriores al cierre.
 - Contratos de API, modelo de datos, propiedad detallada de tablas, implementación, pruebas y referencias exactas de entrevistas. La distribución de dominios está aprobada (opción D).
