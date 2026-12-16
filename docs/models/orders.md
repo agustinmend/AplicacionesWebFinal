@@ -58,3 +58,13 @@ SPEC-008 añadió payments mediante 0011. SPEC-009 no modifica este modelo: reut
 CANCELLED, REFUND, las referencias order_item_id y los tipos de movimientos existentes.
 No crea migraciones, tablas ni campos. maximum_refundable y los saldos se calculan;
 un CANCELLED conserva el total histórico, pero su saldo exigible es cero.
+
+SPEC-012 reutiliza sin cambios de estructura origin=ONLINE y PENDING_REVIEW/REJECTED.
+La solicitud fija cliente/creador autenticados, precio/costo preliminar del catálogo,
+descuento cero y referencias de descuento NULL. No crea reservas ni pagos.
+Al aceptar se revalidan precios/costos y porcentaje de anticipo vigentes; desde esa
+aceptación quedan históricos como en el flujo presencial. REJECTED conserva sus
+detalles/importes de referencia y tiene saldo exigible cero. No se añaden fechas de
+revisión, motivos de rechazo, tablas de solicitudes, carritos o snapshots de texto.
+Las características descriptivas mostradas al cliente provienen del producto actual;
+los precios/costos sí se conservan en order_items, conforme al modelo aprobado.

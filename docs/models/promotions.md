@@ -8,6 +8,7 @@ no ejecuta create_all ni migraciones propias.
 |---|---|---|
 | id | BIGINT | PK autogenerada |
 | name | VARCHAR(150) | NOT NULL; no único |
+| description | TEXT | NULL; incorporada únicamente por SPEC-012/0013 |
 | discount_type | VARCHAR(20) | PERCENTAGE o FIXED |
 | discount_value | DECIMAL(12,2) | Positivo; hasta 100 para PERCENTAGE |
 | starts_at | TIMESTAMPTZ | NOT NULL |
@@ -15,7 +16,9 @@ no ejecuta create_all ni migraciones propias.
 | is_active | BOOLEAN | NOT NULL, true al registrar por defecto |
 | created_by_id | BIGINT | FK obligatoria a content.users |
 
-Son exactamente los ocho campos aprobados. No se añaden timestamps de auditoría
+SPEC-004 aprobó los ocho campos originales; SPEC-012 añade únicamente description
+mediante 0013_promotion_description, nullable para conservar filas anteriores.
+El modelo actual tiene nueve campos. No se añaden timestamps de auditoría
 ajenos al modelo, tablas intermedias, asociaciones a productos ni estados calculados.
 El creador original no se modifica desde la API. Django utiliza PROTECT para
 esa referencia. El esquema está declarado explícitamente en ambos mapeos.
