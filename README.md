@@ -283,8 +283,8 @@ clientes ya registrados, tras confirmar ID y sub según [su guía](docs/setup/cu
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T flask flask --app wsgi:app associate-demo-customer --customer-id ID_CONFIRMADO --auth0-sub 'SUB_CONFIRMADO'
 ```
 
-Los [resultados de verificación](docs/verification/nginx-certbot.md) distinguen el
-ensayo local con certificado autofirmado del despliegue HTTPS aún pendiente en EC2.
+La emisión del certificado, la renovación y el funcionamiento HTTPS real todavía
+deben comprobarse en EC2.
 
 ## Requisitos y configuración
 
