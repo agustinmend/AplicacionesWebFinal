@@ -1,0 +1,43 @@
+.portal-page {
+  max-width: 75rem;
+  padding-top: 2.75rem;
+}
+
+.portal-page .management-page__eyebrow {
+  color: var(--color-brand);
+}
+
+.portal-page .management-page__header h1 {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.portal-page__action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  color: var(--color-brand);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.portal-page__action:hover {
+  background: var(--color-brand-soft);
+  color: var(--color-brand-hover);
+}
+
+.portal-page > section[aria-label^='Graduación propia'] > h2 {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  .portal-page {
+    padding-top: 1.75rem;
+  }
+}

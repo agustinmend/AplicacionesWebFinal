@@ -7,6 +7,7 @@ import Button from '../components/Button'
 import Pagination from '../components/Pagination'
 import PrescriptionMeasures from '../components/PrescriptionMeasures'
 import '../styles/ManagementPage.css'
+import './PortalPage.css'
 
 export default function MyPrescriptionsPage() {
   const { getAccessToken } = useSession()
@@ -28,7 +29,7 @@ export default function MyPrescriptionsPage() {
       if (!controller.signal.aborted) setDetail({ id, status: 'success', item })
     } catch (error) { if (!controller.signal.aborted) setDetail({ id, status: 'error', error: error.message }) }
   }
-  return <main className="management-page"><h1>Mis graduaciones</h1><p>Historial de solo lectura. Una graduación anterior no garantiza que siga siendo adecuada para fabricar nuevos lentes; la óptica revisará su pertinencia.</p>
+  return <main className="management-page portal-page"><header className="management-page__header"><div className="management-page__heading"><p className="management-page__eyebrow">Mi espacio · Salud visual</p><h1>Mis graduaciones</h1><p className="management-page__description">Tus medidas registradas, en orden y a tu alcance.</p></div></header><p>Historial de solo lectura. Una graduación anterior no garantiza que siga siendo adecuada para fabricar nuevos lentes; la óptica revisará su pertinencia.</p>
     <section className="management-page__filters" aria-label="Filtros de mis graduaciones">
       {[['date_from', 'Desde'], ['date_to', 'Hasta']].map(([field, label]) => <label className="management-page__filter" key={field}>{label}<input className="management-page__input" type="date" value={query[field]} onChange={event => filter(field, event.target.value)} /></label>)}
       <label className="management-page__filter">Origen<select className="management-page__input" value={query.origin} onChange={event => filter('origin', event.target.value)}><option value="">Todos</option><option value="INTERNAL">Interna</option><option value="EXTERNAL">Externa</option></select></label>
