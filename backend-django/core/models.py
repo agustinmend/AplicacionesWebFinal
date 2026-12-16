@@ -369,3 +369,34 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.product}"
+
+
+class Payment(models.Model):
+    class TransactionType(models.TextChoices):
+        PAYMENT = "PAYMENT", "Pago"
+        REFUND = "REFUND", "Reembolso"
+
+    class PaymentMethod(models.TextChoices):
+        CASH = "CASH", "Efectivo"
+        QR = "QR", "QR"
+
+    id = models.BigAutoField(primary_key=True)
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payments")
+    transaction_type = models.CharField(max_length=20, choices=TransactionType.choices)
+    payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    created_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        db_table = 'content"."payments'
+        verbose_name = "Pago"
+        verbose_name_plural = "Pagos"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(transaction_type__in=["PAYMENT", "REFUND"]), name="payment_transaction_type_valid"),
+            models.CheckConstraint(condition=models.Q(payment_method__in=["CASH", "QR"]), name="payment_method_valid"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="payment_amount_positive"),
+        ]
+        indexes = [models.Index(fields=["order", "created_at", "id"], name="payments_order_date")]
+
+    def __str__(self):
+        return f"{self.transaction_type} {self.amount} - Pedido {self.order_id}"

@@ -1,6 +1,11 @@
 import { requestHealth, requestJson } from './api'
 
 export const flaskApi = {
+  getPayments: (id, query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/payments?${new URLSearchParams(query)}`, { token, signal }),
+  registerPayments: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/payments`, { token, signal, method: 'POST', body }),
+  startManufacturing: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/manufacturing/start`, { token, signal, method: 'POST', body }),
+  completeManufacturing: (id, body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/manufacturing/complete`, { token, signal, method: 'POST', body }),
+  deliverOrder: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}/deliver`, { token, signal, method: 'POST', body: {} }),
   getOrders: (query, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders?${new URLSearchParams(query)}`, { token, signal }),
   getOrder: (id, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, `/orders/${id}`, { token, signal }),
   createOrder: (body, token, signal) => requestJson(import.meta.env.VITE_FLASK_API_URL, '/orders', { token, signal, method: 'POST', body }),

@@ -3,6 +3,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from common.auth.profile import get_user_profile
 from ..auth import requires_auth
 from ..services import identity, orders
+from ..services import deliveries, manufacturing
 from .serializers import customer_prescription_page_to_dict, order_page_to_dict, order_to_dict
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/api/orders")
@@ -61,6 +62,27 @@ def customer_prescriptions(payload):
         _editing_permission()
     items, total, page, limit = orders.list_customer_prescriptions(request.args.get("customer_id"), request.args.get("page", "1"), request.args.get("limit", "20"))
     return jsonify(customer_prescription_page_to_dict(items, total, page, limit))
+
+
+@orders_bp.post("/<int:order_id>/manufacturing/start")
+@requires_auth("manufacture:orders")
+def start_manufacturing(order_id, payload):
+    order = manufacturing.start_manufacturing(order_id, request.get_json(silent=True) or {}, _user_id(payload))
+    return jsonify(order_to_dict(order, include_costs="read:costs" in payload["permissions"]))
+
+
+@orders_bp.post("/<int:order_id>/manufacturing/complete")
+@requires_auth("manufacture:orders")
+def complete_manufacturing(order_id, payload):
+    order = manufacturing.complete_manufacturing(order_id, request.get_json(silent=True) or {})
+    return jsonify(order_to_dict(order, include_costs="read:costs" in payload["permissions"]))
+
+
+@orders_bp.post("/<int:order_id>/deliver")
+@requires_auth("deliver:orders")
+def deliver_order(order_id, payload):
+    order = deliveries.deliver_order(order_id, request.get_json(silent=True) or {}, _user_id(payload))
+    return jsonify(order_to_dict(order, include_costs="read:costs" in payload["permissions"]))
 
 
 @requires_auth("create:orders")

@@ -1,35 +1,40 @@
-# Estados de pedidos — SPEC-007
+# Estados de pedidos — SPEC-008
 
 ```mermaid
 stateDiagram-v2
     [*] --> REGISTERED: Registro presencial
-    state "Transiciones posteriores pendientes" as Pending {
-        PENDING_REVIEW
-        CONFIRMED
-        IN_MANUFACTURING
-        READY
-        DELIVERED
-        CANCELLED
-        REJECTED
+    REGISTERED --> CONFIRMED: Anticipo histórico alcanzado o total cero
+    CONFIRMED --> REGISTERED: Edición con anticipo insuficiente
+    CONFIRMED --> IN_MANUFACTURING: CUSTOM, anticipo y reservas válidos
+    IN_MANUFACTURING --> READY: Fabricación finalizada
+    READY --> DELIVERED: CUSTOM, saldo cero y salida restante
+    REGISTERED --> DELIVERED: DIRECT, saldo cero
+    CONFIRMED --> DELIVERED: DIRECT, saldo cero
+    state "Pendientes de especificaciones posteriores" as Pending {
+      PENDING_REVIEW
+      CANCELLED
+      REJECTED
     }
 ```
 
-Solo la creación presencial en REGISTERED está implementada. Los otros nombres
-forman parte del modelo aprobado y los filtros; no representan transiciones
-disponibles mediante esta API. ONLINE y PENDING_REVIEW corresponden al futuro
-ingreso de solicitudes. No se simulan pagos ni confirmaciones.
+La creación presencial inicia en REGISTERED y se confirma sin pago ficticio si
+el total es cero. Los pagos recibidos y ediciones válidas actualizan la confirmación
+según el anticipo histórico. No inician fabricación automáticamente. ONLINE y
+PENDING_REVIEW siguen pendientes del futuro ingreso de solicitudes.
 
 | Estado | Edición comercial ordinaria |
 |---|---|
 | REGISTERED | Permitida |
-| CONFIRMED | Permitida por el servicio, estado solo preparado para pagos |
+| CONFIRMED | Permitida, revalida pagos/anticipo y puede volver a REGISTERED |
 | PENDING_REVIEW | Fuera del flujo de edición presencial |
 | IN_MANUFACTURING, READY, DELIVERED | Rechazada |
 | CANCELLED, REJECTED | Rechazada |
 
-La edición conserva el estado. No permite establecerlo desde el cuerpo de la
-solicitud. La vuelta de CONFIRMED a REGISTERED cuando el anticipo ya no sea
-suficiente requiere integrar HU-56; no se implementa con pagos ficticios.
+No se establece el estado mediante el cuerpo de una actualización genérica.
+order_rules.update_confirmation lo determina en la edición y registro de pagos;
+manufacturing y deliveries ejecutan las transiciones específicas tras validar.
+READY no requiere estar saldado; DELIVERED sí. DIRECT no pasa por fabricación.
 
-No hay campos temporales ni historial de transiciones adicionales. La validación
-se concentra en orders.ensure_editable y se comprueba con todos los estados.
+No hay campos temporales ni historial de transiciones adicionales. Se conserva
+delivered_at y no se añade manufacturing_started_at. El estado y los EXIT protegen
+el ciclo activo y los consumos; las transiciones están centralizadas en order_rules.

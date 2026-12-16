@@ -9,12 +9,13 @@ y productos, precios y políticas de
 promociones de [SPEC-004, HU-11](docs/specs/SPEC-004-promotion-management.md) e
 inventario de [SPEC-005, HU-24/28/30](docs/specs/SPEC-005-inventory-management.md) y
 graduaciones de [SPEC-006, HU-32/33/37](docs/specs/SPEC-006-prescription-management.md)
-y pedidos/descuentos de [SPEC-007, HU-17/41/42/44](docs/specs/SPEC-007-orders-and-discounts.md).
+y pedidos/descuentos de [SPEC-007, HU-17/41/42/44](docs/specs/SPEC-007-orders-and-discounts.md),
+con pagos, fabricación y entrega de [SPEC-008, HU-56/46/53](docs/specs/SPEC-008-payments-manufacturing-delivery.md).
 
 El entorno contiene React, dos API y PostgreSQL compartido. Las tablas de dominio
 implementadas son `users`, `customers`, `product_categories`, `products`,
 `commercial_policies`, `promotions`, `branches`, `inventory`,
-`inventory_movements`, `prescriptions`, `orders` y `order_items`. La gestión de clientes permite registrar,
+`inventory_movements`, `prescriptions`, `orders`, `order_items` y `payments`. La gestión de clientes permite registrar,
 consultar, buscar y actualizar; no incluye eliminación ni vinculación con Auth0.
 La configuración externa de roles/permisos y las comprobaciones con cuentas
 reales de Auth0 siguen siendo manuales.
@@ -831,7 +832,8 @@ manual completa móvil/teclado y benchmark de 100.000 prescripciones están pend
 ## Pedidos y descuentos — HU-17, HU-41, HU-42 y HU-44
 
 Rama local `feature/orders-and-discounts`, desde 5c21408 de SPEC-006, todavía sin
-integrar. No se hizo push ni PR de esta rama. Orden: SPEC-001 #79 → SPEC-002 #80 →
+integrar. Se publicó su [PR #85 hacia main](https://github.com/agustinmend/AplicacionesWebFinal/pull/85),
+en borrador, sin aprobación ni merge. Orden: SPEC-001 #79 → SPEC-002 #80 →
 SPEC-003 #81 → SPEC-004 #82 → SPEC-005 #83 → SPEC-006 #84 → SPEC-007; todos a main.
 
 La página [Pedidos](http://localhost:5173/pedidos) reúne listado, detalle, creación,
@@ -887,3 +889,70 @@ revisión manual móvil/teclado y benchmark con 100.000 registros siguen pendien
 - [Estados y transiciones pendientes](docs/states/orders.md).
 - [Criterios por HU](docs/traceability/HU-17-HU-41-HU-42-HU-44.md).
 - [Archivos, commits, comandos y evidencia](docs/verification/SPEC-007.md).
+
+## Pagos, fabricación y entrega — HU-56, HU-46 y HU-53
+
+Rama local `feature/payments-manufacturing-delivery`, desde 6d95d4a de SPEC-007,
+todavía sin integrar. No se hizo push ni PR de SPEC-008. Orden de integración:
+#79 → #80 → #81 → #82 → #83 → #84 → #85 → SPEC-008, siempre hacia main.
+
+Django aplica 0011_create_payments: única tabla nueva, content.payments, con seis
+campos. No hay comprobantes, verificación QR, actor del pago ni campos bancarios.
+Se registran únicamente pagos efectivamente recibidos; QR se comprueba fuera del
+sistema. Efectivo y QR pueden registrarse juntos, una fila por componente dentro
+de la misma transacción. No se permiten sobrepagos ni pagos arbitrarios REFUND.
+
+El detalle de [Pedidos](http://localhost:5173/pedidos) permite registrar pagos,
+consultar historial autorizado, iniciar/finalizar fabricación y entregar o finalizar
+ventas directas. Las operaciones definitivas requieren confirmación. Los importes,
+saldo y estado se actualizan tras operar; los costos siguen bajo read:costs.
+
+| Operación | Permiso |
+|---|---|
+| Historial de pagos | read:payments |
+| Registrar pagos | create:payments |
+| Iniciar/finalizar fabricación | manufacture:orders |
+| Entregar o finalizar venta directa | deliver:orders |
+
+Mantener estas asignaciones manualmente en Auth0 para el personal autorizado y
+renovar el Access Token tras cambiarlas. No se modificó el tenant, .env, las
+credenciales ni las dependencias. Las rutas clínicas mantienen su autorización.
+
+El porcentaje de anticipo es el histórico del pedido. Cumplirlo confirma sin
+iniciar fabricación automáticamente. Una edición puede devolver CONFIRMED a
+REGISTERED si el anticipo deja de ser suficiente; no puede dejar total inferior
+al neto pagado. Los totales cero no generan pagos ficticios.
+
+Fabricación exige CUSTOM/CONFIRMED, anticipo, prescripciones y reservas propias.
+Se seleccionan explícitamente los detalles/cantidades consumidos, sin inferir todos
+los materiales de requires_manufacturing. El costo externo es un total real que
+sustituye el anterior y no modifica precios ni se duplica en costos de productos.
+READY no requiere saldo cero; entregar sí. DIRECT finaliza sin fabricación.
+
+EXIT consume reservado, conserva disponible y se vincula al detalle con costo
+histórico. La entrega descuenta solo lo pendiente, sin repetir materiales usados.
+El pedido y las existencias se bloquean en orden estable. Pagos, estados, costos
+e inventario involucrados se confirman o revierten juntos. delivered_at proviene
+del servidor; no se añadió manufacturing_started_at.
+
+Resultados reales: **535 Flask + 114 Django + 142 React + 12 integración = 803
+pruebas aprobadas**. Compose mantiene cuatro servicios healthy; migración aplicada,
+modelos coherentes y build correcto. Persiste el aviso de bundle mayor a 500 kB.
+
+HU-46/HU-53 y las integraciones de HU-42/HU-44 tienen sus criterios funcionales
+del incremento cubiertos. HU-56 CA-08 queda parcial respecto a idempotencia durable
+de POST: sin una clave aprobada no se distingue un reintento de otro pago legítimo.
+La UI bloquea doble envío, consulta estado tras fallos de red y no reenvía pagos
+automáticamente. No se presenta esa limitación como resuelta.
+
+RN-08 conserva pendientes de cancelaciones y pérdidas reservadas; RN-12, portal y
+solicitudes; RN-16, reporte de utilidades. Siguen pendientes cuentas Auth0 reales,
+revisión completa móvil/teclado y benchmark con 100.000 transacciones. No se
+implementan reembolsos, cancelaciones, caja, laboratorios ni reportes económicos.
+
+- [Contrato API](docs/api/payments-manufacturing-delivery.md).
+- [Modelo de seis campos](docs/models/payments.md).
+- [Reglas, transacciones y límites](docs/rules/payments-manufacturing-delivery.md).
+- [Diagrama de estados](docs/states/orders.md).
+- [Criterios por HU e integraciones](docs/traceability/HU-56-HU-46-HU-53.md).
+- [Archivos, commits, comandos y pruebas](docs/verification/SPEC-008.md).

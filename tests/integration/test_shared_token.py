@@ -10,7 +10,7 @@ from sqlalchemy import URL
 
 from app import create_app
 from app.extensions import db
-from core.models import Branch, CommercialPolicy, Customer, Inventory, InventoryMovement, Order, OrderItem, Prescription, Product, ProductCategory, Promotion, User
+from core.models import Branch, CommercialPolicy, Customer, Inventory, InventoryMovement, Order, OrderItem, Payment, Prescription, Product, ProductCategory, Promotion, User
 from app.services.promotion_rules import calculate_promotion_discount
 from test_support.auth import AUDIENCE, DOMAIN, ROLES_CLAIM
 
@@ -27,7 +27,7 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
             host=database["HOST"], port=int(database["PORT"]), database=database["NAME"],
         ),
     })
-    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory", "read:prescriptions", "create:prescriptions", "read:orders", "create:orders", "update:orders", "apply:discounts"])
+    token = token_factory(permissions=["read:customers", "create:customers", "update:customers", "read:products", "create:products", "update:products", "update:prices", "read:costs", "read:policies", "update:policies", "read:promotions", "create:promotions", "update:promotions", "read:inventory", "create:inventory-movements", "update:inventory", "read:prescriptions", "create:prescriptions", "read:orders", "create:orders", "update:orders", "apply:discounts", "read:payments", "create:payments", "manufacture:orders", "deliver:orders"])
     with override_settings(AUTH0_DOMAIN=DOMAIN, AUTH0_AUDIENCE=AUDIENCE, AUTH0_ROLES_CLAIM=ROLES_CLAIM):
         first = flask.test_client().get("/api/auth/me", headers={"Authorization": "Bearer " + token})
         second = Client().get("/api/auth/me", HTTP_AUTHORIZATION="Bearer " + token)
@@ -150,6 +150,25 @@ def test_same_access_token_and_users_table_in_both_backends(auth_jwks, token_fac
         assert item.unit_price == Decimal("150") and item.quantity == 1
         assert stock.available_quantity == 14 and stock.reserved_quantity == 1
         assert InventoryMovement.objects.get(order_item=item, movement_type="RELEASE").quantity == 1
+
+        payment_path = f"/api/orders/{commercial_order.pk}/payments"
+        mixed = client.post(payment_path, headers=headers, json={"payments": [{"payment_method": "CASH", "amount": "30"}, {"payment_method": "QR", "amount": "35"}]})
+        assert mixed.status_code == 201 and mixed.json["order"]["status"] == "CONFIRMED", mixed.json
+        assert Payment.objects.filter(order=commercial_order).count() == 2
+        started = client.post(f"/api/orders/{commercial_order.pk}/manufacturing/start", headers=headers, json={"manufacturing_cost": "50", "consumptions": [{"order_item_id": item.pk, "quantity": 1}]})
+        assert started.status_code == 200 and started.json["status"] == "IN_MANUFACTURING", started.json
+        ready = client.post(f"/api/orders/{commercial_order.pk}/manufacturing/complete", headers=headers, json={"manufacturing_cost": "80"})
+        assert ready.status_code == 200 and ready.json["status"] == "READY", ready.json
+        assert client.post(f"/api/orders/{commercial_order.pk}/deliver", headers=headers, json={}).status_code == 422
+        assert client.post(payment_path, headers=headers, json={"payments": [{"payment_method": "QR", "amount": "65"}]}).status_code == 201
+        delivered = client.post(f"/api/orders/{commercial_order.pk}/deliver", headers=headers, json={})
+        assert delivered.status_code == 200 and delivered.json["status"] == "DELIVERED", delivered.json
+        commercial_order.refresh_from_db()
+        stock.refresh_from_db()
+        assert commercial_order.manufacturing_cost == Decimal("80") and commercial_order.delivered_at is not None
+        assert stock.available_quantity == 14 and stock.reserved_quantity == 0
+        assert InventoryMovement.objects.filter(order_item=item, movement_type="EXIT").count() == 1
+        assert sum(row.amount for row in Payment.objects.filter(order=commercial_order)) == Decimal("130")
 
         def synchronize(index):
             try:

@@ -100,7 +100,9 @@ No se calcula el listado descargando todos los pedidos.
 
 La respuesta incluye cliente, sucursal, tipo, origen, estado, fecha, entrega
 estimada, descuento y responsable, porcentaje histórico, subtotal, total y
-minimum_deposit. Este último es null para DIRECT y calculado para CUSTOM.
+minimum_deposit. SPEC-008 lo calcula con el porcentaje histórico para ambos tipos;
+DIRECT requiere pago completo para finalizar. Se agregan paid_amount,
+refunded_amount, net_paid_amount, pending_amount y paid_percentage.
 
 El detalle agrega created_by_name e items. Cada item expone id, product_id,
 product_name, quantity, prescription_id, unit_price, line_total y el indicador
@@ -108,8 +110,9 @@ requires_prescription necesario para el formulario. Se muestran los retirados
 con cantidad cero, fuera del subtotal activo.
 
 unit_cost y manufacturing_cost solo se serializan con read:costs. No se exponen
-ganancias, medidas clínicas, datos privados de Auth0, pagos ficticios, importe
-abonado ni saldo. Todos los importes son cadenas con dos posiciones decimales.
+ganancias, medidas clínicas, datos privados de Auth0 ni pagos ficticios. Todos los
+importes son cadenas con dos posiciones decimales. El historial de pagos se consulta
+separadamente con read:payments; ver [contrato SPEC-008](payments-manufacturing-delivery.md).
 
 ## Cotización y selección de prescripciones
 

@@ -37,7 +37,16 @@ def add_movement(inventory, movement_type, quantity, unit_cost, reason, user_id,
 
 
 def get_order_reservations(order_id):
-    balance = func.sum(case((InventoryMovement.movement_type == "RESERVE", InventoryMovement.quantity), else_=-InventoryMovement.quantity))
-    return db.session.query(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id, balance).join(InventoryMovement.inventory).join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
-        OrderItem.order_id == order_id, InventoryMovement.movement_type.in_(["RESERVE", "RELEASE"]),
+    return [(item_id, product_id, branch_id, reserved) for item_id, product_id, branch_id, reserved, _ in get_order_stock_balances(order_id)]
+
+
+def get_order_stock_balances(order_id):
+    reserved = func.sum(case(
+        (InventoryMovement.movement_type == "RESERVE", InventoryMovement.quantity),
+        (InventoryMovement.movement_type == "RELEASE", -InventoryMovement.quantity),
+        ((InventoryMovement.movement_type == "EXIT") & InventoryMovement.from_reserved.is_(True), -InventoryMovement.quantity), else_=0,
+    ))
+    consumed = func.sum(case(((InventoryMovement.movement_type == "EXIT") & InventoryMovement.from_reserved.is_(True), InventoryMovement.quantity), else_=0))
+    return db.session.query(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id, reserved, consumed).join(InventoryMovement.inventory).join(OrderItem, InventoryMovement.order_item_id == OrderItem.id).filter(
+        OrderItem.order_id == order_id, InventoryMovement.movement_type.in_(["RESERVE", "RELEASE", "EXIT"]),
     ).group_by(InventoryMovement.order_item_id, Inventory.product_id, Inventory.branch_id).all()

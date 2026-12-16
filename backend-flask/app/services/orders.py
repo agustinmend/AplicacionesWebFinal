@@ -1,16 +1,19 @@
 from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from ..extensions import db
 from ..models.order import Order, OrderItem, ORDER_ORIGINS, ORDER_STATUSES, ORDER_TYPES
 from ..repositories import branches as branch_repository
 from ..repositories import orders as order_repository
+from ..repositories import inventory_movements as movement_repository
+from ..repositories import payments as payment_repository
 from ..repositories import prescriptions as prescription_repository
 from ..repositories import products as product_repository
 from ..repositories import users as user_repository
 from . import commercial_policies, customers, inventory, inventory_rules, order_discounts, prescriptions
+from .order_rules import amounts, financial_amounts, update_confirmation, validate_order_total
 from .errors import BusinessRuleError, ConflictError, NotFoundError, ValidationError
-from .validation import CENT, pagination, parse_id, search_pattern
+from .validation import pagination, parse_id, search_pattern
 
 EDITABLE_FIELDS = ("customer_id", "branch_id", "order_type", "promotion_id", "discount_amount", "discount_reason", "discount_applied_by_id", "estimated_delivery_date")
 
@@ -27,6 +30,9 @@ def list_orders(search="", customer_id=None, branch_id=None, status=None, order_
     if starts_at is not None and ends_at is not None and ends_at <= starts_at:
         raise ValidationError("Período inválido.", {"ends_at": "El fin debe ser posterior al inicio."})
     items, total = order_repository.list_orders(search_pattern(search), customer_id, branch_id, status or None, order_type or None, origin or None, starts_at, ends_at, (page - 1) * limit, limit, sort_by, sort_order)
+    totals = payment_repository.get_totals([order.id for order in items])
+    for order in items:
+        order.finances = financial_amounts(order, *totals.get(order.id, (Decimal("0.00"), Decimal("0.00"))))
     return items, total, page, limit
 
 
@@ -36,7 +42,9 @@ def get_order(order_id, lock=False):
     order = order_repository.get_order(order_id, lock=lock)
     if order is None:
         raise NotFoundError("Pedido no encontrado.")
-    return order
+    if not lock:
+        load_order_stock_balances(order)
+    return load_order_finances(order)
 
 
 def ensure_editable(order):
@@ -44,11 +52,18 @@ def ensure_editable(order):
         raise ConflictError("El estado del pedido no permite modificaciones ordinarias.")
 
 
-def amounts(order):
-    subtotal = sum((item.quantity * item.unit_price for item in order.items if item.quantity > 0), Decimal("0.00"))
-    total = subtotal - order.discount_amount
-    deposit = (total * order.minimum_deposit_percentage / Decimal("100")).quantize(CENT, rounding=ROUND_HALF_UP)
-    return subtotal, total, deposit
+def load_order_finances(order):
+    totals = payment_repository.get_totals([order.id]).get(order.id, (Decimal("0.00"), Decimal("0.00")))
+    order.finances = financial_amounts(order, *totals)
+    return order
+
+
+def load_order_stock_balances(order):
+    order.stock_balances = {item.id: {"reserved_quantity": 0, "consumed_quantity": 0} for item in order.items}
+    for item_id, _, _, reserved, consumed in movement_repository.get_order_stock_balances(order.id):
+        order.stock_balances[item_id]["reserved_quantity"] += reserved
+        order.stock_balances[item_id]["consumed_quantity"] += consumed
+    return order
 
 
 def quote_order(data, user_id, authority):
@@ -67,6 +82,7 @@ def create_order(data, user_id, authority):
         db.session.flush()
         inventory.adjust_order_reservations(order, products, user_id)
         db.session.flush()
+        load_order_stock_balances(order)
     return order
 
 
@@ -88,6 +104,9 @@ def update_order(order_id, data, user_id, authority):
         db.session.flush()
         inventory.adjust_order_reservations(order, products, user_id)
         db.session.flush()
+        order.finances = draft.finances
+        update_confirmation(order, order.finances)
+        load_order_stock_balances(order)
     return order
 
 
@@ -174,4 +193,9 @@ def _prepare(data, user_id, authority, existing=None, quote=False):
     draft.promotion_id, draft.discount_amount, draft.discount_reason = order_discounts.calculate_discount(data.get("discount", {"mode": "NONE"}), subtotal, policy, authority)
     mode = data.get("discount", {}).get("mode", "NONE")
     draft.discount_applied_by_id = None if mode == "NONE" else user.id
+    paid = existing.finances["paid_amount"] if existing is not None else Decimal("0.00")
+    refunded = existing.finances["refunded_amount"] if existing is not None else Decimal("0.00")
+    draft.finances = financial_amounts(draft, paid, refunded)
+    validate_order_total(draft.finances)
+    update_confirmation(draft, draft.finances)
     return draft, products
