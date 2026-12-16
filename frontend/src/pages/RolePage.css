@@ -1,5 +1,86 @@
 .role-page {
-  max-width: 960px;
+  max-width: var(--content-width);
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: 3rem 2.5rem;
+}
+
+.role-page__eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.65rem;
+}
+
+.role-page__title {
+  margin: 0 0 1.5rem;
+}
+
+.role-page__welcome {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--color-ink);
+}
+
+.role-page__description {
+  margin: 0.5rem 0 2rem;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.role-page__shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+}
+
+.role-page__shortcut {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 1rem 1.5rem 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.role-page__shortcut h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.role-page__shortcut p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.role-page__shortcut:hover h2 {
+  color: var(--color-brand);
+}
+
+.role-page__icon {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-brand);
+}
+
+.role-page__arrow {
+  flex-shrink: 0;
+  width: 1rem;
+  margin-left: auto;
+}
+
+@media (max-width: 700px) {
+  .role-page {
+    padding: 2rem 1.25rem;
+  }
+  .role-page__shortcuts {
+    grid-template-columns: 1fr;
+  }
 }

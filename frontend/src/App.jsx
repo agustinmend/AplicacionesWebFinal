@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage'
-import SessionNavigation from './components/SessionNavigation'
+import AppLayout from './components/AppLayout'
 import RequireAccess from './auth/RequireAccess'
 import { rolePages } from './auth/roles'
 import RolePage from './pages/RolePage'
@@ -23,8 +23,7 @@ import OrderRequestPage from './pages/OrderRequestPage'
 
 export default function App() {
   return (
-    <>
-    <SessionNavigation />
+    <AppLayout>
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/catalogo" element={<CatalogPage />} />
@@ -49,6 +48,6 @@ export default function App() {
       <Route path="/reportes/finanzas" element={<RequireAccess permission="read:financial-report"><FinancialReportPage /></RequireAccess>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
-    </>
+    </AppLayout>
   )
 }
