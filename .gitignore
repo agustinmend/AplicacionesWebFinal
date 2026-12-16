@@ -1,5 +1,6 @@
 .env
 .env.*
+.seed-identities.json
 !.env.example
 !.env.prod.example
 *.pem

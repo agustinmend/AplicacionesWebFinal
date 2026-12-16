@@ -1,0 +1,10 @@
+{
+  "admin": {"auth0_sub": "REEMPLAZAR_ADMIN", "full_name": "Administrador", "email": null},
+  "receptionist": {"auth0_sub": "REEMPLAZAR_RECEPCION", "full_name": "Recepcionista", "email": null},
+  "optometrist": {"auth0_sub": "REEMPLAZAR_OPTOMETRISTA", "full_name": "Optometrista", "email": null},
+  "customers": [
+    {"auth0_sub": "REEMPLAZAR_CLIENTE_1", "full_name": "Cliente de demostración 1", "email": null},
+    {"auth0_sub": "REEMPLAZAR_CLIENTE_2", "full_name": "Cliente de demostración 2", "email": null},
+    {"auth0_sub": "REEMPLAZAR_CLIENTE_3", "full_name": "Cliente de demostración 3", "email": null}
+  ]
+}
